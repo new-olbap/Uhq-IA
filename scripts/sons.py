@@ -105,13 +105,14 @@ def accord(*notes):
     return total
 
 
-def ecrire(nom, son):
+def ecrire(nom, son, force=1):
+    """force : à pic égal, un son qui dure s'entend bien plus fort qu'un clic et couvrirait la voix."""
     son = np.atleast_2d(son.T).T
     if son.shape[1] == 1:
         son = np.repeat(son, 2, 1)
     fondu = int(0.004 * SR)
     son[-fondu:] *= np.linspace(1, 0, fondu)[:, None]
-    son = son / abs(son).max() * 0.9
+    son = son / abs(son).max() * 0.9 * force
     with wave.open(str(SORTIE / f"{nom}.wav"), "wb") as f:
         f.setnchannels(2), f.setsampwidth(2), f.setframerate(SR)
         f.writeframes((son * 32767).astype("<i2").tobytes())
@@ -122,21 +123,20 @@ SORTIE.mkdir(parents=True, exist_ok=True)
 ecrire("plonge", souffle(0.9, 0.42, 0.16, 0.17, [300, 1500, 600]))
 ecrire("aspire", souffle(0.8, 0.62, 0.26, 0.05, [350, 2600, 2600]))
 ecrire("recule", souffle(0.8, 0.22, 0.08, 0.24, [1700, 1100, 350]))
-ecrire("tourne", souffle(0.8, 0.38, 0.15, 0.17, [500, 1900, 600], balayage=0.7))
+ecrire("tourne", souffle(0.8, 0.38, 0.15, 0.17, [500, 1900, 600], balayage=0.7), 0.4)
 for i, haut in enumerate([2000, 2500, 3100]):
-    ecrire(f"jaillit-{i}", souffle(0.45, 0.12, 0.045, 0.12, [700, haut, 900]))
+    ecrire(f"jaillit-{i}", souffle(0.45, 0.12, 0.045, 0.12, [700, haut, 900]), 0.5)
 ecrire("clic", clic())
 ecrire("pose", pose())
-ecrire("note", note(784))
+ecrire("note", note(784), 0.3)
 for i, (corps, brillance) in enumerate([(250, 2600), (285, 3100), (230, 2300), (310, 2850), (265, 3500)]):
     ecrire(f"frappe-{i}", frappe(corps, brillance))
 ecrire("houle", souffle(1.5, 0.6, 0.32, 0.42, [260, 620, 300]))
 ecrire("maree", souffle(1.3, 0.55, 0.26, 0.34, [160, 900, 240]) + 0.5 * souffle(1.3, 0.55, 0.2, 0.3, [600, 2400, 700], balayage=0.4))
 ecrire("titre", souffle(0.3, 0.05, 0.02, 0.06, [900, 1700, 700]))
-ecrire("trait", souffle(0.9, 0.35, 0.2, 0.2, [1500, 3400, 2000], balayage=0.5))
+ecrire("trait", souffle(0.9, 0.35, 0.2, 0.2, [1500, 3400, 2000], balayage=0.5), 0.45)
 ecrire("tranche", souffle(0.5, 0.16, 0.05, 0.09, [900, 4800, 1500], balayage=0.8))
 for i, corps in enumerate([190, 230, 210, 260]):
     ecrire(f"carte-{i}", carte(corps))
-ecrire("corde", corde())
-ecrire("valide", accord(784, 1175))
-ecrire("signature", accord(587, 784, 1175))
+ecrire("corde", corde(), 0.35)
+ecrire("valide", accord(784, 1175), 0.5)

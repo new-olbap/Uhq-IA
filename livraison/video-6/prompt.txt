@@ -1,7 +1,7 @@
-Crée une page animée verticale, 1080 × 1920.
+Crée une page animée en 3D, 1080 × 1920.
 Un seul mouvement : chaque mot monte
 et passe de flou à net.
 Une forme de chaque plan devient le suivant.
-Fond noir, texte blanc, une seule couleur vive.
+Fond bleu, texte blanc, une couleur vive.
 Chaque phrase reste lisible 1 seconde.
 Mes phrases : [une idée par ligne]

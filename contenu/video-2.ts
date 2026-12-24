@@ -76,5 +76,5 @@ Vélo visible et essayable à [ville / quartier]. Remise en main propre de préf
   ],
   prompt,
   legende: "Une phrase à garder dans tes notes. Tu l'essaies sur quoi en premier ?",
-  couverture: 1.6,
+  couverture: 1.8,
 } satisfies Contenu;
