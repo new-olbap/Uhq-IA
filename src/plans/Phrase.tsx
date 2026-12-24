@@ -1,121 +1,98 @@
-import type {PlanPhrase} from '../types';
-import {ASPIRE, avance, CAMERA, mix, RACCORD, SORTIE} from '../mouvement';
-import {Bloc, ecran, Liquide, SANS_ACCROCHE, type Forme, type Vue} from '../scene';
+import {Fragment} from 'react';
+import {Easing} from 'remotion';
+import type {P} from '../fil';
+import {ARRIVEE, avance, CAMERA, RACCORD} from '../mouvement';
+import {ecran, FIXE, Monde, Texte, type Module, type Vue} from '../scene';
 import {Son} from '../sons';
-import {BLANC, CENTRE, CORAIL, encre, largeur, PHRASE} from '../style';
+import {ajuste, CENTRE, GAUCHE, largeur, MONDES, pied, titre, type Police} from '../style';
+import type {PlanPhrase} from '../types';
 
-const GAUCHE = 80;
-const INTERLIGNE = 134;
-const PLONGEE = {...CAMERA, duree: 24};
-const FLOU_PERDU = 13;
+type Place = {mot: string; x: number; y: number; police: Police; fort: boolean; rang: number};
 
-const placer = ({texte}: PlanPhrase) => {
-  const lignes = texte.split('\n');
+/** Trois lignes au plus, serrées à gauche. Le mot fort, seul sur sa ligne, prend toute la largeur. */
+export const placer = (plan: PlanPhrase): Place[] => {
+  const lignes = plan.texte.split('\n');
+  const normale = ajuste(lignes.filter((l) => l !== plan.motFort), titre, 150);
+  const tailles = lignes.map((l) => (l === plan.motFort ? ajuste([l], titre, 270) : normale));
+  let y = CENTRE.y - tailles.reduce((a, b) => a + b, 0) / 2;
+  let rang = 0;
   return lignes.flatMap((ligne, i) => {
+    const police = titre(tailles[i]);
+    y += tailles[i];
     let x = GAUCHE;
     return ligne.split(' ').map((mot) => {
-      const place = {mot, x, y: CENTRE.y + (i - (lignes.length - 1) / 2) * INTERLIGNE};
-      x += largeur(`${mot} `, PHRASE);
+      const place = {mot, x, y: y - tailles[i] / 2, police, fort: plan.motFort.split(' ').includes(mot), rang: rang++};
+      x += largeur(`${mot} `, police);
       return place;
     });
   });
 };
+const fort = (plan: PlanPhrase) => placer(plan).filter((m) => m.fort);
 
-const motFort = (plan: PlanPhrase) => {
-  const {mot, x, y} = placer(plan).find((m) => m.mot === plan.motFort)!;
-  const {l, haut, bas} = encre(mot, PHRASE);
-  return {x: x + l / 2, y: y + (haut + bas) / 2, l, h: bas - haut};
+// --- vague : le mot fort flotte, flou, sur une eau qui finit par tout recouvrir
+const depart = (plan: PlanPhrase) => plan.fin * 30 - RACCORD.avance;
+const niveau = (plan: PlanPhrase, f: number) => {
+  const [mot] = fort(plan);
+  const repos = mot.y + pied(mot.police) + 0.02 * mot.police.taille;
+  const creux = 100 * avance(f, depart(plan) - 22, {...CAMERA, duree: 13});
+  // L'eau monte en accélérant et sort par le haut de l'écran.
+  return repos + creux - (repos + 400) * avance(f, depart(plan) - 10, {duree: 18, courbe: Easing.bezier(0.5, 0, 0.85, 0.55)});
 };
-
-/** Image où la caméra quitte la phrase pour plonger sur le mot fort. */
-const plongee = (plan: PlanPhrase) => plan.fin * 30 - RACCORD.duree - 36;
-
-const vue = (plan: PlanPhrase, f: number): Vue => {
-  const fort = motFort(plan);
-  const p = avance(f, plongee(plan), PLONGEE);
-  const lent = 1 + 0.0013 * (f - plan.debut * 30);
-  return {
-    x: mix(GAUCHE + (CENTRE.x - GAUCHE) / lent, fort.x, p), // la marge gauche ne bouge pas pendant la lecture
-    y: mix(CENTRE.y, fort.y, p),
-    zoom: lent * (760 / fort.l) ** p,
-  };
+const houle = (plan: PlanPhrase, x: number, f: number) => {
+  // Une première vague au début, une seconde juste avant la marée.
+  const force = 1 + 1.3 * Math.exp(-(f - plan.debut * 30) / 14) + 1.2 * avance(f, depart(plan) - 18, {...CAMERA, duree: 16});
+  return force * (22 * Math.sin(2 * Math.PI * (x / 520 - f / 38)) + 8 * Math.sin(2 * Math.PI * (x / 270 - f / 25) + 1.2));
 };
-
-/** `vers` : la première forme du plan suivant, celle que devient le mot fort. */
-export const Phrase = ({plan, f, vers}: {plan: PlanPhrase; f: number; vers?: Forme}) => {
-  const v = vue(plan, f);
-  const plonge = plongee(plan);
-  const raccord = plan.fin * 30 - RACCORD.duree;
-  // La mise au point cherche le mot, s'en approche, puis le perd.
-  const cherche = avance(f, plonge + 6, {...CAMERA, duree: 14});
-  const perd = avance(f, plonge + 21, {...CAMERA, duree: 15});
-
-  // Raccord : les lettres fondent, se rejoignent en goutte, et la goutte s'affine en curseur.
-  const cible = vers ?? {...ecran(v, motFort(plan).x, motFort(plan).y), l: 0, h: 0};
-  const gonfle = avance(f, raccord + 6, {...CAMERA, duree: 11});
-  const affine = avance(f, raccord + 14, {...CAMERA, duree: 10});
-  const goutte = {l: mix(190 * gonfle, cible.l, affine), h: mix(165 * gonfle, cible.h, affine)};
-
-  let rang = 0;
-  const lettres = placer(plan).map(({mot, x, y}, i) => {
-    const fort = mot === plan.motFort;
-    const part = fort ? 0 : avance(f, plonge + 2 + i * 1.5, SORTIE);
-    return [...mot].map((lettre, j) => {
-      // Une onde traverse la phrase dès la première image. Dans un mot flou, elle reste.
-      const passage = Math.exp(-(((f - plan.debut * 30 - 4 - 1.3 * rang++) / 3.4) ** 2));
-      const onde = fort && plan.flou ? Math.sin(f / 6.5 - j * 0.95) : 0;
-      const l = largeur(lettre, PHRASE);
-      const p = ecran(v, x + largeur(mot.slice(0, j), PHRASE) + l / 2, y - 40 * part - 13 * passage + onde * mix(6, 11, perd));
-      const aspire = fort ? avance(f, raccord + 1 + Math.abs(p.x - cible.x) / 130, ASPIRE) : 0;
-      return (
-        <Lettre
-          key={`${i}-${j}`}
-          x={mix(p.x, cible.x, aspire)}
-          y={mix(p.y, cible.y, aspire)}
-          taille={v.zoom * mix(1, 0.3, aspire)}
-          flou={fort ? (plan.flou ? mix(mix(8 + 1.5 * onde, 5.2, cherche), FLOU_PERDU, perd) : FLOU_PERDU * perd) : 12 * part}
-          couleur={fort ? CORAIL : BLANC}
-          opacite={aspire === 1 ? 0 : 1 - part}
-        >
-          {lettre}
-        </Lettre>
-      );
-    });
+const eau = (plan: PlanPhrase, f: number): P[] =>
+  Array.from({length: 111}, (_, i) => {
+    const x = -120 + 12 * i;
+    return [x, niveau(plan, f) + houle(plan, x, f)];
   });
-  const iFort = placer(plan).findIndex((m) => m.mot === plan.motFort);
+/** La caméra tangue comme sur un bateau. */
+const tangage = ([plan]: PlanPhrase[], f: number): Vue => ({
+  ...FIXE,
+  angle: 0.03 + 0.9 * Math.sin((2 * Math.PI * (f - plan.debut * 30)) / 80),
+  zoom: 1 + 0.0004 * (f - plan.debut * 30),
+});
 
-  return (
-    <>
-      {f < plan.fin * 30 && (
-        <>
-          {lettres.filter((_, i) => i !== iFort)}
-          <Liquide prise={avance(f, raccord, {...CAMERA, duree: 9})}>
-            {lettres[iFort]}
-            {gonfle > 0 && <Bloc {...cible} {...goutte} flou={Math.min(22, goutte.l / 3.4) * (1 - affine)} couleur={CORAIL} />}
-          </Liquide>
-        </>
+export const phrase: Module<PlanPhrase> = {
+  vue: tangage,
+  fil: ([plan], f) => ({pts: eau(plan, f), e: 22}),
+  surface: (plans, f) => eau(plans[0], f).map((q) => ecran(tangage(plans, f), q)),
+  Image: ({plans, f, vue}) => (
+    <Monde vue={vue}>
+      {plans.map((plan) =>
+        placer(plan).map(({mot, x, y, police, fort: estFort, rang}) => {
+          const debut = plan.debut * 30;
+          const entre = debut ? avance(f, debut - 8 + 3 * rang, ARRIVEE) : 1;
+          if (!estFort) {
+            return (
+              <Texte key={rang} x={x} y={y + 40 * (1 - entre)} police={police} couleur={MONDES[plan.fond].encre} opacite={entre} flou={12 * (1 - entre)}>
+                {mot}
+              </Texte>
+            );
+          }
+          // Les lettres suivent l'eau avec un peu de retard : quand elle monte trop vite, elles sont englouties.
+          return [...mot].map((lettre, i) => {
+            const cx = x + largeur(mot.slice(0, i), police) + largeur(lettre, police) / 2;
+            const flotte = (dx: number) => niveau(plan, f - 3) + houle(plan, cx + dx, f - 1);
+            const pente = 0.8 * Math.atan2(flotte(50) - flotte(-50), 100);
+            const p = pied(police); // la lettre pivote autour de son pied, posé sur l'eau
+            return (
+              <Texte key={`${rang}-${i}`} x={cx + p * Math.sin(pente)} y={flotte(0) - p * Math.cos(pente)} police={police} couleur={MONDES[plan.fond].encre} ancre={0.5} angle={(pente * 180) / Math.PI} flou={12 + 2 * Math.sin(f / 9 + i)}>
+                {lettre}
+              </Texte>
+            );
+          });
+        })
       )}
-      <Son nom="plonge" a={plonge + PLONGEE.duree / 2} volume={0.28} />
-      <Son nom="aspire" a={raccord + 18} volume={0.34} />
-    </>
-  );
+    </Monde>
+  ),
+  Sons: ({plans}) =>
+    plans.map((plan) => (
+      <Fragment key={plan.debut}>
+        <Son nom="houle" a={plan.debut * 30 + 14} volume={0.16} />
+        <Son nom="maree" a={depart(plan) + 4} volume={0.3} />
+      </Fragment>
+    )),
 };
-
-const Lettre = ({x, y, taille, flou, couleur, opacite, children}: {x: number; y: number; taille: number; flou: number; couleur: string; opacite: number; children: string}) => (
-  <div
-    style={{
-      position: 'absolute',
-      left: 0,
-      top: 0,
-      transformOrigin: '0 0',
-      transform: `translate(${x}px, ${y}px) ${SANS_ACCROCHE} scale(${taille}) translate(-50%, 0)`,
-      font: PHRASE.replace('px', 'px/0'),
-      textRendering: 'geometricPrecision',
-      color: couleur,
-      opacity: opacite,
-      filter: flou > 0.05 ? `blur(${flou}px)` : undefined,
-    }}
-  >
-    {children}
-  </div>
-);

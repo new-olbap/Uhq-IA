@@ -81,6 +81,30 @@ def note(freq):
     return son[:, None] + 0.35 * echo / abs(echo).max()
 
 
+def carte(corps):
+    """Une carte qu'on pose : un claquement de papier et un petit corps."""
+    t = temps(0.16)
+    papier = bruit_filtre(0.16, lambda s: 1500, lambda s: 1100) * np.exp(-t / 0.012)
+    return papier / abs(papier).max() * 0.8 + 0.7 * np.sin(2 * np.pi * corps * t) * np.exp(-t / 0.03)
+
+
+def corde():
+    """Une corde qui se détend : la note tremble et retombe."""
+    t = temps(0.9)
+    phase = 2 * np.pi * np.cumsum(150 + 70 * np.exp(-t / 0.1) + 16 * np.sin(2 * np.pi * 11 * t) * np.exp(-t / 0.25)) / SR
+    return (np.sin(phase) + 0.4 * np.sin(2 * phase) + 0.2 * np.sin(3 * phase)) * np.exp(-t / 0.2)
+
+
+def accord(*notes):
+    """Des notes claires qui se suivent de 80 ms : `accord(a, b)` monte si b est plus haut."""
+    pas = int(0.08 * SR)
+    sons = [note(n) for n in notes]
+    total = np.zeros((len(sons[0]) + pas * len(sons), 2))
+    for i, son in enumerate(sons):
+        total[i * pas : i * pas + len(son)] += son * (1 - 0.18 * i)
+    return total
+
+
 def ecrire(nom, son):
     son = np.atleast_2d(son.T).T
     if son.shape[1] == 1:
@@ -106,3 +130,13 @@ ecrire("pose", pose())
 ecrire("note", note(784))
 for i, (corps, brillance) in enumerate([(250, 2600), (285, 3100), (230, 2300), (310, 2850), (265, 3500)]):
     ecrire(f"frappe-{i}", frappe(corps, brillance))
+ecrire("houle", souffle(1.5, 0.6, 0.32, 0.42, [260, 620, 300]))
+ecrire("maree", souffle(1.3, 0.55, 0.26, 0.34, [160, 900, 240]) + 0.5 * souffle(1.3, 0.55, 0.2, 0.3, [600, 2400, 700], balayage=0.4))
+ecrire("titre", souffle(0.3, 0.05, 0.02, 0.06, [900, 1700, 700]))
+ecrire("trait", souffle(0.9, 0.35, 0.2, 0.2, [1500, 3400, 2000], balayage=0.5))
+ecrire("tranche", souffle(0.5, 0.16, 0.05, 0.09, [900, 4800, 1500], balayage=0.8))
+for i, corps in enumerate([190, 230, 210, 260]):
+    ecrire(f"carte-{i}", carte(corps))
+ecrire("corde", corde())
+ecrire("valide", accord(784, 1175))
+ecrire("signature", accord(587, 784, 1175))
