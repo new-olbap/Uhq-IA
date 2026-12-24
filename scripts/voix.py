@@ -46,16 +46,21 @@ def parole(x, f, seuil=0.02):
     return x * 0.11 / np.sqrt(np.mean(x[actif] ** 2))  # toutes les phrases à la même force
 
 
-def respire(x, f, ph):
-    """Allonge le petit silence qui sépare deux phrases, sans toucher à la voix."""
+def silences(x, f, seuil=0.1):
+    """Les silences à l'intérieur d'une phrase : [début, fin], en centièmes de seconde."""
     n = int(0.01 * f)
     force = np.array([np.sqrt(np.mean(x[i : i + n] ** 2)) for i in range(0, len(x) - n, n)])
-    creux = np.flatnonzero(np.diff(np.concatenate([[0], force < 0.1 * force.max(), [0]]))).reshape(-1, 2)
-    creux = [c for c in creux if c[0] > 0 and c[1] < len(force) and c[1] - c[0] >= 3]
-    coupes = []
+    creux = np.flatnonzero(np.diff(np.concatenate([[0], force < seuil * force.max(), [0]]))).reshape(-1, 2)
+    return [c for c in creux if c[0] > 0 and c[1] < len(force) and c[1] - c[0] >= 3]
+
+
+def respire(x, f, ph):
+    """Allonge le petit silence qui sépare deux phrases, sans toucher à la voix."""
+    n, creux, coupes = int(0.01 * f), silences(x, f), []
     for m in re.finditer(r'[.?!] ', ph):
-        attendu = len(force) * m.start() / len(ph)
-        a, b = min(creux, key=lambda c: abs((c[0] + c[1]) / 2 - attendu) - 2 * (c[1] - c[0]))
+        attendu = len(x) / n * m.start() / len(ph)
+        # Le plus long des silences proches : un « ch » ou un « p » en cache un aussi, plus court.
+        a, b = max((c for c in creux if abs((c[0] + c[1]) / 2 - attendu) < 45), key=lambda c: c[1] - c[0])
         coupes.append((int((a + b) / 2) * n, max(0, int(PAUSE * f) - (b - a) * n)))
     for ou, combien in reversed(coupes):
         x = np.concatenate([x[:ou], np.zeros(combien, dtype=np.float32), x[ou:]])
@@ -127,6 +132,12 @@ def main(numero):
             ecoutes.append(moments(texte, [(m, max(0, t - avant)) for m, t in zip(s.result.tokens, s.result.timestamps)], len(x) / f))
         ici = np.nanmedian(np.array([[t for _, t in e] for e in ecoutes], dtype=float), axis=0)
         assert not np.isnan(ici).any(), f'mot introuvable dans « {s.result.text} » : {ecoutes[-1]}'
+        # Après une pause, l'oreille se trompe parfois de 0,2 s : le mot commence là où la voix reprend.
+        reprises = np.array([c[1] / 100 for c in silences(x, f, 0.03) if c[1] - c[0] >= 10])
+        for k in range(1, len(ici)):
+            if ecoutes[-1][k - 1][0][-1] in '.,:?!' and len(reprises) and np.abs(reprises - ici[k]).min() < 0.3:
+                ici[k] = reprises[np.abs(reprises - ici[k]).argmin()]
+        assert (np.diff(ici) >= 0).all(), f'mots dans le désordre : {ici}'
         mots += [{'mot': m, 't': round(debut + float(t), 2)} for (m, _), t in zip(ecoutes[-1], ici)]
 
         piste = np.concatenate([piste, np.zeros(int(debut * f) - len(piste), dtype=np.float32), x])
