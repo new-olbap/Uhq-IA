@@ -7,30 +7,32 @@ import {ajuste, CENTRE, corps, CORAIL, GAUCHE, largeur, MONDES, titre, type Poli
 import type {PlanDiaporama, PlanPhrase, PlanPrompt} from '../types';
 
 // Un seul mouvement : le prompt éclate, ses lettres forment la première phrase, et une pastille traverse
-// les trois phrases sans jamais s'arrêter. À la fin elle dessine la voix. Puis tout se fige : un diaporama.
+// les trois phrases sans jamais s'arrêter. La caméra recule : tout ce qu'on a vu est un seul trait. À la fin
+// la pastille dessine la voix. Puis tout se fige : un diaporama.
 type PlanVoyage = PlanPrompt | PlanPhrase | PlanDiaporama;
 const lire = (plans: PlanVoyage[]) => ({prompt: plans[0] as PlanPrompt, phrases: plans.slice(1, 4) as PlanPhrase[], diapos: plans[4] as PlanDiaporama});
 
-/** Où est chaque phrase dans le monde, par rapport à la première. */
-const LIEUX: P[] = [[0, 0], [1250, 620], [2500, 240]];
+/** Où est chaque phrase dans le monde, par rapport à la première. Les deux premières l'une sous l'autre : elles tiennent ensemble à l'écran. */
+const LIEUX: P[] = [[0, 0], [0, 1400], [1250, 1300]];
 const ONDE: P = [LIEUX[2][0] + 90, LIEUX[2][1] + 1330]; // le départ de la voix
 const TROIS = 0.2; // en secondes : la voix dit « Trois » avant le premier mot
 const [BX, BY] = LIEUX[1];
-/** Le chemin de la pastille : le tour de la première phrase, un S autour des mots de la deuxième, puis la voix. */
+/** Le chemin de la pastille : par-dessus la première phrase, un S entre les lignes de la deuxième, puis la voix. */
 const tour = depuis(contour({x: 497, y: 860, l: 950, h: 620, rayon: 130}).reverse(), [972, 860]);
 const parcours = (depart: P) =>
   enchainer([
     droite([depart[0] - 4, depart[1]], depart, 1),
-    troncon(tour, 0, 0.87 * longueur(tour)),
-    droite([BX + 150, BY + 628], [BX + 850, BY + 628]),
-    droite([BX + 850, BY + 846], [BX + 150, BY + 846]),
-    droite([BX + 150, BY + 1092], [BX + 900, BY + 1092]),
+    troncon(tour, 0, 0.55 * longueur(tour)),
+    droite([BX + 34, BY + 300], [BX + 34, BY + 560]),
+    droite([BX + 250, BY + 760], [BX + 850, BY + 760]),
+    droite([BX + 850, BY + 972], [BX + 150, BY + 972]),
+    droite([BX + 150, BY + 1220], [BX + 900, BY + 1220]),
     droite(ONDE, [ONDE[0] + 4, ONDE[1]], 1),
   ], 0.62);
 
 const temps = (plans: PlanVoyage[]) => {
   const [, un, deux, trois, fige] = plans.map((p) => p.debut * 30);
-  return {eclate: un - 26, part: un - 16, versDeux: deux - 24, versTrois: trois - 18, voix: trois + 2, fige, diapo: (k: number) => fige + 13 + 29 * k};
+  return {eclate: un - 26, part: un - 16, versDeux: deux - 38, recule: deux + 48, versTrois: trois - 18, voix: trois + 2, fige, diapo: (k: number) => fige + 12 + 30 * k};
 };
 const hasard = (i: number, n: number) => Math.sin(i * 127.1 + n * 311.7);
 /** Les lignes du prompt ondulent, de plus en plus fort. */
@@ -135,23 +137,24 @@ export const voyage: Module<PlanVoyage> = {
     const t = temps(plans);
     const f = Math.min(f0, t.fige);
     const [a, b] = [avance(f, t.versDeux, {...CAMERA, duree: 26}), avance(f, t.versTrois, {...CAMERA, duree: 26})];
-    const lieu = (n: 0 | 1) => mix(mix(LIEUX[0][n], LIEUX[1][n], a), LIEUX[2][n], b);
+    const recul = avance(f, t.recule, CAMERA);
+    const lieu = (n: 0 | 1) => mix(mix(LIEUX[0][n], LIEUX[1][n], a - 0.52 * recul), LIEUX[2][n], b);
     // La caméra se penche un peu vers la pastille : elle ne s'arrête jamais non plus.
     const [px, py] = f > t.part ? pastille(plans, f) : [CENTRE.x, CENTRE.y];
     const suit = 0.05 * avance(f, t.part, CAMERA) * (1 - 0.7 * b);
     const [x, y] = [CENTRE.x + lieu(0), CENTRE.y + lieu(1)];
-    return {...FIXE, x: x + suit * (px - x), y: y + suit * (py - y), zoom: 1 - 0.08 * avance(f, t.eclate, CAMERA) - 0.1 * (Math.sin(Math.PI * a) + Math.sin(Math.PI * b)) + 0.0002 * f, angle: 0.03 + 2.2 * (Math.sin(Math.PI * a) - Math.sin(Math.PI * b))};
+    return {...FIXE, x: x + suit * (px - x), y: y + suit * (py - y), zoom: (1 - 0.08 * avance(f, t.eclate, CAMERA) - 0.1 * Math.sin(Math.PI * a) + 0.0002 * f) * 0.6 ** (recul * (1 - b)), angle: 0.03 + 2.2 * (Math.sin(Math.PI * a) - Math.sin(Math.PI * b))};
   },
   fil: (plans, f) => {
     const t = temps(plans);
     const {prompt} = lire(plans);
     if (f <= t.part) return {pts: souligne(prompt, f, t.eclate), e: 10};
-    if (f >= t.diapo(0)) return {pts: [[LIEUX[2][0] - 900, 1500], [LIEUX[2][0] - 880, 1490]], e: 16};
+    if (f >= t.diapo(0)) return {pts: [[LIEUX[2][0] - 900, LIEUX[2][1] + 1260], [LIEUX[2][0] - 880, LIEUX[2][1] + 1250]], e: 16};
     const g = Math.min(f, t.fige);
-    // Derrière la pastille, le trait garde ses 46 dernières images de chemin, puis toute la voix.
+    // Le trait garde tout le chemin depuis le prompt. En partant vers la troisième phrase, il n'en garde que 46 images, puis toute la voix.
     const depart = souligne(prompt, t.part, t.eclate);
     const reste = troncon(depart, longueur(depart) * avance(f, t.part, {...CAMERA, duree: 24}), longueur(depart));
-    const pts = trace(plans, Math.max(t.part, Math.min(g - 46, t.voix)), g);
+    const pts = trace(plans, mix(t.part, Math.min(g - 46, t.voix), avance(f, t.versTrois, CAMERA)), g);
     return {pts: g < t.part + 24 ? [...reste, ...pts] : pts, e: mix(10, 15, avance(f, t.part, CAMERA)), couleur: f >= t.fige ? GRIS.trait : undefined};
   },
   axe: () => [[-60, 1190], [1140, 610]],
@@ -205,6 +208,7 @@ export const voyage: Module<PlanVoyage> = {
         <Son nom="pose" a={un.debut * 30 + 2} volume={0.32} />
         <Son nom="tourne" a={t.versDeux + 12} volume={0.26} />
         <Son nom="titre" a={deux.debut * 30 - 4} volume={0.22} />
+        <Son nom="tourne" a={t.recule + 10} volume={0.22} />
         <Son nom="tourne" a={t.versTrois + 12} volume={0.26} />
         {trois.mots!.map((m, i) => <Son key={i} nom="frappe" variante={i % 5} a={trois.debut * 30 + 30 * m} volume={0.3} />)}
         <Son nom="corde" a={t.fige} volume={0.2} />
