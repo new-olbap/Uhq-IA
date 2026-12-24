@@ -2,7 +2,7 @@ import {droite, enchainer, longueur, troncon, type P} from '../fil';
 import {avance, CAMERA, mix, ressort} from '../mouvement';
 import {FIXE, Monde, Texte, type Module} from '../scene';
 import {Son} from '../sons';
-import {ajuste, GAUCHE, MONDES, titre} from '../style';
+import {ajuste, GAUCHE, LARGEUR, MONDES, titre} from '../style';
 import type {PlanPhrase} from '../types';
 
 // Deux mots de part et d'autre d'un « ≠ » que le trait dessine sans se lever. Sa barre oblique coupera l'écran.
@@ -31,13 +31,13 @@ export const different: Module<PlanPhrase> = {
     const eteint = avance(t, BAT, {...CAMERA, duree: 10});
     return (
       <Monde vue={vue}>
-        <Texte x={GAUCHE - 0.3 * pousse} y={510 - pousse} police={police} couleur={encre}>
+        <Texte x={GAUCHE + 30 - 0.3 * pousse} y={510 - pousse} police={police} couleur={encre}>
           {avant}
         </Texte>
-        <Texte x={940 + 0.3 * pousse} y={1200 + pousse} police={police} couleur={encre} ancre={1} opacite={1 - eteint}>
+        <Texte x={GAUCHE + LARGEUR + 0.3 * pousse} y={1200 + pousse} police={police} couleur={encre} ancre={1} opacite={1 - eteint}>
           {apres}
         </Texte>
-        <Texte x={940 + 0.3 * pousse} y={1200 + pousse} police={police} couleur={gris} ancre={1} opacite={eteint}>
+        <Texte x={GAUCHE + LARGEUR + 0.3 * pousse} y={1200 + pousse} police={police} couleur={gris} ancre={1} opacite={eteint}>
           {apres}
         </Texte>
       </Monde>
