@@ -15,7 +15,7 @@ const [L2, H2] = [7.4, 3]; // une tâche sur la route
 const ROUTE = [8.2, 16.4, 24.6, 37.5]; // où elles attendent ; la dernière est plus loin
 const TAS = [[0.25, 0.02], [-0.3, -0.03], [0.2, 0.025], [-0.15, -0.02]]; // retombées de travers
 
-/** Le chatbot répond et laisse quatre tâches : elles tombent sur « toi ». L'agent, lui, est le fil : il les emporte, les fait l'une après l'autre, et s'arrête devant la dernière. */
+/** Le chatbot répond et laisse quatre tâches : elles tombent sur « toi ». L'agent, lui, est le fil : il les emporte, les fait l'une après l'autre, les range cochées, et s'arrête devant la dernière. */
 export const taches = (film: Film, i: number) => {
   const {s, police, camera, fil} = film;
   const plans = film.contenu.plans.slice(i, i + 4) as PlanTaches[];
@@ -59,13 +59,17 @@ export const taches = (film: Film, i: number) => {
     dos.position.z = -0.9;
     c.add(dos);
     const textes = [creerTexte(c, police.titre, [nom], 1, s.matieres.encre, 0, 0), creerTexte(dos, police.titre, [nom], 1, s.matieres.sombre, 0, 0)];
-    creerTexte(dos, police.corps, ['✓'], 1.2, s.matieres.sombre, L2 / 2 - 1.55, -0.4);
+    const coche = creerTexte(dos, police.corps, ['✓'], 1.2, s.matieres.sombre, 0, 0);
     film.son('carte', repond + 5 + 4 * k, 0.35, k);
     film.son('pose', tombe[k], 0.5 + 0.1 * k);
     film.secoue(tombe[k], 0.5 + 0.2 * k);
-    return {c, textes, vers: k < 3 ? fait[k] : valide + 11};
+    return {c, textes, coche, vers: k < 3 ? fait[k] : valide + 11};
   });
-  fait.forEach((t, k) => film.son('note', t + 1, 0.4 + 0.05 * k));
+  fait.forEach((t, k) => {
+    film.son('note', t + 1, 0.4 + 0.05 * k);
+    film.son('carte', t + 14, 0.4, k);
+  });
+  const faites = SOL + H2 + titres.haut(2) + 0.35; // au-dessus du titre de l'agent
 
   const X = ROUTE[3];
   const bouton = creerBouton(film, g, plans[3].bouton!, {x: X, y: 1.75, z: 1.6}, [toi - 3, valide, a - 20]);
@@ -81,33 +85,39 @@ export const taches = (film: Film, i: number) => {
 
     const monte = 2.8 * ressort(f, toi - 5, 20, 0.5);
     const envoi = avance(f, a - 24, SORTIE, 30);
-    blocs.forEach(({c, textes, vers}, k) => {
+    const x = film.vue(f).cible[0] - ox;
+    // Une tâche faite saute sur le titre, sous les précédentes, et reste en arrière quand l'agent repart.
+    const range = [...fait.map((t) => avance(f, t + 1, CAMERA, 15)), 0];
+    const quitte = avance(f, il - 19, SORTIE, 13);
+    blocs.forEach(({c, textes, coche, vers}, k) => {
       const nait = ressort(f, repond + 3 + 4 * k, 15, 0.6);
       const chute = avance(f, tombe[k] - 9, CHUTE);
       const route = avance(f, agent - 3 + 3 * (3 - k), CAMERA, 25);
       const v = avance(f, vers - 9, CAMERA, 16);
       const tas = titres.haut(1) + 0.2 + k * PAS + H / 2;
       const y = f < tombe[k] - 9 ? mix(yBulle, SOL + (3 - k) * PAS + H / 2, nait) + 14 * avance(f, apres - 1 + k, SORTIE, 9) : tas + 13 * (1 - chute);
-      const [l, h] = [mix(LARGE, L2, route), mix(H, H2, route)];
+      const u = range[k];
+      const [l, h] = [mix(mix(LARGE, L2, route), 8.2, u), mix(mix(H, H2, route), H, u)];
       c.taille(l, h);
       textes.forEach((x, dos) => {
-        const t = mix(0.74, (L2 - (dos ? 2.4 : 1)) / long, route);
+        const t = mix(0.74, (L2 - (dos ? 2.4 : 1)) / long, route * (1 - u));
         x.scale.setScalar(t);
         x.position.set(0.5 - l / 2, -0.35 * t, 0.012);
       });
+      coche.scale.setScalar(1 - 0.4 * u);
+      coche.position.set(l / 2 - 1.55 * (1 - 0.4 * u), -0.4 * (1 - 0.4 * u), 0.012);
       (c.fond.material as T.MeshStandardMaterial).color.copy(v > 0.5 ? citron : blanc);
       film.pose(c, {
-        x: mix(f < tombe[k] - 9 ? 0 : TAS[k][0], ROUTE[k], route),
-        y: mix(y, SOL + H2 / 2 + (k === 3 ? monte : 0), route) + 3.4 * Math.sin(Math.PI * route) + 5 * (k === 3 ? envoi : 0),
-        z: -0.6 * (1 - Math.min(1, nait)) - (k === 3 ? 75 * envoi : 0),
+        x: mix(mix(f < tombe[k] - 9 ? 0 : TAS[k][0], ROUTE[k], route), x - 15 * quitte, u),
+        y: mix(mix(y, SOL + H2 / 2 + (k === 3 ? monte : 0), route), faites + H / 2 + PAS * range.slice(k + 1).reduce((p, q) => p + q, 0), u) + 3.4 * Math.sin(Math.PI * route) + 5 * (k === 3 ? envoi : 0),
+        z: -0.6 * (1 - Math.min(1, nait)) + 3 * Math.sin(Math.PI * u) - u - (k === 3 ? 75 * envoi : 0),
         rx: -Math.PI * v,
         rz: f < tombe[k] - 9 ? 0 : mix(TAS[k][1], -2 * Math.PI, route) + (k === 3 ? 0.04 * bosse(f, envoyer - 1, 10) : 0),
         e: k === 3 ? 1 - 0.95 * envoi : 1,
-        o: f >= repond + 3 + 4 * k ? 1 : 0,
+        o: f >= repond + 3 + 4 * k && (k === 3 || quitte < 1) ? 1 : 0,
       });
     });
 
-    const x = film.vue(f).cible[0] - ox;
     titres.joue(f, [yBulle + hb / 2 + 0.1, 0, SOL + H2 + 0.1, SOL + H2 + 0.1 + monte], -0.22, x);
     bouton(f);
   };
@@ -119,8 +129,8 @@ export const taches = (film: Film, i: number) => {
   camera.va(cest + 8, {y: t2 / 2 + 0.4, azimut: -10, zoom: 1.02, elevation: 2});
   camera.va(agent - 6, {azimut: 6, zoom: 1.05});
   camera.va(agent + 26, {y: t3 / 2 + 0.8, azimut: -14, elevation: 5, zoom: 1.02, x: ox + 0.6});
-  fait.forEach((t, k) => camera.va(t, {x: ox + ROUTE[k], azimut: k === 1 ? 8 : -8}));
-  camera.va(stop, {x: ox + X, azimut: 5});
+  fait.forEach((t, k) => camera.va(t, {x: ox + ROUTE[k], y: t3 / 2 + 0.8 + 0.8 * k, zoom: 1 - 0.01 * k, azimut: k === 1 ? 8 : -8}));
+  camera.va(stop, {x: ox + X, y: t3 / 2 + 0.8, zoom: 1.02, azimut: 5});
   camera.va(toi, {azimut: 8});
   camera.va(toi + 14, {y: t3 / 2 + 1.9, zoom: 1, elevation: 6});
   camera.va(valide, {azimut: -2, zoom: 1.1});

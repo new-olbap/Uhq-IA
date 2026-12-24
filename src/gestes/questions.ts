@@ -54,7 +54,7 @@ export const questions = (film: Film, i: number) => {
     const l = largeur(police.corps, q.reponse, 0.5, -0.02);
     const jeton = creerPlaque(s, groupe, l + 0.7, 0.86, {rayon: 0.43, epaisseur: 0.22, matiere: s.mat(s.ambiance.fil, {roughness: 0.35})});
     creerTexte(jeton, police.corps, [q.reponse], 0.5, s.matieres.sombre, -l / 2, -0.18);
-    const t = film.quand(['réponds', 'trois', 'mots'][j], demande.fin * 30);
+    const t = film.quand('réponds', demande.fin * 30) - 3 + 8 * j; // vite, pour qu'on ait le temps de lire la dernière
     film.son('carte', tranche + 4 + j * 4, 0.45, j);
     film.son('clic', t, 0.5);
     return {c, y, jeton, jx: l / 2 + 0.35 - 4.05, t, sens: j % 2 ? -1 : 1};
