@@ -122,7 +122,7 @@ const Scenes = ({plans}: {plans: Plan[]}) => {
     return (
       <>
         <Image {...props} />
-        <Mention plans={scenes[n]} f={f} plan={plan} />
+        <Mention plans={scenes[n]} avant={scenes[n - 1]?.at(-1)} f={f} plan={plan} />
       </>
     );
   };
@@ -166,13 +166,15 @@ const Trait = ({f, dernier: [plan], pts, e, couleur}: {f: number; dernier: Plan[
   return pose < 1 && <Trace pts={pts} e={e} couleur={interpolateColors(pose, [0, 1], [couleur, MONDES[plan.fond].encre])} />;
 };
 
-const Mention = ({plans, f, plan: fixe}: {plans: Plan[]; f: number; plan: Vue}) => (
+const Mention = ({plans, avant, f, plan: fixe}: {plans: Plan[]; avant?: Plan; f: number; plan: Vue}) => (
   <Monde vue={fixe}>
     {plans.map((plan, i) => {
       if (!plan.mention) return null;
       const suite = plans[i - 1]?.mention === plan.mention;
+      // Déjà là dans la scène d'avant : elle ne s'interrompt pas pendant le raccord. Avec 'carte', les deux se superposeraient.
+      const deja = !i && avant?.mention === plan.mention && avant.raccord !== 'carte';
       const encore = plans[i + 1]?.mention === plan.mention;
-      const entre = suite || !plan.debut ? Number(f >= plan.debut * 30) : avance(f, plan.debut * 30, ARRIVEE);
+      const entre = deja ? 1 : suite || !plan.debut ? Number(f >= plan.debut * 30) : avance(f, plan.debut * 30, ARRIVEE);
       const sort = encore ? Number(f >= plan.fin * 30) : i === plans.length - 1 ? 0 : avance(f, plan.fin * 30 - 8, SORTIE);
       return (
         <Texte key={plan.debut} x={GAUCHE} y={1484} police={corps(30)} couleur={MONDES[plan.fond].encre} opacite={0.62 * entre * (1 - sort)}>
