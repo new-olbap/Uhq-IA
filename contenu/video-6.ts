@@ -30,5 +30,5 @@ export default {
   ],
   prompt,
   legende: 'Change le texte, garde les règles. Montre-moi ce que ça donne.',
-  couverture: 1.2,
+  couverture: 1.83,
 } satisfies Contenu;

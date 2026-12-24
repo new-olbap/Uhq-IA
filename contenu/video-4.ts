@@ -21,5 +21,5 @@ export default {
     [20.1, "C'est quelle tâche tu veux plus jamais refaire."],
   ],
   legende: 'Dis-moi ta tâche en commentaire, je te dis franchement si un agent peut la faire.',
-  couverture: 1,
+  couverture: 2,
 } satisfies Contenu;
