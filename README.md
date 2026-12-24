@@ -43,7 +43,7 @@ Elles sont toutes dans `src/ambiances.ts` : `citron` (bleu et citron vert), `men
 `scripts/voix.py` dit les phrases de `contenu/video-N.ts` et relève le moment de chaque mot. Les images suivent ces moments. La voix est une voix de synthèse, celle du modèle Kokoro : licence Apache 2.0, usage professionnel compris.
 
 ```bash
-python3 -m venv travail/venv && travail/venv/bin/pip install sherpa-onnx==2.0.4 numpy==2.5.3 misaki==0.7.4 espeakng-loader==0.2.4 phonemizer-fork==3.3.2
+python3 -m venv travail/venv && travail/venv/bin/pip install onnxruntime==1.29.0 sherpa-onnx==2.0.4 numpy==2.5.3 misaki==0.7.4 espeakng-loader==0.2.4 phonemizer-fork==3.3.2
 ```
 
 ```bash
