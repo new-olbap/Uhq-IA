@@ -26,7 +26,7 @@ export default {
       apres: {nom: 'Avec skill', texte: '[…] Nous vous proposons une\nretouche gratuite sous 7 jours\npour reprendre votre couleur. […]', fort: 'retouche gratuite sous 7 jours'},
       mention: 'Exemple inventé',
     },
-    {type: 'fin', debut: 20, fin: 25, fond: 'papier', titre: 'Mets pause', texte: prompt, note: 'Puis ajoute le skill à ton IA.'},
+    {type: 'fin', debut: 20, fin: 25, fond: 'papier', titre: 'Mets pause', texte: prompt, note: 'Envoie ça à ton IA, puis ajoute\nle skill dans ses réglages.'},
   ],
   prompt,
   legende: "Un skill, c'est une tâche que tu n'expliques plus jamais. Tu ferais lequel en premier ?",

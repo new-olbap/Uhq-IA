@@ -9,7 +9,7 @@ import type {PlanFiche} from '../types';
 const L = 860;
 const H = 480;
 const BORD = 56;
-const PAS = 132;
+const PAS = 116;
 const Y = 906;
 
 const temps = ([ecrit, ouvre]: PlanFiche[]) => {
@@ -24,7 +24,7 @@ const forme = (plans: PlanFiche[], f: number, avant?: Depuis): Forme => {
   const pose: Forme = {x: CENTRE.x, y: Y - (choc > 0 ? 40 * Math.exp(-choc / 6) * Math.sin(choc / 3) : 0), l: L, h: H, rayon: 48};
   return avant ? entreFormes(avant.forme, pose, avance(f, t.entre, {...CAMERA, duree: RACCORD.duree})) : pose;
 };
-const hauteur = (c: Forme, i: number, n: number) => c.y + (i - (n - 1) / 2) * PAS - 8;
+const hauteur = (c: Forme, i: number, n: number) => c.y + (i - (n - 1) / 2) * PAS + 34; // sous le titre de la fiche
 
 /** L'IA suit les règles : le trait quitte le cadre, souligne la première, fait demi-tour, souligne la deuxième… */
 const suivre = (plans: PlanFiche[], f: number) => {
@@ -72,6 +72,7 @@ export const fiche: Module<PlanFiche> = {
     const papier = MONDES[inverse(fond)];
     const n = lignes!.length;
     const police = titre(ajuste(lignes!, titre, 62, L - 2 * BORD - 30));
+    const tache = nom!.replace('\n', ' ');
     const part = avance(f, quitte, SORTIE);
     const {allume} = suivre(plans, f);
     // La couverture se rabat comme celle d'un livre, puis se rouvre toute seule.
@@ -83,6 +84,7 @@ export const fiche: Module<PlanFiche> = {
       <>
         <Monde vue={vue}>
           <Bloc forme={c} couleur={encre} />
+          <Paragraphe lignes={[tache]} x={c.x - L / 2 + BORD} y={c.y - H / 2 + BORD + 14} pas={0} police={titre(ajuste([tache], titre, 44, L - 2 * BORD))} couleur={papier.encre} f={f} debut={t.ligne(0) - 8} opacite={0.6 * (1 - part)} />
           {lignes!.map((ligne, i) => (
             <Paragraphe key={ligne} lignes={[ligne]} x={c.x - L / 2 + BORD} y={hauteur(c, i, n)} pas={0} police={police} couleur={papier.encre} f={f} debut={t.ligne(i)} opacite={mix(1, 0.3, avance(f, t.ferme, CAMERA) * (1 - allume[i])) * (1 - part)} />
           ))}
