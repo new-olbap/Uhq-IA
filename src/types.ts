@@ -4,7 +4,7 @@ export type Mot = {mot: string; t: number};
 export type Commun = {
   debut: number; // en secondes
   fin: number;
-  mention?: string; // petit texte en bas : « Exemple inventé », « Démonstration »
+  mention?: string; // petit texte en haut : « Exemple inventé », « Démonstration »
 };
 
 /** Le geste est ce qui rend la phrase unique : un fichier par geste dans src/gestes. */
@@ -70,11 +70,11 @@ export type PlanTaches = Commun & {
   bouton?: string; // plan 4
 };
 
-/** Sept plans qui se suivent : 40 messages tombent, le trait les lit, raye les pubs, range les pareils, te laisse le reste, tu valides, c'est parti. */
+/** Sept plans qui se suivent : un mur de 40 messages tombe, les pareils puis les inutiles changent de couleur, l'agent range, il t'en reste 5, tu valides, c'est parti. */
 export type PlanTri = Commun & {
   type: 'pile';
   geste: 'tri';
-  titre: string; // plan 1 : le compteur sur la première ligne, deux lignes à côté
+  titre: string;
   cartes?: {pareil: string; reponse: string; inutile: string; toi: string[]; bouton: string}; // plan 1
 };
 

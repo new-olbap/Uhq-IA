@@ -68,7 +68,8 @@ export const voyage = (film: Film, i: number) => {
   // Le fil, d'un seul tenant : il détache les lettres, entoure le « 1 », passe au-dessus de chaque ligne, puis devient la corde que la voix fait vibrer.
   const seul = places[0][0];
   const [cx, cy] = [seul.x + 0.22 * seul.e, seul.y + 0.35 * seul.e];
-  const boucle = arc([cx, cy, 0.3], 0.35 * seul.e, 0.36 * seul.e + 0.5, 450, 90, 16);
+  // Penchée vers l'arrière : le bas de la boucle passe derrière la ligne suivante.
+  const boucle = arc([cx, cy, 0.3], 0.35 * seul.e, 0.36 * seul.e + 0.42, 450, 90, 16).map(([x, y, z]): P => [x, y, z + 0.6 * (y - cy)]);
   const [h1, h2, h3] = lignes[1].map((r) => SOLS[1] + r.haut + 0.5);
   const points: P[] = [
     [-10, 2, 5], [-4.6, 3.2, 2.4], [0, 4.4, 2.1], [4.6, 5.8, 2], [9, 8.6, -1], [7, 13.4, -8], [0, 14, -11], [-6, 12.4, -7], [cx - 2.4, boucle[0][1] + 0.9, -1.4],

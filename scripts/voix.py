@@ -118,13 +118,16 @@ def main(numero):
         else:
             raise SystemExit(f'« {texte} » ne tient pas avant la phrase suivante')
 
-        s = oreille.create_stream()
-        s.accept_waveform(f, np.concatenate([np.zeros(f // 2, dtype=np.float32), x, np.zeros(f // 2, dtype=np.float32)]))
-        oreille.decode_stream(s)
-        entendus = [(m, max(0, t - 0.5)) for m, t in zip(s.result.tokens, s.result.timestamps)]
-        ici = moments(texte, entendus, len(x) / f)
-        assert all(t is not None for _, t in ici), f'mot introuvable dans « {s.result.text} » : {ici}'
-        mots += [{'mot': m, 't': round(debut + t, 2)} for m, t in ici]
+        # L'oreille avance par pas de 80 ms : on la décale huit fois de 10 ms et on garde le milieu, à moins d'une image près.
+        ecoutes = []
+        for avant in np.arange(0.5, 0.575, 0.01):
+            s = oreille.create_stream()
+            s.accept_waveform(f, np.concatenate([np.zeros(int(avant * f), dtype=np.float32), x, np.zeros(f // 2, dtype=np.float32)]))
+            oreille.decode_stream(s)
+            ecoutes.append(moments(texte, [(m, max(0, t - avant)) for m, t in zip(s.result.tokens, s.result.timestamps)], len(x) / f))
+        ici = np.nanmedian(np.array([[t for _, t in e] for e in ecoutes], dtype=float), axis=0)
+        assert not np.isnan(ici).any(), f'mot introuvable dans « {s.result.text} » : {ecoutes[-1]}'
+        mots += [{'mot': m, 't': round(debut + float(t), 2)} for (m, _), t in zip(ecoutes[-1], ici)]
 
         piste = np.concatenate([piste, np.zeros(int(debut * f) - len(piste), dtype=np.float32), x])
         print(f'{debut:5.1f} à {debut + len(x) / f:5.1f} s  {texte}\n      entendu : {s.result.text}')

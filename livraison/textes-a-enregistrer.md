@@ -1,6 +1,6 @@
-# Textes à enregistrer
+# Textes à enregistrer, si tu veux ta propre voix
 
-Un seul enregistrement suffit, dans cet ordre. Laisse une seconde de silence entre deux phrases, et dis le numéro de la vidéo avant de la commencer.
+Les vidéos ont déjà une voix off de synthèse, qui dit exactement ces phrases. Pour mettre la tienne, un seul enregistrement suffit, dans cet ordre. Laisse une seconde de silence entre deux phrases, et dis le numéro de la vidéo avant de la commencer.
 
 La durée est la place prévue pour la phrase. Si tu vas plus vite ou plus lentement, je recale les images sur ta voix.
 

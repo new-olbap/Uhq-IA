@@ -1,10 +1,10 @@
 // Le fil : une seule ligne continue, tirée du logo, qui traverse tout le décor. Ici, ses chemins dans l'espace.
 export type P = [number, number, number];
 
-export const melange = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
+const melange = (a: P, b: P, t: number): P => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 export const ecart = (a: P, b: P) => Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
 
-export const courbe = (a: P, b: P, c: P, d: P, n = 48): P[] =>
+const courbe = (a: P, b: P, c: P, d: P, n = 48): P[] =>
   Array.from({length: n + 1}, (_, i) => {
     const t = i / n;
     const [ab, bc, cd] = [melange(a, b, t), melange(b, c, t), melange(c, d, t)];
@@ -47,17 +47,4 @@ export const troncon = (pts: P[], de: number, a: number, n: number): P[] => {
     while (i < pts.length - 1 && s[i] < d) i++;
     return melange(pts[i - 1], pts[i], s[i] > s[i - 1] ? (d - s[i - 1]) / (s[i] - s[i - 1]) : 0);
   });
-};
-
-/** Ligne centrale du logo, mesurée sur le fichier du client (1080 × 1080, trait de 62 px). Le centre est à 0, une unité = la taille du fichier. */
-const plat = (pts: P[]): P[] => pts.map(([x, y]) => [(x - 540) / 1080, (540 - y) / 1080, 0]);
-export const LOGO = {
-  epaisseur: 62 / 1080,
-  trace: plat([
-    ...arc([540, 540, 0], 226, 226, 47, 360),
-    ...courbe([766, 540, 0], [766, 574.6, 0], [742.4, 601, 0], [703, 601, 0], 16),
-    ...courbe([703, 601, 0], [663.6, 601, 0], [640, 574.6, 0], [640, 540, 0], 16),
-    ...arc([540, 540, 0], 100, 100, 360, 90),
-    ...courbe([540, 640, 0], [640, 640, 0], [700, 700, 0], [800, 800, 0]),
-  ]),
 };

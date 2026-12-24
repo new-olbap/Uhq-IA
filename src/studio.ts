@@ -50,6 +50,9 @@ const SOUS_SOL = [new T.Plane(new T.Vector3(0, -1, 0), 0)];
 /** Le i-ème de n points bien répartis sur un disque de rayon 1. */
 const disque = (i: number, n: number): [number, number] => [Math.sqrt((i + 0.5) / n) * Math.cos(i * OR), Math.sqrt((i + 0.5) / n) * Math.sin(i * OR)];
 
+/** Un reflet très vif, une fois flou, ferait n points séparés au lieu d'une tache : on limite sa force, sans changer sa teinte. */
+const RETIENT = 'vec3 retient(vec3 c, float m){ return c * min(1., m / max(max(c.r, max(c.g, c.b)), .001)); }';
+
 const plein = (fragment: string, uniforms: Record<string, T.IUniform>, options: Partial<T.ShaderMaterialParameters> = {}) =>
   new T.ShaderMaterial({
     vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }',
@@ -129,12 +132,12 @@ export const creerStudio = (canvas: HTMLCanvasElement, a: Ambiance, echelle = 1)
     s.uniforms.ecran = {value: new T.Vector2(l, h)};
     s.uniforms.reflet = {value: a.reflet};
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform sampler2D miroir; uniform vec2 ecran; uniform float reflet;')
+      .replace('#include <common>', `#include <common>\nuniform sampler2D miroir; uniform vec2 ecran; uniform float reflet; ${RETIENT}`)
       .replace(
         '#include <opaque_fragment>',
         `#include <opaque_fragment>
         vec4 vu = vec4(0.);
-        for (int i = 0; i < 5; i++) vu += texture2D(miroir, (gl_FragCoord.xy + 5. * vec2(cos(float(i) * 2.4), sin(float(i) * 2.4)) * sqrt(float(i) / 4.)) / ecran) / 5.;
+        for (int i = 0; i < 5; i++) { vec4 v = texture2D(miroir, (gl_FragCoord.xy + 5. * vec2(cos(float(i) * 2.4), sin(float(i) * 2.4)) * sqrt(float(i) / 4.)) / ecran); vu += vec4(retient(v.rgb, 2.), v.a) / 5.; }
         float rasant = reflet * (0.25 + 0.75 * pow(1. - abs(dot(normalize(vViewPosition), normal)), 3.));
         gl_FragColor.rgb = mix(gl_FragColor.rgb, vu.rgb / max(vu.a, .001), rasant * vu.a);`
       );
@@ -151,8 +154,9 @@ export const creerStudio = (canvas: HTMLCanvasElement, a: Ambiance, echelle = 1)
   };
   // En plus de la couleur, l'alpha garde de combien de pixels ce point est flou, au moins.
   const ajoute = plein(
-    `uniform sampler2D t, d; uniform float k; uniform vec4 o;
-    void main(){ float z = o.x * o.y / (o.y - texture2D(d, u).r * (o.y - o.x)); gl_FragColor = vec4(texture2D(t, u).rgb * k, o.w * abs(1. - o.z / z)); }`,
+    `uniform sampler2D t, d; uniform float k; uniform vec4 o; ${RETIENT}
+    void main(){ float z = o.x * o.y / (o.y - texture2D(d, u).r * (o.y - o.x)); float flou = o.w * abs(1. - o.z / z);
+      gl_FragColor = vec4(retient(texture2D(t, u).rgb, mix(16., 2.5, smoothstep(.5, 3., flou))) * k, flou); }`,
     {t: {value: prise.texture}, d: {value: prise.depthTexture}, k: {value: 1}, o: {value: new T.Vector4()}},
     {blending: T.CustomBlending, blendSrc: T.OneFactor, blendDst: T.OneFactor, blendEquation: T.AddEquation, blendEquationAlpha: T.MinEquation, transparent: true}
   );
