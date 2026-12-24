@@ -1,0 +1,17 @@
+{
+  "name": "uhq-ia-videos",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@remotion/cli": "4.0.551",
+    "@remotion/fonts": "4.0.551",
+    "@remotion/media": "4.0.551",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.551"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.4",
+    "typescript": "5.9.3"
+  }
+}
