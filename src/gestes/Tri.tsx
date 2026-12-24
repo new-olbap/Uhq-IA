@@ -103,7 +103,8 @@ const carte = (plans: PlanTri[], i: number, f: number): Forme & {angle: number; 
   const frisson = Math.min(1, Math.max(0, (f - t.plein - 6 - 1.6 * (9 - rangee(i))) / 14));
   const secoue = (apres > 0 ? 9 * Math.exp(-apres / 4) * Math.sin(apres / 1.6) : 0) + 8 * Math.sin(Math.PI * frisson) * Math.sin(11 * frisson);
   let c: Forme = {...range, x: range.x + 26 * hasard(i, 1) * tas, y: mix(470, range.y + (rangee(i) ? 12 : 4) * hasard(i, 2) * tas, chute), l: 205 * (1 + 0.12 * tas), h: 76 * (1 + 0.12 * tas)};
-  let angle = (15 * hasard(i, 3) + secoue) * tas + (1 - chute) * 20 * hasard(i, 4);
+  // La rangée du bas est posée presque à plat, sur le sol.
+  let angle = ((rangee(i) < 9 ? 15 : 4) * hasard(i, 3) + secoue) * tas + (1 - chute) * 20 * hasard(i, 4);
 
   const [pub, toi, j] = [PUBS.indexOf(i), TOI.indexOf(i), PAREILS.indexOf(i)];
   if (pub >= 0) {
@@ -206,17 +207,6 @@ export const tri: Module<PlanTri> = {
               </div>
             );
           })}
-          {/* Combien de cartes sont vraiment sur la pile. */}
-          {f > t.range + 14 && f < t.appuie + 12 && (() => {
-            const c = cadre(plans, f);
-            const n = PAREILS.filter((_, j) => f >= t.range + 0.8 * j + 14).length;
-            return (
-              <div style={{position: 'absolute', left: c.x + c.l / 2 - 26, top: c.y - c.h / 2 + 12, transform: `scale(${ressort(f, t.range + 14, 16, 0.35) * (1 - avance(f, t.appuie + 2, SORTIE)) * (c.l / 700)})`}}>
-                <Bloc forme={{x: 0, y: 0, l: 172, h: 116, rayon: 58}} couleur={fond} style={{boxShadow: `inset 0 0 0 9px ${encre}`}} />
-                <Texte x={0} y={-3} police={titre(60)} couleur={encre} ancre={0.5}>{`×${n}`}</Texte>
-              </div>
-            );
-          })()}
           <Mots texte={mot} x={b.x} y={b.y - 4} police={titre(128)} couleur={NOIR} f={f} debut={t.fond + 13} ancre={0.5} />
           {f > t.fond + 14 && (
             <svg width={1080} height={1920} style={{position: 'absolute', left: 0, top: 0, overflow: 'visible', opacity: avance(f, t.fond + 30, ARRIVEE)}}>
@@ -234,6 +224,22 @@ export const tri: Module<PlanTri> = {
           <Titres plans={plans.slice(1)} f={f} quitte={quitte} bas={540} />
         </Monde>
       </>
+    );
+  },
+  // Combien de cartes sont vraiment sur la pile. Devant le trait, qui l'encadre.
+  Dessus: ({plans, f, vue}) => {
+    const t = temps(plans);
+    if (f < t.range + 14 || f > t.appuie + 12) return null;
+    const {fond, encre} = MONDES[plans[0].fond];
+    const c = cadre(plans, f);
+    const n = PAREILS.filter((_, j) => f >= t.range + 0.8 * j + 14).length;
+    return (
+      <Monde vue={vue}>
+        <div style={{position: 'absolute', left: c.x + c.l / 2 - 26, top: c.y - c.h / 2 + 12, transform: `scale(${ressort(f, t.range + 14, 16, 0.35) * (1 - avance(f, t.appuie + 2, SORTIE)) * (c.l / 700)})`}}>
+          <Bloc forme={{x: 0, y: 0, l: 172, h: 116, rayon: 58}} couleur={fond} style={{boxShadow: `inset 0 0 0 9px ${encre}`}} />
+          <Texte x={0} y={-3} police={titre(60)} couleur={encre} ancre={0.5}>{`×${n}`}</Texte>
+        </div>
+      </Monde>
     );
   },
   Sons: ({plans}) => {

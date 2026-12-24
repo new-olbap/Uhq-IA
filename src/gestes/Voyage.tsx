@@ -17,7 +17,7 @@ const ONDE: P = [LIEUX[2][0] + 90, LIEUX[2][1] + 1330]; // le départ de la voix
 const TROIS = 0.2; // en secondes : la voix dit « Trois » avant le premier mot
 const [BX, BY] = LIEUX[1];
 /** Le chemin de la pastille : le tour de la première phrase, un S autour des mots de la deuxième, puis la voix. */
-const tour = depuis(contour({x: 497, y: 860, l: 950, h: 620, rayon: 240}).reverse(), [972, 860]);
+const tour = depuis(contour({x: 497, y: 860, l: 950, h: 620, rayon: 130}).reverse(), [972, 860]);
 const parcours = (depart: P) =>
   enchainer([
     droite([depart[0] - 4, depart[1]], depart, 1),

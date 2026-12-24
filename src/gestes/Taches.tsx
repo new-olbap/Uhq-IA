@@ -22,9 +22,10 @@ const PAS = 780;
 const GARE = 6020;
 const BOUTON: Forme = {x: GARE, y: 1190, l: 1030, h: 350, rayon: 175};
 const colline = (x: number) => 664 + 28 * Math.cos((2 * Math.PI * (x - COLLINES)) / PAS);
+const looping = arc(1950, 960, 340, 340, 90, -270);
+const elan = enchainer([droite([1130, 760], [1230, 760]), looping]);
 const suite = enchainer([
-  droite([1130, 760], [1230, 760]),
-  arc(1950, 960, 340, 340, 90, -270),
+  elan,
   Array.from({length: 118}, (_, i): P => [COLLINES + 20 * i, colline(COLLINES + 20 * i)]),
   droite([GARE - 520, 700], [GARE + 560, 700]),
 ]);
@@ -32,6 +33,11 @@ const rail = enchainer([droite([-60, CORDE], [420, CORDE]), suite]);
 /** Le chemin des cartes : droit vers le haut depuis la pile, puis sur le rail à partir de la bosse. */
 const vol = enchainer([droite([CENTRE.x, 1500], [CENTRE.x, 760]), suite]);
 const BOSSE = {vol: longueur(vol) - longueur(suite), rail: longueur(rail) - longueur(suite)};
+/** À l'intérieur du looping les toits se rejoignent : le train s'y étire de 40 %. `serre` mesure le rail en longueur de train, `etire` fait l'inverse. */
+const [ENTREE, SORTIE_LOOPING] = [longueur(elan) - longueur(looping), longueur(elan)].map((d) => BOSSE.vol + d);
+const rampe = (u: number) => (u <= 0 ? 0 : u < 1 ? u ** 3 - u ** 4 / 2 : u - 0.5); // intégrale d'une marche douce
+const serre = (d: number) => d - 90 * (rampe((d - ENTREE) / 300 + 2) - rampe((d - SORTIE_LOOPING) / 300 - 1));
+const etire = (s: number) => Array.from({length: 20}).reduce<number>((d) => d + s - serre(d), s);
 const [PILE, QUAI] = [424, longueur(vol) - 560]; // le milieu du train, au départ et à l'arrivée
 
 /** Le train garde son élan : il ralentit en montant, file dans les creux, puis freine à quai. Le temps va de 0 à 1. */
@@ -110,7 +116,7 @@ const wagon = (plans: PlanTaches[], k: number, f: number) => {
   const tasse = apres > 0 ? 1 - 0.07 * Math.exp(-apres / 7) * Math.cos(apres / 2.4) : 1 - 0.07 * avance(f, t.gare - 9, CAMERA);
   const m = milieu(plans, f);
   const auSol = Math.min(1, Math.max(0, (m - PILE) / (BOSSE.vol - PILE)));
-  const d = m + mix((k - 1.5) * (H + 8), (place(k) - longueurTrain / 2) * tasse, auSol) + (apres > 0 ? 5 * Math.sin(apres / 5) : 0);
+  const d = etire(serre(m) + mix((k - 1.5) * (H + 8), (place(k) - longueurTrain / 2) * tasse, auSol)) + (apres > 0 ? 5 * Math.sin(apres / 5) : 0);
   const [a, b, c] = [position(vol, d - l / 3), position(vol, d + l / 3), position(vol, d)];
   const angle = Math.atan2(b.y - a.y, b.x - a.x);
   const roule = Math.min(1, Math.max(0, (d - BOSSE.vol + 260) / 260));
@@ -157,7 +163,7 @@ export const taches: Module<PlanTaches> = {
     const b = bouton(plans, f);
     const entier = enchainer([rail, depuis(contour(b), [b.x + b.l / 2, b.y])]);
     // Le rail se pose juste devant le train, puis fait le tour du bouton.
-    const devant = Math.max(BOSSE.rail + 560, milieu(plans, f) - BOSSE.vol + BOSSE.rail + 650);
+    const devant = Math.max(BOSSE.rail + 560, etire(serre(milieu(plans, f)) + 650) - BOSSE.vol + BOSSE.rail);
     const tete = mix(devant, longueur(entier), avance(f, t.gare - 8, {...CAMERA, duree: 32}));
     return {pts: fondre(corde(plans, f), troncon(entier, 0, tete), avance(f, t.lance + 1, {...CAMERA, duree: 16})), e: E};
   },

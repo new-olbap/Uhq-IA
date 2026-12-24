@@ -83,8 +83,9 @@ export const relier = (a: P[], b: P[], force = 0.5): P[] => {
   // Le premier point assez loin : un contour peut commencer par deux points confondus.
   const loin = (pts: P[], [x, y]: P) => pts.find((p) => Math.hypot(p[0] - x, p[1] - y) > 1)!;
   const [ta, tb] = [sens(loin([...a].reverse(), fin), fin), sens(debut, loin(b, debut))];
-  const k = force * Math.hypot(debut[0] - fin[0], debut[1] - fin[1]);
-  return courbe(fin, [fin[0] + ta[0] * k, fin[1] + ta[1] * k], [debut[0] - tb[0] * k, debut[1] - tb[1] * k], debut, 64);
+  const d = Math.hypot(debut[0] - fin[0], debut[1] - fin[1]);
+  const k = force * d;
+  return courbe(fin, [fin[0] + ta[0] * k, fin[1] + ta[1] * k], [debut[0] - tb[0] * k, debut[1] - tb[1] * k], debut, Math.max(64, Math.ceil(d / 16)));
 };
 
 /** Met des traits bout à bout, reliés sans angle. */
