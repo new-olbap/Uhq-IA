@@ -38,9 +38,9 @@ export const prompt = (film: Film, i: number) => {
     const etapes: [number, number][] = [];
     if (k) etapes.push([d + 18, 0], [Math.min(fin - 22, d + 18 + n * 1.3), n]);
     else {
-      for (const mot of p.texte.split(/[ \n]/)) etapes.push([film.quand(mot, etapes.at(-1)?.[0] ?? d), (etapes.at(-1)?.[1] ?? 0) + mot.length]);
-      etapes.forEach((e, j) => (e[1] -= p.texte.split(/[ \n]/)[j].length));
-      etapes.push([etapes.at(-1)![0] + 12, n]);
+      let [dit, lues] = [d, 0];
+      const lus = p.texte.split(/[ \n]/).map((mot) => ({mot, t: (dit = film.quand(mot, dit))}));
+      lus.forEach(({mot, t}, j) => etapes.push([t, lues], [Math.min(t + 12, lus[j + 1]?.t ?? Infinity), (lues += mot.length)]));
     }
     return {p, d, fin, page, h: 2 * MARGE + ((page.rangs - 1) * PAS + 0.8) * page.taille, etapes, t0: etapes[0][0], t1: etapes.at(-1)![0], n, haut: p.titre ? titres.haut(titre++) : 0};
   });
@@ -48,7 +48,7 @@ export const prompt = (film: Film, i: number) => {
     const j = etapes.findIndex(([t]) => t > f);
     if (j < 1) return j ? etapes.at(-1)![1] : 0;
     const [[t0, n0], [t1, n1]] = [etapes[j - 1], etapes[j]];
-    return n0 + ((n1 - n0) * (f - t0)) / Math.min(t1 - t0, 14);
+    return mix(n0, n1, (f - t0) / (t1 - t0));
   };
   const forme = piste({h: frappes[0].h, haut: 0});
   forme.va(de - 30);
@@ -75,8 +75,9 @@ export const prompt = (film: Film, i: number) => {
       // Elles flottent, floues, chacune à son étage, jusqu'à ce qu'une ligne y réponde : alors elles plongent dans le champ.
       const w = sens * (f - de) * 0.05 + j * 2;
       const part = frappes[j + 1] ? avance(f, frappes[j + 1].d - 12, SORTIE, 14) : 0;
-      const etage = [BAS + h + 2.5, BAS + h + haut + 0.7, 0.25][j];
-      film.pose(m, {x: mix([-2.4, 1, 0][j] + 0.5 * Math.sin(w), -2.6, part), y: mix(etage + 0.12 * Math.sin(w * 1.3), BAS + h * 0.4, part), z: mix(j === 2 ? 1.9 : -2.5, 0.2, part), ry: -0.3 * Math.sin(w) * (1 - part), rz: 0.05 * Math.sin(w * 1.7), e: ressort(f, d, 18) * (1 - 0.85 * part), o: part < 1 ? 1 : 0});
+      // La dernière reste au-dessus des autres, puis descend quand elle est seule.
+      const etage = BAS + h + [2.5, haut + 0.7, mix(4.4 - 0.07 * haut, haut + 0.9, avance(f, (frappes[2]?.d ?? a) - 4, CAMERA))][j];
+      film.pose(m, {x: mix([-2.4, 1, -1.2][j] + 0.5 * Math.sin(w), -2.6, part), y: mix(etage + 0.12 * Math.sin(w * 1.3), BAS + h * 0.4, part), z: mix(-2.5, 0.2, part), ry: -0.3 * Math.sin(w) * (1 - part), rz: 0.05 * Math.sin(w * 1.7), e: ressort(f, d, 18) * (1 - 0.85 * part), o: part < 1 ? 1 : 0});
     });
     titres.joue(f, BAS + h);
   };

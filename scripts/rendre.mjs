@@ -9,7 +9,7 @@ const {default: contenu} = await import(`../contenu/video-${numero}.ts`);
 
 const dossier = reglages ? 'travail' : `livraison/video-${numero}`;
 const nom = reglages ? `essai-${numero}-${JSON.parse(reglages).ambiance ?? 'citron'}` : 'video';
-const brut = `travail/brut-${numero}-${nom}.mp4`;
+const brut = `travail/brut-${numero}-${nom}.mov`;
 mkdirSync(dossier, {recursive: true});
 mkdirSync('travail', {recursive: true});
 
@@ -23,9 +23,10 @@ if (!reglages) {
 }
 lance('npx', [
   'remotion', 'render', 'src/index.tsx', `video-${numero}`, brut, ...commun,
-  '--crf=16', '--x264-preset=slow', '--jpeg-quality=98', '--color-space=bt709', '--audio-bitrate=192k', '--concurrency=2',
+  '--codec=h264', '--crf=16', '--x264-preset=slow', '--jpeg-quality=98', '--color-space=bt709', '--audio-codec=pcm-16', '--concurrency=2',
   ...(reglages ? [`--props=${reglages}`] : []),
   ...(images ? [`--frames=${images}`] : []),
 ]);
-lance('ffmpeg', ['-v', 'error', '-y', '-i', brut, '-c', 'copy', '-movflags', '+faststart', `${dossier}/${nom}.mp4`]);
+// La voix et un bruitage peuvent tomber ensemble : on retient les pics, sans rien décaler.
+lance('ffmpeg', ['-v', 'error', '-y', '-i', brut, '-c:v', 'copy', '-af', 'alimiter=limit=0.84:level=0:latency=1', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', `${dossier}/${nom}.mp4`]);
 console.log(`${dossier}/${nom}.mp4`);

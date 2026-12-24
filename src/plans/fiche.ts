@@ -40,7 +40,6 @@ export const fiche = (film: Film, i: number) => {
   });
 
   // La couverture tourne autour de son bord gauche. Elle a la couleur du fil.
-  const sombre = new T.MeshBasicMaterial({color: '#0b1a40'});
   const pivot = new T.Group();
   pivot.position.set(-LARGE / 2, 0, EPAIS + 0.12);
   page.add(pivot);
@@ -48,8 +47,8 @@ export const fiche = (film: Film, i: number) => {
   couverture.position.x = LARGE / 2;
   const nom = p.nom!.split('\n');
   const tn = Math.min(0.9, 7.9 / Math.max(...nom.map((l) => largeur(police.titre, l, 1, -0.02))));
-  creerTexte(couverture, police.corps, ['Skill'], 0.46, sombre, -4, h / 2 - 1);
-  creerTexte(couverture, police.titre, nom, tn, sombre, -4, -h / 2 + 0.75 + (nom.length - 1) * tn * 1.2, 1.2);
+  creerTexte(couverture, police.corps, ['Skill'], 0.46, s.matieres.sombre, -4, h / 2 - 1);
+  creerTexte(couverture, police.titre, nom, tn, s.matieres.sombre, -4, -h / 2 + 0.75 + (nom.length - 1) * tn * 1.2, 1.2);
 
   const texte = couper(police.corps, q.demande!, 0.46, 7.8);
   const hd = 0.85 + texte.length * 0.46 * 1.5;

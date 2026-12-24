@@ -187,12 +187,15 @@ export const creerTrait = (s: Studio, dans: T.Object3D, pts: P[], rayon: number)
 };
 
 const FINESSE = 20;
+/** Le nombre de points qu'il faut pour un tube bien rond de cette longueur. */
+export const grains = (l: number, rayon = 0.31) => Math.max(24, Math.min(500, Math.ceil(l / (rayon * 0.5))));
 /** Le fil : un seul chemin pour toute la vidéo, dont on montre le morceau entre la queue et la tête. */
 export const creerFil = (s: Studio) => {
   const {g, trace, teinte} = creerTube(s, s.monde);
   const jalons: P[] = [];
   const etapes: [number, number, number, number?][] = [];
   const longueurs = piste({queue: 0, tete: 0, rayon: 0.31});
+  const libres: [number, number, (f: number) => P[]][] = [];
   let chemin: P[];
   return {
     /** Ajoute des points de passage et rend le numéro du premier. */
@@ -210,12 +213,15 @@ export const creerFil = (s: Studio) => {
       };
       for (const [f, queue, tete, rayon] of etapes) longueurs.va(f, {queue: en(queue), tete: en(tete), ...(rayon && {rayon})});
     },
+    /** Des images `de` à `a`, le fil quitte son chemin et passe par les points que rend `ou` (aucun : on ne le voit pas). */
+    libre: (de: number, a: number, ou: (f: number) => P[]) => void libres.push([de, a, ou]),
     joue: (f: number) => {
       const {queue, tete, rayon} = longueurs.a(f);
-      g.visible = tete - queue > 0.02;
+      const libre = libres.find(([de, a]) => f >= de && f < a);
+      const pts = (libre ? libre[2](f) : tete - queue > 0.02 ? troncon(chemin, queue, tete, grains(tete - queue, rayon)) : []).map((p) => new T.Vector3(...p));
+      const n = pts.length;
+      g.visible = n > 0;
       if (!g.visible) return;
-      const n = Math.max(24, Math.min(500, Math.ceil((tete - queue) / (rayon * 0.5))));
-      const pts = troncon(chemin, queue, tete, n).map((p) => new T.Vector3(...p));
       trace(pts, rayon);
       s.lumineux.points = pts;
       s.lumineux.couleurs = pts.map((_, i) => teinte(i / (n - 1)));

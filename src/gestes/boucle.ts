@@ -41,9 +41,9 @@ export const boucle: Geste = (film, {de, a, mots, lignes}) => {
   film.camera.va(a - 45, {azimut: 3, roulis: 0, zoom: 1, elevation: 5});
   film.camera.va(tire - 2, {azimut: -8, zoom: 1.03, elevation: 9});
 
-  const tour = arc([ox + cx, milieu, oz + 0.1], rx, ry, 60, 425, 12);
-  // Après la boucle, il s'éloigne par la droite, hors du champ : rien ne passe devant les mots qui volent.
-  const k = film.fil.par([ox + 30, 22, oz - 40], [ox + 7.4, haut + 3, oz - 7], [ox + 5.6, haut + 1, oz - 1.4], ...tour, [ox + cx + 2, haut + 3, oz - 3] as P, [ox + 8, haut + 4, oz - 8], [ox + 13, 7, oz - 16], [ox + 13, 5, oz - 26], [ox + 11, 6, oz - 38]);
+  // Il arrive et repart par la droite, entre les lignes : rien ne passe devant les autres mots, ni devant ceux qui volent.
+  const tour = arc([ox + cx, milieu, oz + 0.1], rx, ry, 52, 340, 12);
+  const k = film.fil.par([ox + 30, 22, oz - 40], [ox + 10, milieu + 3.4, oz - 5], [ox + 6.4, milieu + 1.5, oz - 1], ...tour, [ox + cx + rx + 2.2, milieu - 0.1, oz - 0.6] as P, [ox + 10, haut + 1, oz - 6], [ox + 13, 7, oz - 16], [ox + 13, 5, oz - 26], [ox + 11, 6, oz - 38]);
   const serre = film.quand(m1.mot, de);
   film.fil.va(de - 1, k + 0.6, k + 2.6, 0.2);
   film.fil.va(serre + 14, k + 1.4, k + 15.2, 0.2);

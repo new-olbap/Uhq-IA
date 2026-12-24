@@ -20,6 +20,9 @@ export const ressort = (f: number, debut: number, periode = 16, amorti = 0.32) =
 /** Une bosse qui part de 0, monte à 1 et revient à 0. */
 export const bosse = (f: number, debut: number, duree: number) => Math.sin(Math.PI * Math.min(1, Math.max(0, (f - debut) / duree)));
 
+/** Un nombre au hasard entre −1 et 1, toujours le même pour le même `j`. */
+export const alea = (j: number) => (Math.sin(j * 127.1) * 43758.5) % 1;
+
 export const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
 /** Une piste d'animation : des étapes (image, valeurs), reliées sans à-coup et sans jamais les dépasser. Une valeur absente ne change pas. */

@@ -8,6 +8,7 @@ import {echo} from './echo';
 import {questions} from './questions';
 import {repete} from './repete';
 import {taches} from './taches';
+import {tri} from './tri';
 import {vague} from './vague';
 
 export type Phrase = {
@@ -36,4 +37,4 @@ export type Geste = (film: Film, phrase: Phrase) => (f: number) => void;
 export const GESTES = {barre, boucle, different, echo, vague} as Record<PlanPhrase['geste'], Geste>;
 
 /** Une scène de cartes joue plusieurs plans d'affilée, à partir du plan `i`, et rend leur nombre. */
-export const PILES = {questions, repete, taches} as Record<PlanPile['geste'], (film: Film, i: number) => number>;
+export const PILES = {questions, repete, taches, tri} as Record<PlanPile['geste'], (film: Film, i: number) => number>;

@@ -1,13 +1,20 @@
 import * as T from 'three';
 import {creerMot, creerPlaque, creerTexte, justifier} from '../acteurs';
 import type {Film} from '../film';
-import {largeur} from '../formes';
+import {largeur, type Police} from '../formes';
 import {avance, CHUTE, ressort} from '../mouvement';
 import type {PlanFin} from '../types';
 import {retourner} from './relais';
 
 const PAS = 1.55;
 const NOTE = 0.4;
+
+/** Un prompt entier sur sa plaque de 9 de large : la taille du texte, la hauteur de la plaque, et le pied de chaque ligne. */
+export const mesurer = (police: Police, lignes: string[]) => {
+  const taille = Math.min(0.5, 8 / Math.max(...lignes.map((l) => largeur(police, l, 1, -0.02))));
+  const h = 1.2 + (lignes.length - 1) * taille * PAS + taille * 0.75;
+  return {taille, h, x: -4, y: (rang: number) => h / 2 - 0.6 - taille * (0.73 + rang * PAS)};
+};
 
 /** L'écran de fin : le prompt entier (ou une question), fixe et net, le logo du client en petit. */
 export const fin = (film: Film, i: number) => {
@@ -18,8 +25,8 @@ export const fin = (film: Film, i: number) => {
   const {x: ox, z: oz} = film.ici;
   const lignes = p.texte?.split('\n') ?? [];
   const note = p.note?.split('\n') ?? [];
-  const taille = lignes.length ? Math.min(0.5, 8 / Math.max(...lignes.map((l) => largeur(police.corps, l, 1, -0.02)))) : 0;
-  const h = lignes.length ? 1.2 + (lignes.length - 1) * taille * PAS + taille * 0.75 : 0;
+  const page = lignes.length ? mesurer(police.corps, lignes) : undefined;
+  const h = page?.h ?? 0;
   const BAS = 1.75 + Math.max(0, note.length - 1) * NOTE * PAS;
 
   const g = film.acte(de - 20, a + 1, (f) => {
@@ -33,9 +40,9 @@ export const fin = (film: Film, i: number) => {
     if (pied) pied.visible = f > de + 12;
   });
   g.position.copy(film.ici);
-  const carte = h ? creerPlaque(s, g, 9, h, {rayon: 0.55, epaisseur: 0.45}) : undefined;
+  const carte = page ? creerPlaque(s, g, 9, h, {rayon: 0.55, epaisseur: 0.45}) : undefined;
   const tourne = retourner(film, de, {y: BAS + h / 2, l: 9, h});
-  if (carte) creerTexte(carte, police.corps, lignes, taille, s.matieres.encre, -4, h / 2 - 0.6 - taille * 0.73, PAS);
+  if (page) creerTexte(carte!, police.corps, lignes, page.taille, s.matieres.encre, page.x, page.y(0), PAS);
   let depuis = de;
   const rangs = justifier(police.titre, p.titre.split('\n'), 8.2, {max: h ? 1.55 : 2.4}).map((r) => ({...r, dit: (depuis = film.quand(r.texte.split(' ')[0], depuis))}));
   const titres = rangs.map(({texte, taille: e}) => creerMot(s, g, police.titre, texte, e));

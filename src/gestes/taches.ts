@@ -1,8 +1,9 @@
 import * as T from 'three';
-import {creerMain, creerPlaque, creerTexte} from '../acteurs';
+import {creerPlaque, creerTexte} from '../acteurs';
 import type {Film} from '../film';
 import {couper, largeur} from '../formes';
-import {avance, CAMERA, CHUTE, mix, ressort, SORTIE} from '../mouvement';
+import {avance, bosse, CAMERA, CHUTE, mix, ressort, SORTIE} from '../mouvement';
+import {creerBouton} from '../plans/bouton';
 import {creerTitres} from '../plans/titres';
 import type {PlanTaches} from '../types';
 import {BARRE} from './different';
@@ -10,7 +11,7 @@ import {BARRE} from './different';
 const LARGE = 9;
 const SOL = 0.7;
 const [H, PAS] = [1.24, 1.4]; // une tâche dans la liste, et l'écart avec la suivante
-const [L2, H2] = [7.4, 2.5]; // une tâche sur la route
+const [L2, H2] = [7.4, 3]; // une tâche sur la route
 const ROUTE = [8.2, 16.4, 24.6, 37.5]; // où elles attendent ; la dernière est plus loin
 const TAS = [[0.25, 0.02], [-0.3, -0.03], [0.2, 0.025], [-0.15, -0.02]]; // retombées de travers
 
@@ -28,15 +29,16 @@ export const taches = (film: Film, i: number) => {
   const cest = film.quand("c'est", apres);
   const tombe = ['toi', 'qui', 'fais', 'tout'].map((m) => film.quand(m, cest));
   const agent = film.quand("L'agent", d3);
+  const lui = film.quand('lui', agent);
   const fait = ['lit', 'trie', 'prépare'].map((m) => film.quand(m, agent));
   const il = film.quand('il', d4);
   const stop = film.quand("s'arrête", il);
-  const toi = film.quand("C'est", stop);
+  const envoyer = film.quand("d'envoyer", stop);
+  const toi = film.quand("C'est", envoyer);
   const valide = film.quand('valides', toi);
-  const debuts = [de + 3, cest, agent, il];
-  const titres = creerTitres(film, g, plans.map((p, k) => ({texte: p.titre, d: debuts[k] - 3, sort: k < 3 ? debuts[k + 1] - 5 : a + 6})));
+  const debuts = [de + 3, cest, lui, il];
+  const titres = creerTitres(film, g, plans.map((p, k) => ({texte: p.titre, d: debuts[k] - 3, sort: k < 3 ? debuts[k + 1] - 5 : a - 3})));
 
-  const sombre = new T.MeshBasicMaterial({color: '#0b1a40'});
   const [blanc, citron] = [new T.Color(s.ambiance.plaque), new T.Color(s.ambiance.fil)];
   const papier = () => s.mat(s.ambiance.plaque, {roughness: 0.45, envMapIntensity: 0.6});
 
@@ -48,7 +50,7 @@ export const taches = (film: Film, i: number) => {
   const yBulle = SOL + 4 * PAS + 0.1 + hb / 2;
 
   const noms = plans[0].taches!;
-  const gros = Math.min(1.5, (L2 - 2.6) / Math.max(...noms.map((n) => largeur(police.titre, n, 1, -0.02))));
+  const long = Math.max(...noms.map((n) => largeur(police.titre, n, 1, -0.02)));
   const blocs = noms.map((nom, k) => {
     const c = creerPlaque(s, g, LARGE, H, {rayon: 0.45, epaisseur: 0.8, matiere: papier()});
     // Au dos, la tâche faite.
@@ -56,22 +58,17 @@ export const taches = (film: Film, i: number) => {
     dos.rotation.x = Math.PI;
     dos.position.z = -0.9;
     c.add(dos);
-    const textes = [creerTexte(c, police.titre, [nom], 1, s.matieres.encre, 0, 0), creerTexte(dos, police.titre, [nom], 1, sombre, 0, 0)];
-    const coche = creerTexte(dos, police.corps, ['✓'], 1, sombre, 0, 0);
+    const textes = [creerTexte(c, police.titre, [nom], 1, s.matieres.encre, 0, 0), creerTexte(dos, police.titre, [nom], 1, s.matieres.sombre, 0, 0)];
+    creerTexte(dos, police.corps, ['✓'], 1.2, s.matieres.sombre, L2 / 2 - 1.55, -0.4);
     film.son('carte', repond + 5 + 4 * k, 0.35, k);
     film.son('pose', tombe[k], 0.5 + 0.1 * k);
     film.secoue(tombe[k], 0.5 + 0.2 * k);
-    return {c, textes, coche, vers: k < 3 ? fait[k] : valide + 11};
+    return {c, textes, vers: k < 3 ? fait[k] : valide + 11};
   });
   fait.forEach((t, k) => film.son('note', t + 1, 0.4 + 0.05 * k));
 
-  // Le bouton, dans son socle.
   const X = ROUTE[3];
-  const socle = creerPlaque(s, g, 7.4, 2.5, {rayon: 1, epaisseur: 0.5});
-  const bouton = creerPlaque(s, socle, 6.3, 1.6, {rayon: 0.8, epaisseur: 0.7, matiere: s.mat(s.ambiance.fil, {roughness: 0.3})});
-  const mot = plans[3].bouton!;
-  creerTexte(bouton, police.titre, [mot], 1, sombre, -largeur(police.titre, mot, 1, -0.02) / 2, -0.34);
-  const main = creerMain(s, g);
+  const bouton = creerBouton(film, g, plans[3].bouton!, {x: X, y: 1.75, z: 1.6}, [toi - 3, valide, a - 20]);
 
   const joue = (f: number) => {
     // La barre du « ≠ » se couche, s'élargit et devient la bulle.
@@ -84,38 +81,35 @@ export const taches = (film: Film, i: number) => {
 
     const monte = 2.8 * ressort(f, toi - 5, 20, 0.5);
     const envoi = avance(f, a - 24, SORTIE, 30);
-    blocs.forEach(({c, textes, coche, vers}, k) => {
-      const nait = ressort(f, repond + 3 + 4 * k, 15, 0.45);
+    blocs.forEach(({c, textes, vers}, k) => {
+      const nait = ressort(f, repond + 3 + 4 * k, 15, 0.6);
       const chute = avance(f, tombe[k] - 9, CHUTE);
       const route = avance(f, agent - 3 + 3 * (3 - k), CAMERA, 25);
       const v = avance(f, vers - 9, CAMERA, 16);
       const tas = titres.haut(1) + 0.2 + k * PAS + H / 2;
-      const y = f < tombe[k] - 9 ? mix(yBulle, SOL + (3 - k) * PAS + H / 2, nait) + 14 * avance(f, apres + 1 + 2 * k, SORTIE, 10) : tas + 13 * (1 - chute);
-      const [l, h, t] = [mix(LARGE, L2, route), mix(H, H2, route), mix(0.74, gros, route)];
+      const y = f < tombe[k] - 9 ? mix(yBulle, SOL + (3 - k) * PAS + H / 2, nait) + 14 * avance(f, apres - 1 + k, SORTIE, 9) : tas + 13 * (1 - chute);
+      const [l, h] = [mix(LARGE, L2, route), mix(H, H2, route)];
       c.taille(l, h);
-      textes.forEach((x) => (x.scale.setScalar(t), x.position.set(0.55 - l / 2, -0.35 * t, 0.012)));
-      coche.scale.setScalar(t);
-      coche.position.set(l / 2 - 0.55 - t, -0.35 * t, 0.012);
+      textes.forEach((x, dos) => {
+        const t = mix(0.74, (L2 - (dos ? 2.4 : 1)) / long, route);
+        x.scale.setScalar(t);
+        x.position.set(0.5 - l / 2, -0.35 * t, 0.012);
+      });
       (c.fond.material as T.MeshStandardMaterial).color.copy(v > 0.5 ? citron : blanc);
       film.pose(c, {
         x: mix(f < tombe[k] - 9 ? 0 : TAS[k][0], ROUTE[k], route),
         y: mix(y, SOL + H2 / 2 + (k === 3 ? monte : 0), route) + 3.4 * Math.sin(Math.PI * route) + 5 * (k === 3 ? envoi : 0),
         z: -0.6 * (1 - Math.min(1, nait)) - (k === 3 ? 75 * envoi : 0),
         rx: -Math.PI * v,
-        rz: f < tombe[k] - 9 ? 0 : mix(TAS[k][1], -2 * Math.PI, route),
+        rz: f < tombe[k] - 9 ? 0 : mix(TAS[k][1], -2 * Math.PI, route) + (k === 3 ? 0.04 * bosse(f, envoyer - 1, 10) : 0),
+        e: k === 3 ? 1 - 0.95 * envoi : 1,
         o: f >= repond + 3 + 4 * k ? 1 : 0,
       });
     });
 
     const x = film.vue(f).cible[0] - ox;
-    titres.joue(f, f < cest - 5 ? yBulle + hb / 2 + 0.1 : f < agent - 6 ? 0 : SOL + H2 + 0.1 + monte, -0.22, f < agent - 6 ? 0 : x);
-
-    const sort = ressort(f, toi - 3, 20, 0.45) - 1.6 * avance(f, a - 16, SORTIE, 12);
-    const appui = avance(f, valide - 4, CHUTE, 4) - avance(f, valide + 5, CAMERA, 9);
-    film.pose(socle, {x: X, y: mix(-2.4, 1.75, sort), z: 1.6, rx: -0.2, o: f >= toi - 3 ? 1 : 0});
-    bouton.position.z = 0.8 - 0.62 * appui;
-    const vient = ressort(f, toi + 4, 24, 0.5) - avance(f, a - 20, SORTIE, 10);
-    film.pose(main, {x: X + 1.5 + 5 * (1 - vient), y: 1.55 - 7 * (1 - vient) - 0.12 * appui, z: 3.75 - 1.15 * appui + 2 * (1 - vient), rx: -0.75, rz: 0.42, o: f >= toi + 4 ? 1 : 0});
+    titres.joue(f, [yBulle + hb / 2 + 0.1, 0, SOL + H2 + 0.1, SOL + H2 + 0.1 + monte], -0.22, x);
+    bouton(f);
   };
 
   // La caméra : la liste, le tas, puis elle suit l'agent sans s'arrêter jusqu'à la dernière tâche.
@@ -138,24 +132,22 @@ export const taches = (film: Film, i: number) => {
   // Le fil est l'agent : il fauche le tas, court devant la caméra et s'arrête net devant la dernière tâche.
   const R = ROUTE.map((r) => ox + r);
   const k = fil.par(
-    [ox - 14, 9, oz + 4], [ox - 5, 6.2, oz + 2.6], [ox + 3, 4.4, oz + 2], [ox + 6, 1, oz + 2], [R[0], 0.34, oz + 2.4], [R[1], 0.34, oz + 1.6], [R[2], 0.34, oz + 2.4], [R[3] - 8, 0.34, oz + 1.6], [R[3] - 4.4, 0.9, oz + 1.4],
-    [R[3] - 3, 0.34, oz + 4.4], [R[3] + 4, 0.34, oz + 4], [R[3] + 6.5, 3, oz - 4], [R[3] + 3, 6.6, oz - 16], [R[3] - 5, 7.4, oz - 28]
+    [ox - 14, 9, oz + 4], [ox - 5, 6.2, oz + 2.6], [ox + 3, 4.4, oz + 2], [ox + 6, 1, oz + 2], [R[0], 0.34, oz + 2.4], [R[1], 0.34, oz + 1.6], [R[2], 0.34, oz + 2.4], [R[3] - 5.2, 0.34, oz + 2], [R[3] - 1.9, 1.15, oz + 2.2],
+    [R[3] - 0.5, 0.34, oz + 4.4], [R[3] + 4, 0.34, oz + 4], [R[3] + 6.5, 3, oz - 4], [R[3] + 3, 6.6, oz - 16], [R[3] - 5, 7.4, oz - 28]
   );
   fil.va(agent - 8, k, k + 0.02);
   fil.va(agent + 3, k + 0.3, k + 3);
-  fil.va(agent + 26, k + 1.6, k + 3.7);
-  fait.forEach((t, j) => fil.va(t, k + 2.2 + j, k + 4.35 + j));
-  fil.va(stop, k + 5.8, k + 8);
-  fil.va(valide + 10, k + 6, k + 8.02);
+  fil.va(lui - 3, k + 2.6, k + 3.9);
+  fait.forEach((t, j) => fil.va(t, k + 2.9 + 0.95 * j, k + 4.35 + j));
+  fil.va(stop, k + 5.4, k + 8);
+  fil.va(toi - 8, k + 5.5, k + 8.02);
+  fil.va(toi + 5, k + 5.6, k + 7.1); // il laisse la place au bouton
+  fil.va(valide + 10, k + 5.8, k + 7.12);
   fil.va(a - 14, k + 7.4, k + 10.4);
   fil.va(a + 2, k + 10, k + 13);
   film.son('jaillit', agent, 0.4, 1);
   film.son('aspire', agent + 14, 0.45);
   film.son('recule', stop, 0.4);
-  film.son('jaillit', toi, 0.35, 2);
-  film.son('clic', valide, 0.8);
-  film.son('valide', valide + 4, 0.5);
-  film.secoue(valide, 0.6);
   film.son('plonge', a + 1, 0.5);
   return plans.length;
 };

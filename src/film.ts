@@ -40,6 +40,10 @@ const creerFilm = (s: Studio, contenu: Contenu, voix: Mot[], police: {titre: Pol
     },
     pose: (g: T.Object3D, p: Pose) => pose(s, g, p),
     son: (nom: Bruit['nom'], a: number, volume: number, variante?: number) => void bruits.push({nom, a, volume, variante}),
+    /** L'heure du film à l'image `f` : une scène peut l'arrêter. */
+    temps: (f: number) => f,
+    /** De 0 à 1, l'image perd ses couleurs. */
+    gris: (_: number) => 0,
     /** Le décor tremble quand quelque chose de lourd tombe. */
     secoue: (f: number, force: number) => void secousses.push([f, force]),
     /** L'image où la voix dit `mot`, cherché à partir de l'image `depuis`. */
@@ -81,13 +85,14 @@ export const monter = async (canvas: HTMLCanvasElement, contenu: Contenu, ambian
   const film = creerFilm(s, contenu, voix, {titre, corps}, logo);
   for (let i = 0; i < contenu.plans.length; ) i += PLANS[contenu.plans[i].type](film, i);
   film.fil.tendre();
-  const poser = (f: number) => {
+  const poser = (image: number) => {
+    const f = film.temps(image);
     for (const {de, a, g, joue} of film.scenes) {
       g.visible = f >= de && f < a;
       if (g.visible) joue(f);
     }
     film.fil.joue(f);
-    return film.vue(f);
+    return {...film.vue(f), gris: film.gris(image)};
   };
   return {bruits: film.bruits, dessine: (f: number, prises: number) => s.image(poser, f, prises)};
 };

@@ -10,7 +10,6 @@ import unicodedata
 import espeakng_loader
 import numpy as np
 import sherpa_onnx
-import soundfile
 from phonemizer.backend.espeak.wrapper import EspeakWrapper
 
 EspeakWrapper.set_library(str(espeakng_loader.get_library_path()))
@@ -21,6 +20,7 @@ KOKORO = 'travail/modeles/kokoro-multi-lang-v1_0'
 PARAKEET = 'travail/modeles/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8'
 VOIX = 30  # ff_siwis, la voix française de Kokoro
 VITESSES = [1.02, 1.1, 1.18, 1.26]  # la première qui tient dans la place prévue
+POLI = 'highpass=f=70,acompressor=threshold=0.09:ratio=3:attack=4:release=90:makeup=2.4'  # une voix égale, qui passe devant les bruitages : −16 LUFS en stéréo
 PAUSE = 0.28  # secondes entre deux phrases : seule, la voix les enchaîne trop vite
 
 # Les mots que la règle française lit mal, écrits comme on les dit.
@@ -128,7 +128,8 @@ def main(numero):
 
         piste = np.concatenate([piste, np.zeros(int(debut * f) - len(piste), dtype=np.float32), x])
         print(f'{debut:5.1f} à {debut + len(x) / f:5.1f} s  {texte}\n      entendu : {s.result.text}')
-    soundfile.write(f'public/voix/video-{numero}.wav', np.tanh(piste * 1.1), f, subtype='PCM_16')
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(f), '-ac', '1', '-i', '-', '-af', POLI, '-c:a', 'pcm_s16le', f'public/voix/video-{numero}.wav'],
+                   input=np.tanh(piste * 1.1).astype('<f4').tobytes(), check=True)
     json.dump(mots, open(f'public/voix/video-{numero}.json', 'w'), ensure_ascii=False)
 
 

@@ -20,12 +20,12 @@ export const creerTitres = (film: Film, dans: T.Object3D, liste: {texte: string;
   });
   return {
     haut: (k: number) => titres[k].haut,
-    /** `y` : là où ils posent le pied. */
-    joue: (f: number, y: number, z = -0.22, x = 0) =>
-      titres.forEach(({g, d, sort}) => {
+    /** `y` : là où ils posent le pied, le même pour tous ou un par titre. */
+    joue: (f: number, y: number | number[], z = -0.22, x = 0) =>
+      titres.forEach(({g, d, sort}, k) => {
         const chute = avance(f, d - 6, CHUTE);
         const part = avance(f, sort - 13, SORTIE, 12);
-        film.pose(g, {x, y: y + (1 - chute) * 7 + 0.05, z: z - 5 * part, rx: -1.5 * part, rz: f > d + 3 ? 0.05 * (1 - ressort(f, d + 3, 9, 0.25)) : 0, o: f >= d - 6 && part < 1 ? 1 : 0});
+        film.pose(g, {x, y: (typeof y === 'number' ? y : y[k]) + (1 - chute) * 7 + 0.05, z: z - 5 * part, rx: -1.5 * part, rz: f > d + 3 ? 0.05 * (1 - ressort(f, d + 3, 9, 0.25)) : 0, o: f >= d - 6 && part < 1 ? 1 : 0});
       }),
   };
 };

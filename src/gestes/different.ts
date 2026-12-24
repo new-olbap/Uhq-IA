@@ -31,7 +31,8 @@ export const different: Geste = (film, {plan, de, a, mots, lignes}) => {
     const [t, part] = [ressort(f, pas, 22, 0.3), avance(f, a - 16, SORTIE, 14)];
     return {y: 0.35 * t + 8 * part, z: 1.3 * t + 14 * part, rx: 0.7 * part};
   };
-  chatbot.bouge = (f) => ({z: -1.6 * ressort(f, pas, 22, 0.3), rx: -0.32 * ressort(f, pas, 22, 0.3) - 1.2 * avance(f, a - 18, CHUTE, 12)});
+  // Le chatbot recule, se couche, puis s'enfonce dans le sol.
+  chatbot.bouge = (f) => ({z: -1.6 * ressort(f, pas, 22, 0.3), rx: -0.32 * ressort(f, pas, 22, 0.3) - 1.2 * avance(f, a - 18, CHUTE, 12), y: -avance(f, a - 4, SORTIE, 14)});
 
   const haut = lignes[0].haut;
   camera.va(de - 1, {x: ox, y: haut / 2, z: oz, zoom: 0.95, azimut: 24, elevation: 6, roulis: 2.5, ouverture: 0.8});

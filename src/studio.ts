@@ -14,6 +14,7 @@ export type Vue = {
   champ: number; // angle vertical en degrés
   net?: number; // distance de mise au point, celle de la cible par défaut
   ouverture?: number; // diamètre de l'objectif, 0 = tout est net
+  gris?: number; // 1 = noir et blanc
 };
 
 export type Ambiance = {
@@ -171,7 +172,7 @@ export const creerStudio = (canvas: HTMLCanvasElement, a: Ambiance, echelle = 1)
     {t: {value: null}, pas: {value: new T.Vector2()}, seuil: {value: 0}}
   );
   const tirage = plein(
-    `uniform sampler2D t, f0, f1, f2; uniform float halo, bord;
+    `uniform sampler2D t, f0, f1, f2; uniform float halo, bord, gris;
     vec3 neutre(vec3 c){ float x = min(c.r, min(c.g, c.b)); float o = x < .08 ? x - 6.25 * x * x : .04; c -= o; float p = max(c.r, max(c.g, c.b));
       if (p < .76) return c; float d = .24; float q = 1. - d * d / (p + d - .76); c *= q / p; return mix(c, vec3(q), 1. - 1. / (.15 * (p - q) + 1.)); }
     void main(){
@@ -180,17 +181,18 @@ export const creerStudio = (canvas: HTMLCanvasElement, a: Ambiance, echelle = 1)
       c += b * halo;
       vec2 d = (u - vec2(.47, .55)) * vec2(.8, 1.);
       c *= 1. - bord * smoothstep(.15, .75, length(d));
-      c = neutre(c);
+      c = neutre(mix(c, vec3(dot(c, vec3(.2126, .7152, .0722))), gris));
       c = mix(c * 12.92, 1.055 * pow(max(c, vec3(0.)), vec3(1. / 2.4)) - .055, step(.0031308, c));
       float g = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
       gl_FragColor = vec4(c + (g - .5) / 255., 1.); }`,
-    {t: {value: finie.texture}, f0: {value: flous[0][0].texture}, f1: {value: flous[1][0].texture}, f2: {value: flous[2][0].texture}, halo: {value: a.halo}, bord: {value: a.bord}}
+    {t: {value: finie.texture}, f0: {value: flous[0][0].texture}, f1: {value: flous[1][0].texture}, f2: {value: flous[2][0].texture}, halo: {value: a.halo}, bord: {value: a.bord}, gris: {value: 0}}
   );
 
   const [droite, haut, avant, centre] = [new T.Vector3(), new T.Vector3(), new T.Vector3(), new T.Vector3()];
   const cadrer = (v: Vue, i: number, n: number) => {
     const [az, el] = [T.MathUtils.degToRad(v.azimut), T.MathUtils.degToRad(v.elevation)];
     centre.set(...v.cible);
+    tirage.uniforms.gris.value = v.gris ?? 0;
     avant.set(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
     camera.position.copy(centre).addScaledVector(avant, v.distance);
     camera.up.set(0, 1, 0);
@@ -347,7 +349,8 @@ export const creerStudio = (canvas: HTMLCanvasElement, a: Ambiance, echelle = 1)
     };
   }
   const mat = (color: string, options: T.MeshStandardMaterialParameters = {}) => new T.MeshStandardMaterial({color, roughness: 0.5, envMapIntensity: 0.5, ...options});
-  const matieres = {lettre, fil, plaque: mat(a.plaque, {roughness: 0.45, envMapIntensity: 0.6}), encre: new T.MeshBasicMaterial({color: a.encre})};
+  // `sombre` : le texte écrit sur la couleur du fil.
+  const matieres = {lettre, fil, plaque: mat(a.plaque, {roughness: 0.45, envMapIntensity: 0.6}), encre: new T.MeshBasicMaterial({color: a.encre}), sombre: new T.MeshBasicMaterial({color: '#0b1a40'})};
   return {monde, image, lumineux, camera, r, ambiance: a, matieres, mat, prise: enCours};
 };
 export type Studio = ReturnType<typeof creerStudio>;

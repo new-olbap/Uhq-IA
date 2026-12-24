@@ -53,7 +53,7 @@ export const questions = (film: Film, i: number) => {
     dos.add(vide);
     const l = largeur(police.corps, q.reponse, 0.5, -0.02);
     const jeton = creerPlaque(s, groupe, l + 0.7, 0.86, {rayon: 0.43, epaisseur: 0.22, matiere: s.mat(s.ambiance.fil, {roughness: 0.35})});
-    creerTexte(jeton, police.corps, [q.reponse], 0.5, new T.MeshBasicMaterial({color: '#0b1a40'}), -l / 2, -0.18);
+    creerTexte(jeton, police.corps, [q.reponse], 0.5, s.matieres.sombre, -l / 2, -0.18);
     const t = film.quand(['réponds', 'trois', 'mots'][j], demande.fin * 30);
     film.son('carte', tranche + 4 + j * 4, 0.45, j);
     film.son('clic', t, 0.5);
@@ -97,7 +97,7 @@ export const questions = (film: Film, i: number) => {
   const h = sommet + titres.haut(0);
   camera.va(de + 14, {x: ox, y: h / 2 + 0.3, z: oz, zoom: 0.93, azimut: 16, elevation: 2, roulis: 1.5, champ: 40, ouverture: 0.5});
   camera.va(tranche - 6, {azimut: 9, roulis: 0});
-  camera.va(tranche + 26, {azimut: -8, zoom: 0.95, elevation: 4});
+  camera.va(tranche + 26, {y: h / 2 + 0.7, azimut: -8, zoom: 0.95, elevation: 4});
   camera.va(demande.fin * 30, {azimut: -3});
   camera.va(fusion - 6, {azimut: 7});
   const h2 = yr + hr / 2 + titres.haut(3);
