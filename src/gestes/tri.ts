@@ -58,7 +58,7 @@ export const tri = (film: Film, i: number) => {
       creerTexte(centre, police.corps, [mot], 0.36, couleur, -largeur(police.corps, mot, 0.36, -0.02) / 2, -0.13);
       // De plus en plus vite, du bas vers le haut.
       const tombe = -14 + 92 * (ordre.indexOf(j) / 39) ** 0.65;
-      if (tombe > 0 && ordre.indexOf(j) % 2) film.son('carte', tombe, 0.16 + 0.004 * ordre.indexOf(j), j % 5);
+      if (tombe > 0 && ordre.indexOf(j) % 2) film.son('carte', tombe, 0.16 + 0.004 * ordre.indexOf(j), j % 4);
       const tourne = {pareil: trente + 3 + 2 * (r + c), pub: rien0 - 3 + 3 * rang, toi: rien + 8 + 3 * rang}[genre];
       return {objet, centre, papier, couleur, genre, rang, tombe, tourne, x: (c - 2) * DX, y: SOL + H / 2 + (RANGS - 1 - r) * DY, j};
     });
@@ -185,7 +185,7 @@ export const tri = (film: Film, i: number) => {
   film.son('pose', reponses, 0.6);
   film.secoue(reponses, 0.5);
   for (let f = reponses; f < reponses + 36; f++) if (Math.floor(compte(f) / 5) > Math.floor(compte(f - 1) / 5)) film.son('frappe', f, 0.25, f % 5);
-  for (let r = 0; r < 5; r++) film.son('carte', reste - 4 - (4 - r) * 5, 0.4, r);
+  for (let r = 0; r < 5; r++) film.son('carte', reste - 4 - (4 - r) * 5, 0.4, r % 4);
   film.son('trait', tu + 14, 0.3);
   film.son('jaillit', parti, 0.4, 0);
   film.son('aspire', parti + 14, 0.45);
