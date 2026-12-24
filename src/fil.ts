@@ -80,8 +80,8 @@ const sens = (a: P, b: P): P => {
 /** Relie deux traits sans angle : on quitte le premier et on aborde le second dans leur direction. */
 export const relier = (a: P[], b: P[], force = 0.5): P[] => {
   const [fin, debut] = [a.at(-1)!, b[0]];
-  // Le premier point assez loin : un contour peut commencer par deux points confondus.
-  const loin = (pts: P[], [x, y]: P) => pts.find((p) => Math.hypot(p[0] - x, p[1] - y) > 1)!;
+  // Le premier point assez loin : un contour peut commencer par deux points confondus. Un trait qui vient de naître n'en a pas.
+  const loin = (pts: P[], [x, y]: P) => pts.find((p) => Math.hypot(p[0] - x, p[1] - y) > 1) ?? pts.at(-1)!;
   const [ta, tb] = [sens(loin([...a].reverse(), fin), fin), sens(debut, loin(b, debut))];
   const d = Math.hypot(debut[0] - fin[0], debut[1] - fin[1]);
   const k = force * d;
