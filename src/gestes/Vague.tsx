@@ -1,10 +1,10 @@
 import {Easing} from 'remotion';
 import type {P} from '../fil';
-import {avance, CAMERA, RACCORD} from '../mouvement';
-import {boite, Phrase} from '../plans/Phrase';
+import {avance, CAMERA, RACCORD, SORTIE} from '../mouvement';
+import {boite, Phrase, type Mot} from '../plans/Phrase';
 import {ecran, FIXE, Monde, Texte, type Module, type Vue} from '../scene';
 import {Son} from '../sons';
-import {largeur, MONDES, pied} from '../style';
+import {inverse, largeur, MONDES, pied} from '../style';
 import type {PlanPhrase} from '../types';
 
 // Le mot fort flotte, flou, sur une eau dont le trait est la surface. Elle finit par tout recouvrir.
@@ -33,31 +33,35 @@ const tangage = ([plan]: PlanPhrase[], f: number): Vue => ({
   zoom: 1 + 0.0004 * (f - plan.debut * 30),
 });
 
+/** Les lettres suivent l'eau avec un peu de retard : quand elle monte trop vite, elles sont englouties. */
+const Lettres = ({plan, mot: {mot, x, police}, f, couleur}: {plan: PlanPhrase; mot: Mot; f: number; couleur: string}) =>
+  [...mot].map((lettre, i) => {
+    const cx = x + largeur(mot.slice(0, i), police) + largeur(lettre, police) / 2;
+    const flotte = (dx: number) => niveau(plan, f - 3) + houle(plan, cx + dx, f - 1);
+    const pente = 0.8 * Math.atan2(flotte(50) - flotte(-50), 100);
+    const p = pied(police); // la lettre pivote autour de son pied, posé sur l'eau
+    return (
+      <Texte key={i} x={cx + p * Math.sin(pente)} y={flotte(0) - p * Math.cos(pente)} police={police} couleur={couleur} ancre={0.5} angle={(pente * 180) / Math.PI} flou={12 + 2 * Math.sin(f / 9 + i)}>
+        {lettre}
+      </Texte>
+    );
+  });
+
 export const vague: Module<PlanPhrase> = {
   vue: tangage,
   fil: ([plan], f) => ({pts: eau(plan, f), e: 22}),
   surface: (plans, f) => eau(plans[0], f).map((q) => ecran(tangage(plans, f), q)),
   Image: ({plans: [plan], f, vue}) => (
     <Monde vue={vue}>
-      <Phrase
-        plan={plan}
-        f={f}
-        quitte={Infinity}
-        fort={({mot, x, police, rang}) =>
-          // Les lettres suivent l'eau avec un peu de retard : quand elle monte trop vite, elles sont englouties.
-          [...mot].map((lettre, i) => {
-            const cx = x + largeur(mot.slice(0, i), police) + largeur(lettre, police) / 2;
-            const flotte = (dx: number) => niveau(plan, f - 3) + houle(plan, cx + dx, f - 1);
-            const pente = 0.8 * Math.atan2(flotte(50) - flotte(-50), 100);
-            const p = pied(police); // la lettre pivote autour de son pied, posé sur l'eau
-            return (
-              <Texte key={`${rang}-${i}`} x={cx + p * Math.sin(pente)} y={flotte(0) - p * Math.cos(pente)} police={police} couleur={MONDES[plan.fond].encre} ancre={0.5} angle={(pente * 180) / Math.PI} flou={12 + 2 * Math.sin(f / 9 + i)}>
-                {lettre}
-              </Texte>
-            );
-          })
-        }
-      />
+      <Phrase plan={plan} f={f} quitte={Infinity} fort={(mot) => <Lettres key={mot.rang} plan={plan} mot={mot} f={f} couleur={MONDES[plan.fond].encre} />} />
+    </Monde>
+  ),
+  // Ce qui trempe se voit encore à travers l'eau : sans sa queue, le « g » se lirait « q ».
+  Dessus: ({plans: [plan], f, vue}) => (
+    <Monde vue={vue}>
+      <div style={{position: 'absolute', opacity: 0.45 * (1 - avance(f, depart(plan) - 12, SORTIE)), clipPath: `path("M${eau(plan, f).map(([x, y]) => `${x} ${y + 11}`).join('L')}L1200 2400L-120 2400Z")`, width: 1200, height: 2400}}>
+        {boite(plan).mots.map((mot) => <Lettres key={mot.rang} plan={plan} mot={mot} f={f} couleur={MONDES[inverse(plan.fond)].encre} />)}
+      </div>
     </Monde>
   ),
   Sons: ({plans: [plan]}) => (
