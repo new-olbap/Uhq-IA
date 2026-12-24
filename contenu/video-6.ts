@@ -18,7 +18,7 @@ export default {
     // « Trois. Chaque mot arrive quand tu le dis. » : à recaler sur la vraie voix.
     {type: 'phrase', geste: 'voyage', debut: 11, fin: 15, fond: 'encre', texte: 'Chaque mot\narrive quand\ntu le dis', motFort: 'tu le dis', mots: [0.5, 0.85, 1.25, 1.7, 2.1, 2.3, 2.5]},
     {type: 'comparaison', geste: 'voyage', debut: 15, fin: 18, fond: 'encre', raccord: 'coupe', diapos: ['Sans ces règles,', 'c’est un\ndiaporama.']},
-    {type: 'fin', debut: 18, fin: 23, fond: 'papier', titre: 'Mets pause', texte: prompt, note: 'Change la dernière ligne,\nenvoie tout à ton IA,\npuis filme la page animée.'},
+    {type: 'fin', debut: 18, fin: 23, fond: 'papier', titre: 'Mets pause', texte: prompt, note: 'Change la dernière ligne,\nenvoie tout à ton IA, ouvre la page\net enregistre ton écran.'},
   ],
   prompt,
   legende: 'Change le texte, garde les règles. Montre-moi ce que ça donne.',

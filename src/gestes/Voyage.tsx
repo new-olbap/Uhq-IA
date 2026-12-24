@@ -76,7 +76,7 @@ const pastille = (plans: PlanVoyage[], f: number) => trace(plans, f - 0.5, f).at
 /** Elle écarte les lettres sur son passage. */
 const ecarte = ({x, y}: {x: number; y: number}, [px, py]: P) => {
   const d = Math.hypot(x - px, y - py) + 1;
-  const k = (74 * Math.exp(-((d / 180) ** 2))) / d;
+  const k = (46 * Math.exp(-((d / 180) ** 2))) / d;
   return {x: x + (x - px) * k, y: y + (y - py) * k};
 };
 

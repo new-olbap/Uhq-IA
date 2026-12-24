@@ -1,0 +1,6 @@
+Crée-moi un skill pour [ma tâche].
+Pose-moi d'abord 5 questions maximum.
+Mets dedans : quand l'utiliser, les étapes,
+mes règles, un bon et un mauvais exemple.
+Teste-le sur une vraie demande,
+sans puis avec, et montre-moi la différence.
