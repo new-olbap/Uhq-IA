@@ -1,7 +1,7 @@
 // Ce qui joue dans la scène : mots en relief, plaques et leur texte, fil.
 import * as T from 'three';
 import {aPlat, encombrement, largeur, plaque, relief, tisser, type Police} from './formes';
-import {ecart, lisse, troncon, type P} from './fil';
+import {ecart, lisse, longueur, troncon, type P} from './fil';
 import {piste} from './mouvement';
 import type {Studio} from './studio';
 
@@ -39,18 +39,19 @@ export const justifier = (police: Police, lignes: string[], l: number, {ecart: e
     .toReversed();
 };
 
-/** Du texte à plat sur une plaque : (x, y) est le pied de la première lettre. */
+/** Du texte à plat sur une plaque : (x, y) est le pied de la première lettre. `ecrit` n'en montre que le début, de 0 à 1. */
 export const creerTexte = (dans: T.Object3D, police: Police, lignes: string[], taille: number, matiere: T.Material, x: number, y: number, pas = 1.5) => {
-  const g = new T.Mesh(aPlat(police, lignes, taille, pas).geo, matiere);
+  const {geo, fins} = aPlat(police, lignes, taille, pas);
+  const g = new T.Mesh(geo, matiere);
   g.position.set(x, y, 0.012);
   dans.add(g);
-  return g;
+  return Object.assign(g, {ecrit: (t: number) => geo.setDrawRange(0, fins[Math.round(t * fins.length) - 1] ?? 0)});
 };
 
 export const PAS = 1.5;
 export type Page = {taille: number; rangs: number; mots: {x: number; y: number}[]};
-/** Place des mots dans une largeur, à la plus grande taille qui tient. Chaque ligne du texte prend un rang, ou deux de longueurs proches. */
-export const mettreEnPage = (police: Police, texte: string, l: number, h: number, max: number): Page => {
+/** Place des mots dans une largeur, à la plus grande taille qui tient. Si `coupe`, une ligne du texte peut prendre deux rangs de longueurs proches. */
+export const mettreEnPage = (police: Police, texte: string, l: number, h: number, max: number, coupe = true): Page => {
   const large = (mots: string[]) => largeur(police, mots.join(' '), 1, -0.02);
   const lignes = texte.split('\n').map((ligne) => {
     const mots = ligne.split(' ');
@@ -60,7 +61,7 @@ export const mettreEnPage = (police: Police, texte: string, l: number, h: number
   });
   // On coupe zéro, une, deux lignes… en commençant par les plus longues, et on garde la page la plus grosse, à peu de rangs si possible.
   const ordre = lignes.map((_, i) => i).sort((a, b) => large(lignes[b].un[0]) - large(lignes[a].un[0]));
-  return ordre.concat(-1).map((_, n): Page => {
+  return (coupe ? ordre.concat(-1) : [0]).map((_, n): Page => {
     const rangs = lignes.flatMap((x, i) => (ordre.indexOf(i) < n ? x.deux : x.un));
     const taille = Math.min(max, l / Math.max(...rangs.map(large)), h / (rangs.length * PAS));
     return {taille, rangs: rangs.length, mots: rangs.flatMap((r, i) => r.map((_, k) => ({x: k ? largeur(police, `${r.slice(0, k).join(' ')} `, taille, -0.02) : 0, y: -i * PAS * taille})))};
@@ -123,15 +124,72 @@ export const creerPlaque = (s: Studio, dans: T.Object3D, l: number, h: number, {
   });
 };
 
-const FINESSE = 20;
-/** Le fil : un seul chemin pour toute la vidéo, dont on montre le morceau entre la queue et la tête. */
-export const creerFil = (s: Studio) => {
+export type Plaque = ReturnType<typeof creerPlaque>;
+
+/** Un coup de surligneur derrière les mots `fort` d'une ligne posée en (x, y). Son origine est à gauche : il s'étire avec scale.x. */
+export const creerMarque = (s: Studio, dans: T.Object3D, police: Police, ligne: string, fort: string, taille: number, x: number, y: number) => {
+  const [x0, l] = [ligne.slice(0, ligne.indexOf(fort)), fort].map((t) => largeur(police, t, taille, -0.02));
+  const m = new T.Mesh(plaque(l + 0.2, taille * 1.2, 0.12, 0.02).translate(l / 2 + 0.1, 0, 0), s.mat(s.ambiance.fil, {roughness: 0.6, emissive: s.ambiance.fil, emissiveIntensity: 0.25}));
+  m.position.set(x + x0 - 0.1, y + taille * 0.34, 0.006);
+  dans.add(m);
+  return m;
+};
+
+/** Une main qui montre, vue de dos. Son origine est au bout de l'index, qui pointe vers le haut. */
+export const creerMain = (s: Studio, dans: T.Object3D) => {
+  const g = new T.Group();
+  const peau = s.mat('#ffffff', {roughness: 0.4});
+  const met = (geo: T.BufferGeometry, x: number, y: number, z: number, rz = 0, m = peau) => {
+    const o = new T.Mesh(geo, m);
+    o.position.set(x, y, z);
+    o.rotation.z = rz;
+    o.castShadow = o.receiveShadow = true;
+    g.add(o);
+  };
+  met(new T.CapsuleGeometry(0.4, 2.2, 8, 20), 0, -1.5, 0);
+  for (const [k, y] of [-2.35, -2.45, -2.65].entries()) met(new T.CapsuleGeometry(0.37, 0.7, 8, 20), 0.74 + k * 0.7, y, 0.06);
+  met(new T.CapsuleGeometry(0.36, 1.1, 8, 20), -0.52, -3.3, 0.1, 0.62);
+  met(plaque(2.75, 2.1, 0.8, 0.75), 0.97, -3.5, 0.42);
+  met(plaque(2.3, 1.1, 0.25, 0.95), 0.97, -5, 0.5, 0, s.mat(s.ambiance.tranche, {roughness: 0.35}));
+  dans.add(g);
+  return g;
+};
+
+/** Un tube plein, dans la matière du fil. Rend de quoi le retracer. */
+const creerTube = (s: Studio, dans: T.Object3D) => {
   const geo = new T.BufferGeometry();
   const g = new T.Mesh(geo, s.matieres.fil);
   g.castShadow = !s.ambiance.lueur;
   g.receiveShadow = true;
-  s.monde.add(g);
-  const [c1, c2] = [new T.Color(s.ambiance.fil), new T.Color(s.ambiance.filBout ?? s.ambiance.fil)];
+  dans.add(g);
+  const [c1, c2] = [s.ambiance.fil, s.ambiance.filBout ?? s.ambiance.fil].map((c) => new T.Color(c));
+  const trace = (pts: T.Vector3[], rayon: number) => {
+    tisser(geo, pts, rayon);
+    if (!s.ambiance.lueur) return;
+    const long = geo.getAttribute('long') as T.BufferAttribute;
+    if (geo.getAttribute('color')?.count !== long.count) geo.setAttribute('color', new T.BufferAttribute(new Float32Array(long.count * 3), 3));
+    const couleurs = geo.getAttribute('color') as T.BufferAttribute;
+    const c = new T.Color();
+    for (let i = 0; i < long.count; i++) c.lerpColors(c1, c2, long.getX(i)).multiplyScalar(s.ambiance.lueur).toArray(couleurs.array, i * 3);
+    couleurs.needsUpdate = true;
+  };
+  return {g, trace, teinte: (t: number) => new T.Color().lerpColors(c1, c2, t)};
+};
+
+/** Un trait fin qui se dessine le long de `pts` : on montre le morceau entre `de` et `a`, de 0 à 1. */
+export const creerTrait = (s: Studio, dans: T.Object3D, pts: P[], rayon: number) => {
+  const {g, trace} = creerTube(s, dans);
+  const total = longueur(pts);
+  return (de: number, a: number) => {
+    g.visible = a - de > 0.005;
+    if (g.visible) trace(troncon(pts, de * total, a * total, 120).map((p) => new T.Vector3(...p)), rayon);
+  };
+};
+
+const FINESSE = 20;
+/** Le fil : un seul chemin pour toute la vidéo, dont on montre le morceau entre la queue et la tête. */
+export const creerFil = (s: Studio) => {
+  const {g, trace, teinte} = creerTube(s, s.monde);
   const jalons: P[] = [];
   const etapes: [number, number, number, number?][] = [];
   const longueurs = piste({queue: 0, tete: 0, rayon: 0.31});
@@ -158,16 +216,9 @@ export const creerFil = (s: Studio) => {
       if (!g.visible) return;
       const n = Math.max(24, Math.min(500, Math.ceil((tete - queue) / (rayon * 0.5))));
       const pts = troncon(chemin, queue, tete, n).map((p) => new T.Vector3(...p));
-      tisser(geo, pts, rayon);
-      if (!s.ambiance.lueur) return;
-      const long = geo.getAttribute('long') as T.BufferAttribute;
-      if (geo.getAttribute('color')?.count !== long.count) geo.setAttribute('color', new T.BufferAttribute(new Float32Array(long.count * 3), 3));
-      const couleurs = geo.getAttribute('color') as T.BufferAttribute;
-      const c = new T.Color();
-      for (let i = 0; i < long.count; i++) c.lerpColors(c1, c2, long.getX(i)).multiplyScalar(s.ambiance.lueur).toArray(couleurs.array, i * 3);
-      couleurs.needsUpdate = true;
+      trace(pts, rayon);
       s.lumineux.points = pts;
-      s.lumineux.couleurs = pts.map((_, i) => new T.Color().lerpColors(c1, c2, i / (n - 1)));
+      s.lumineux.couleurs = pts.map((_, i) => teinte(i / (n - 1)));
     },
   };
 };

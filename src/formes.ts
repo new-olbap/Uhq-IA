@@ -23,6 +23,15 @@ const contours = (police: Police, texte: string, taille: number, serre: number) 
 };
 export const largeur = (police: Police, texte: string, taille: number, serre = -0.03) => police.getAdvanceWidth(texte, taille, {kerning: true, letterSpacing: serre} as opentype.RenderOptions);
 
+/** Coupe un texte en lignes qui tiennent dans la largeur `l`. */
+export const couper = (police: Police, texte: string, taille: number, l: number) =>
+  texte.split('\n').flatMap((ligne) =>
+    ligne.split(' ').reduce<string[]>((rangs, mot) => {
+      const suite = rangs.length ? `${rangs.at(-1)} ${mot}` : mot;
+      return rangs.length && largeur(police, suite, taille, -0.02) > l ? [...rangs, mot] : [...rangs.slice(0, -1), suite];
+    }, [])
+  );
+
 /** Arêtes vives, faces lisses, et chaque point compté une seule fois : quatre fois moins de travail par prise. */
 const allege = (g: T.BufferGeometry) => mergeVertices(toCreasedNormals(g, 0.7).deleteAttribute('uv'));
 

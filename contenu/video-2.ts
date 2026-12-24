@@ -10,7 +10,7 @@ N'invente rien.`;
 export default {
   numero: 2,
   plans: [
-    {type: 'phrase', geste: 'boucle', debut: 0, fin: 3, texte: 'Ajoute\ncette phrase\nà tous tes prompts', motFort: 'cette phrase'},
+    {type: 'phrase', geste: 'boucle', debut: 0, fin: 3, texte: 'Ajoute\ncette phrase\nà tous tes prompts', motFort: 'cette phrase', ecart: {ecart: 0.95}},
     {type: 'prompt', debut: 3, fin: 7, deja: 'Écris une annonce\npour vendre mon vélo.', texte: 'Avant de répondre,\npose-moi les questions\nqui te manquent.', entoure: 'pose-moi les questions'},
     // Extraits des vraies réponses, gardées dans tests-prompts/video-2.md. Coupées, jamais retouchées.
     {
@@ -60,6 +60,7 @@ Vélo visible et essayable à [ville / quartier]. Remise en main propre de préf
       resultat: {
         titre: 'VTT taille M,\nfreins neufs – 150 €',
         texte: 'Bonjour,\nJe vends mon VTT, taille M, en bon état. Les freins sont neufs.\nPrix : 150 €\nVélo à récupérer à Lyon. […]',
+        forts: ['VTT taille M', 'freins neufs', '150 €'],
       },
       mention: 'Exemple inventé',
     },

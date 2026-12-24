@@ -6,6 +6,9 @@ export const ARRIVEE: Geste = {duree: 12, courbe: Easing.bezier(0.16, 1, 0.3, 1)
 export const SORTIE: Geste = {duree: 8, courbe: Easing.bezier(0.7, 0, 0.84, 0)};
 export const CAMERA: Geste = {duree: 22, courbe: Easing.bezier(0.65, 0, 0.35, 1)};
 
+/** Ce qui est lourd tombe, de plus en plus vite. */
+export const CHUTE: Geste = {duree: 9, courbe: (t) => t * t};
+
 /** Avancement de 0 à 1 d'un geste commencé à l'image `debut`. */
 export const avance = (f: number, debut: number, {duree, courbe}: Geste, d = duree) => courbe(Math.min(1, Math.max(0, (f - debut) / d)));
 

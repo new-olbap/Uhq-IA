@@ -10,8 +10,8 @@ sans puis avec, et montre-moi la différence.`;
 export default {
   numero: 3,
   plans: [
-    {type: 'phrase', geste: 'ressort', debut: 0, fin: 3, texte: "Arrête de tout\nréexpliquer\nà l'IA", motFort: 'réexpliquer'},
-    {type: 'pile', geste: 'repete', debut: 3, fin: 7, titre: 'Tu répètes tout', bulle: 'Mon style : simple.\nMes règles : 4 phrases.\nMon exemple : […]', arrivees: [0.05, 1.2, 1.95, 2.45]},
+    {type: 'phrase', geste: 'echo', debut: 0, fin: 3, texte: "Arrête de tout\nréexpliquer\nà l'IA", motFort: 'réexpliquer'},
+    {type: 'pile', geste: 'repete', debut: 3, fin: 7, titre: 'Tu répètes tout', bulle: 'Mon style : simple.\nMes règles : 4 phrases.\nMon exemple : […]', arrivees: ['discussion', 'ton', 'tes', 'tes']},
     {type: 'fiche', debut: 7, fin: 11, titre: "Un skill,\nc'est une fiche", nom: 'Répondre aux avis\ndu salon de coiffure', lignes: ['Ton simple et chaleureux', '4 phrases maximum', 'Retouche gratuite sous 7 jours'], mention: 'Exemple inventé'},
     {type: 'fiche', debut: 11, fin: 15, titre: "L'IA l'ouvre\ntoute seule", demande: 'Réponds à cet avis : « Couleur ratée, beaucoup trop foncée. »', mention: 'Exemple inventé'},
     {
@@ -20,8 +20,8 @@ export default {
       fin: 20,
       titre: 'Même demande',
       // Extraits des vraies réponses, gardées dans tests-prompts/video-3.md. Coupées, jamais retouchées.
-      avant: {nom: 'Sans skill', texte: '[…] Nous aimerions revoir votre couleur avec vous et chercher la meilleure façon de la corriger. […]'},
-      apres: {nom: 'Avec skill', texte: '[…] Nous vous proposons une\nretouche gratuite sous 7 jours\npour reprendre votre couleur. […]', fort: 'retouche gratuite sous 7 jours'},
+      avant: {nom: 'Sans skill', texte: '[…] Nous aimerions revoir votre couleur\navec vous et chercher la meilleure façon\nde la corriger. […]', dit: 'sans'},
+      apres: {nom: 'Avec skill', texte: '[…] Nous vous proposons une\nretouche gratuite sous 7 jours\npour reprendre votre couleur. […]', dit: 'avec', fort: 'retouche gratuite sous 7 jours'},
       mention: 'Exemple inventé',
     },
     {type: 'fin', debut: 20, fin: 25, titre: 'Mets pause', texte: prompt, note: 'Envoie ça à ton IA, puis ajoute\nle skill dans ses réglages.'},

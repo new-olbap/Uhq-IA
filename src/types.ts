@@ -13,7 +13,7 @@ export type PlanPhrase = Commun & {
   texte: string; // un retour à la ligne = une ligne à l'écran, 3 au maximum
   motFort: string; // celui sur lequel porte le geste
   ecart?: {ecart: number}; // entre les lignes, si les jambages se touchent
-  geste: 'vague' | 'boucle' | 'ressort' | 'different' | 'barre' | 'voyage';
+  geste: 'vague' | 'boucle' | 'echo' | 'different' | 'barre' | 'voyage';
 };
 
 export type PlanPrompt = Commun & {
@@ -29,8 +29,9 @@ export type PlanPrompt = Commun & {
 export type PlanComparaison = Commun & {
   type: 'comparaison';
   titre?: string;
-  avant: {nom: string; texte: string};
-  apres: {nom: string; texte: string; fort: string}; // `fort` : les mots que le trait souligne, sur une seule ligne
+  // `dit` : le mot de la voix qui fait arriver la réponse. `fort` : les mots surlignés, sur une seule ligne.
+  avant: {nom: string; texte: string; dit: string};
+  apres: {nom: string; texte: string; dit: string; fort: string};
 };
 
 /** Tout se fige et devient gris : le même message, en diapositives. */
@@ -47,16 +48,16 @@ export type PlanQuestions = Commun & {
   titre: string;
   longue?: string; // plan 1
   questions?: {titre: string; texte: string; reponse: string}[]; // plan 2
-  resultat?: {titre: string; texte: string}; // plan 4
+  resultat?: {titre: string; texte: string; forts: string[]}; // plan 4 ; `forts` : les mots du titre qui viennent des réponses
 };
 
-/** Des discussions s'empilent, de plus en plus vite, toujours avec la même bulle. Les bulles s'alignent à la fin. */
+/** La même bulle revient dans chaque nouvelle discussion et pousse les autres. À la fin, elles n'en font plus qu'une. */
 export type PlanRepete = Commun & {
   type: 'pile';
   geste: 'repete';
   titre: string;
   bulle: string;
-  arrivees: number[]; // en secondes depuis le début du plan
+  arrivees: string[]; // le mot de la voix qui fait arriver chaque bulle
 };
 
 /** Quatre plans qui se suivent : le chatbot répond, tout retombe sur « toi », les tâches avancent seules, elles s'arrêtent devant le bouton. */
@@ -79,7 +80,7 @@ export type PlanTri = Commun & {
 
 export type PlanPile = PlanQuestions | PlanRepete | PlanTaches | PlanTri;
 
-/** Deux plans : la fiche s'écrit et se ferme, puis une demande arrive et elle s'ouvre toute seule. */
+/** Deux plans : on ouvre la fiche, on l'écrit, on la ferme ; puis une demande arrive et elle s'ouvre toute seule. */
 export type PlanFiche = Commun & {
   type: 'fiche';
   titre: string;

@@ -28,10 +28,11 @@ export default {
       fin: 19,
       titre: 'Même IA,\nautre réponse',
       // Extraits des vraies réponses, gardées dans tests-prompts/video-1.md. Coupées, jamais retouchées.
-      avant: {nom: 'Demande vague', texte: '[…] en voici un prêt à adapter :\nObjet : Meilleurs vœux pour 2027 […]'},
+      avant: {nom: 'Demande vague', texte: '[…] en voici un prêt à adapter :\nObjet : Meilleurs vœux pour 2027 […]', dit: 'même'},
       apres: {
         nom: 'Demande précise',
         texte: "Bonjour,\nVotre commande a 2 jours de retard, […]\nPouvez-vous patienter jusqu'à vendredi ?",
+        dit: 'plus',
         fort: '2 jours de retard',
       },
       mention: 'Exemple inventé',

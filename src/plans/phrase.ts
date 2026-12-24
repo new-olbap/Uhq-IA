@@ -1,7 +1,7 @@
 import {creerMot, justifier} from '../acteurs';
 import type {Film} from '../film';
 import {largeur} from '../formes';
-import {GESTES} from '../gestes';
+import {GESTES, type Phrase} from '../gestes';
 import {ARRIVEE, avance, bosse} from '../mouvement';
 import type {PlanPhrase} from '../types';
 
@@ -18,7 +18,7 @@ export const phrase = (film: Film, i: number) => {
       // Un signe qu'on ne prononce pas (« ≠ ») arrive avec le mot d'avant.
       const dit = /[\p{L}\p{N}]/u.test(mot) ? film.quand(mot, depuis) : depuis + 6;
       depuis = dit;
-      const m = {mot, taille, x, y, z: 0, dit, l: largeur(titre, mot, taille), fort: p.motFort.split(' ').includes(mot)};
+      const m: Phrase['mots'][number] = {mot, taille, x, y, z: 0, dit, l: largeur(titre, mot, taille), fort: p.motFort.split(' ').includes(mot)};
       x += largeur(titre, `${mot} `, taille);
       return m;
     });
@@ -28,13 +28,14 @@ export const phrase = (film: Film, i: number) => {
   const g = film.acte(de - 14, a + 24, (f) => {
     acteurs.forEach(({m, objet}) => {
       // La première phrase est déjà posée à l'image 0 ; les autres tombent mot à mot.
-      const v = i ? avance(f, m.dit - 6, ARRIVEE) : 1;
+      const v = i ? avance(f, (m.vient ?? m.dit) - 6, ARRIVEE) : 1;
       const pas = bosse(f, m.dit - 2, 16);
-      film.pose(objet, {x: m.x, y: m.y + 0.05 * pas + (1 - v) * 1.5, z: m.z + 0.6 * pas + (1 - v) * 9, rx: -0.1 * pas - (1 - v) * 0.6, o: v * 4});
+      const b = m.bouge?.(f) ?? {};
+      film.pose(objet, {...b, x: m.x + (b.x ?? 0), y: m.y + 0.05 * pas + (1 - v) * 1.5 + (b.y ?? 0), z: m.z + 1.1 * pas + (1 - v) * 9 + (b.z ?? 0), rx: -0.12 * pas - (1 - v) * 0.6 + (b.rx ?? 0), o: Math.min(v * 4, b.o ?? 1)});
     });
     geste(f);
   });
   g.position.set(x, y, z);
-  const acteurs = mots.filter((m) => !(p.geste === 'vague' && m.fort)).map((m) => ({m, objet: creerMot(film.s, g, titre, m.mot, m.taille)}));
+  const acteurs = mots.filter((m) => !m.pris).map((m) => ({m, objet: creerMot(film.s, g, titre, m.mot, m.taille)}));
   return 1;
 };

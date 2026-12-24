@@ -3,7 +3,7 @@ import type {Contenu} from '../src/types';
 export default {
   numero: 4,
   plans: [
-    {type: 'phrase', geste: 'different', debut: 0, fin: 3, texte: 'Agent\n≠\nchatbot', motFort: '≠'},
+    {type: 'phrase', geste: 'different', debut: 0, fin: 3, texte: 'Agent\n≠\nchatbot', motFort: '≠', ecart: {ecart: 0.8}},
     {type: 'pile', geste: 'taches', debut: 3, fin: 5, titre: 'Le chatbot\nrépond', reponse: 'Pour répondre à tes clients, tu dois :', taches: ['Lire', 'Trier', 'Préparer', 'Envoyer']},
     {type: 'pile', geste: 'taches', debut: 5, fin: 7, titre: "C'est toi\nqui fais tout"},
     {type: 'pile', geste: 'taches', debut: 7, fin: 12, titre: "L'agent,\nlui, avance"},

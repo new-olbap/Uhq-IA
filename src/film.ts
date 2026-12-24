@@ -1,6 +1,6 @@
 // Le film : le plateau commun à toutes les scènes, et l'ordre dans lequel elles jouent.
 import * as T from 'three';
-import {creerFil, type Pose, pose} from './acteurs';
+import {creerFil, type Plaque, type Pose, pose} from './acteurs';
 import {AMBIANCES} from './ambiances';
 import {chargePolice, type Police} from './formes';
 import {piste} from './mouvement';
@@ -29,6 +29,8 @@ const creerFilm = (s: Studio, contenu: Contenu, voix: Mot[], police: {titre: Pol
     bruits,
     /** Le décor en cours : chaque scène se place autour de ce point. */
     ici: new T.Vector3(),
+    /** La plaque que la scène d'avant laisse à la suivante, voir src/plans/relais.ts. */
+    relais: undefined as {c: Plaque; y: number; l: number; h: number} | undefined,
     /** Un groupe d'acteurs présent des images `de` à `a`, animé par `joue`. */
     acte: (de: number, a: number, joue: (f: number) => void) => {
       const g = new T.Group();

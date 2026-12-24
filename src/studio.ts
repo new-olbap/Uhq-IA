@@ -44,6 +44,8 @@ const halton = (i: number, b: number) => {
   return r;
 };
 const OR = Math.PI * (3 - Math.sqrt(5));
+/** Dans le reflet, retourné, ce qui est sous le sol passerait au-dessus : on le coupe. */
+const SOUS_SOL = [new T.Plane(new T.Vector3(0, -1, 0), 0)];
 /** Le i-ème de n points bien répartis sur un disque de rayon 1. */
 const disque = (i: number, n: number): [number, number] => [Math.sqrt((i + 0.5) / n) * Math.cos(i * OR), Math.sqrt((i + 0.5) / n) * Math.sin(i * OR)];
 
@@ -241,17 +243,30 @@ export const creerStudio = (canvas: HTMLCanvasElement, a: Ambiance, echelle = 1)
     });
   };
 
-  /** De combien de pixels l'image glisse entre deux instants, au plus. */
+  /** De combien de pixels l'image glisse entre deux instants, au plus : la caméra, ou l'objet le plus rapide. */
   const glisse = (poser: (f: number) => Vue, f: number, pose: number) => {
-    const reperes = [0, 1, 2, 3, 4].map((i) => new T.Vector3((i % 2 ? 4 : -4) * (i ? 1 : 0), i > 2 ? 4 : -2, i % 3 ? 0 : 4));
-    const [a, b] = [f, f + pose].map((t) => {
+    enCours.seuil = 0;
+    const [avant, apres] = [f, f + pose].map((t) => {
       cadrer({...poser(t), ouverture: 0}, 0, 1);
-      return reperes.map((q) => q.clone().add(centre).project(camera));
+      monde.updateMatrixWorld();
+      const vus = new Map<unknown, T.Vector3>([0, 1, 2, 3, 4].map((i) => [i, new T.Vector3((i % 2 ? 4 : -4) * (i ? 1 : 0), i > 2 ? 4 : -2, i % 3 ? 0 : 4).add(centre).project(camera)]));
+      monde.traverseVisible((o) => {
+        if (!(o instanceof T.Mesh)) return;
+        const g = o.geometry as T.BufferGeometry;
+        if (!g.boundingSphere) g.computeBoundingSphere();
+        if (g.boundingSphere!.radius < 100) vus.set(o, g.boundingSphere!.center.clone().applyMatrix4(o.matrixWorld).project(camera));
+      });
+      return vus;
     });
-    return Math.max(...a.map((p, i) => Math.hypot((b[i].x - p.x) * L, (b[i].y - p.y) * H) / 2));
+    let pire = 0;
+    for (const [o, p] of avant) {
+      const q = apres.get(o);
+      if (q && Math.min(Math.abs(p.x), Math.abs(q.x)) < 1.2 && Math.min(Math.abs(p.y), Math.abs(q.y)) < 1.2 && p.z < 1) pire = Math.max(pire, Math.hypot((q.x - p.x) * L, (q.y - p.y) * H) / 2);
+    }
+    return pire;
   };
 
-  /** Calcule l'image `f`. `poser` place tout à un instant donné et dit d'où on regarde. `base` : nombre de prises, doublé ou triplé quand la caméra file. */
+  /** Calcule l'image `f`. `poser` place tout à un instant donné et dit d'où on regarde. `base` : nombre de prises, jusqu'au triple quand ça file. */
   const image = (poser: (f: number) => Vue, f: number, base: number, pose = 0.6) => {
     const n = base * Math.min(3, Math.max(1, Math.ceil(glisse(poser, f, pose) / (base * 4))));
     r.setRenderTarget(somme);
@@ -276,7 +291,9 @@ export const creerStudio = (canvas: HTMLCanvasElement, a: Ambiance, echelle = 1)
         r.setRenderTarget(miroir);
         r.setClearColor(0, 0);
         r.clear();
+        r.clippingPlanes = SOUS_SOL;
         r.render(scene, camera);
+        r.clippingPlanes = [];
         monde.scale.y = 1;
         monde.rotation.set(0, 0, 0);
         monde.position.set(0, 0, 0);
