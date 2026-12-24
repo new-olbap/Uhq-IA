@@ -5,7 +5,7 @@ import {Son} from '../sons';
 import {CENTRE, corps, couper, inverse, largeur, MONDES, titre} from '../style';
 import type {PlanComparaison} from '../types';
 
-const TEXTE = corps(42);
+const TEXTE = corps(40);
 const NOM = titre(46);
 const LARGE = 860;
 const BORD = 48;

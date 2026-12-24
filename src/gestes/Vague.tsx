@@ -17,9 +17,10 @@ const niveau = (plan: PlanPhrase, f: number) => {
   return repos + creux - (repos + 400) * avance(f, depart(plan) - 10, {duree: 18, courbe: Easing.bezier(0.5, 0, 0.85, 0.55)});
 };
 const houle = (plan: PlanPhrase, x: number, f: number) => {
-  // Une première vague au début, une seconde juste avant la marée.
-  const force = 1 + 1.3 * Math.exp(-(f - plan.debut * 30) / 14) + 1.2 * avance(f, depart(plan) - 18, {...CAMERA, duree: 16});
-  return force * (22 * Math.sin(2 * Math.PI * (x / 520 - f / 38)) + 8 * Math.sin(2 * Math.PI * (x / 270 - f / 25) + 1.2));
+  const t = f - plan.debut * 30;
+  // Calme à la première image, où le mot doit se lire. Une vague passe à l'image 14, une seconde juste avant la marée.
+  const force = 1 + 0.23 * Math.max(0, t) * Math.exp(-t / 14) + 1.2 * avance(f, depart(plan) - 18, {...CAMERA, duree: 16});
+  return force * (22 * Math.sin(2 * Math.PI * (x / 520 - (t + 20) / 38)) + 8 * Math.sin(2 * Math.PI * (x / 270 - (t + 20) / 25) + 1.2));
 };
 const eau = (plan: PlanPhrase, f: number): P[] =>
   Array.from({length: 111}, (_, i) => {

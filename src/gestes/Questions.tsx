@@ -105,13 +105,13 @@ export const questions: Module<PlanQuestions> = {
                   ) : (
                     <div style={{position: 'absolute', transformOrigin: `${c.x}px ${c.y}px`, transform: `perspective(1500px) rotateX(${180 * tourne - 180}deg)`}}>
                       <Bloc forme={c} couleur={encre} />
-                      <Texte x={c.x - L / 2 + BORD} y={c.y - 62} police={titre(58)} couleur={texte}>{question.titre}</Texte>
-                      <Texte x={c.x - L / 2 + BORD} y={c.y + 6} police={police} couleur={texte}>{question.texte}</Texte>
+                      <Texte x={c.x - L / 2 + BORD} y={c.y - 72} police={titre(58)} couleur={texte}>{question.titre}</Texte>
+                      <Texte x={c.x - L / 2 + BORD} y={c.y - 8} police={police} couleur={texte}>{question.texte}</Texte>
                     </div>
                   )}
                   {arrive > 0 && (
                     <div style={{position: 'absolute', transformOrigin: `${900 - largeurReponse / 2}px ${c.y + 66}px`, transform: `translate(${(1 - arrive) * 90}px, ${(1 - arrive) * 330}px) rotate(${[-2.2, 1.6, -1.4][i] + 14 * (1 - arrive)}deg) scale(${mix(1.5, 1, arrive)})`}}>
-                      <Bloc forme={{x: 900 - largeurReponse / 2, y: c.y + 66, l: largeurReponse, h: 82, rayon: 41}} couleur={fond} opacite={Math.min(1, arrive * 4)} />
+                      <Bloc forme={{x: 900 - largeurReponse / 2, y: c.y + 66, l: largeurReponse, h: 78, rayon: 39}} couleur={fond} opacite={Math.min(1, arrive * 4)} />
                       <Texte x={900 - largeurReponse / 2} y={c.y + 66} police={titre(50)} couleur={encre} ancre={0.5} opacite={Math.min(1, arrive * 4)}>{question.reponse}</Texte>
                     </div>
                   )}

@@ -73,7 +73,7 @@ export const repete: Module<PlanRepete> = {
               <div key={i} style={{position: 'absolute', transform: `translateY(${1300 * (1 - p)}px) rotate(${(i % 2 ? -9 : 9) * (1 - p)}deg)`, transformOrigin: `${CENTRE.x}px ${Y}px`}}>
                 <div style={{position: 'absolute', transform: `translateY(${900 * range ** 2}px)`, opacity: 1 - range}}>
                   <Bloc forme={{x: CENTRE.x, y: Y - RECUL * n - FENETRE.h * 0.025 * n, l: FENETRE.l * (1 - 0.05 * n), h: FENETRE.h * (1 - 0.05 * n), rayon: 44}} couleur={gris} style={{boxShadow: '0 -10px 40px rgba(17,17,19,.10)'}} />
-                  <Texte x={CENTRE.x - (FENETRE.l / 2 - 44) * (1 - 0.05 * n)} y={Y - RECUL * n - FENETRE.h * 0.025 * n - (FENETRE.h / 2) * (1 - 0.05 * n) + 34} police={corps(34)} couleur={encre} opacite={0.6}>
+                  <Texte x={CENTRE.x - (FENETRE.l / 2 - 44) * (1 - 0.05 * n)} y={Y - RECUL * n - FENETRE.h * 0.025 * n - (FENETRE.h / 2) * (1 - 0.05 * n) + 34} police={corps(38)} couleur={encre} opacite={0.85}>
                     {`Discussion ${i + 1}`}
                   </Texte>
                 </div>

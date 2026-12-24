@@ -19,7 +19,7 @@ const placer = (plan: PlanFin) => {
   const texte = plan.texte?.split('\n') ?? [];
   const bas = corps(ajuste(texte, corps, 54, 856));
   const [h, pas] = [lignes.length * haut.taille * 1.04, bas.taille * 1.62];
-  const y = 700 - (h + (texte.length ? 60 + texte.length * pas : 0) + (plan.note ? 80 : 0)) / 2;
+  const y = 700 - (h + (texte.length ? 60 + texte.length * pas : 0) + (plan.note ? 100 : 0)) / 2;
   return {haut, y: y + haut.taille / 2, texte, bas, yTexte: y + h + 60 + pas / 2, pas};
 };
 
@@ -37,7 +37,7 @@ export const fin: Module<PlanFin> = {
       <Monde vue={fixe}>
         <Mots texte={plan.titre} x={GAUCHE} y={y} police={haut} couleur={encre} f={f} debut={debut - 10} pas={2} />
         <Paragraphe lignes={texte} x={GAUCHE} y={yTexte} pas={pas} police={bas} couleur={encre} f={f} debut={debut - 8} />
-        {plan.note && <Paragraphe lignes={[plan.note]} x={GAUCHE} y={yTexte + texte.length * pas + 24} pas={0} police={corps(38)} couleur={encre} f={f} debut={debut + 24} opacite={0.6} />}
+        {plan.note && <Paragraphe lignes={[plan.note]} x={GAUCHE} y={yTexte + texte.length * pas + 36} pas={0} police={titre(50)} couleur={encre} f={f} debut={debut + 24} />}
         <Mots texte="@uhq.ia" x={GAUCHE + 170 + 36} y={SIGNE.y + 4} police={titre(72)} couleur={encre} f={f} debut={dessine(plan) - 4} />
         <Img src={staticFile('logo.png')} style={{position: 'absolute', left: SIGNE.x - 540 * K, top: SIGNE.y - 540 * K, width: 1080 * K, height: 1080 * K, opacity: avance(f, dessine(plan) + 2, {...CAMERA, duree: 9})}} />
       </Monde>

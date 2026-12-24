@@ -8,8 +8,12 @@ export const CAMERA: Geste = {duree: 22, courbe: Easing.bezier(0.65, 0, 0.35, 1)
 /** Le passage d'une scène à la suivante : il commence `avance` images avant la fin et déborde un peu. */
 export const RACCORD = {avance: 20, duree: 24};
 
-/** Image en cours à 30 i/s. Fractionnaire quand le rendu ajoute des sous-images pour les traînées. */
-export const useImage = () => (useCurrentFrame() * 30) / useVideoConfig().fps;
+/** Image en cours à 30 i/s. Le rendu calcule des sous-images et les fond ensemble : elles couvrent les trois quarts de l'image, comme un obturateur ouvert à 270°. */
+export const useImage = () => {
+  const n = useCurrentFrame();
+  const sous = useVideoConfig().fps / 30;
+  return Math.floor(n / sous) + (0.75 * (n % sous)) / sous;
+};
 
 /** Avancement de 0 à 1 d'un geste commencé à l'image `debut`. */
 export const avance = (f: number, debut: number, {duree, courbe}: Geste) =>

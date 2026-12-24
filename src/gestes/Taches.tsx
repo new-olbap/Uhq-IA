@@ -64,7 +64,7 @@ const temps = (plans: PlanTaches[]) => {
     vole: (k: number) => retombe - 14 + 2 * k,
     choc: (k: number) => retombe + [11, 22, 31, 38][k],
     fait: (k: number) => sur(passage(COLLINES + PAS * (k + 1) - 330)),
-    appuie: plans[3].fin * 30 - RACCORD.avance - 6,
+    appuie: plans[3].fin * 30 - RACCORD.avance - 14,
   };
 };
 
@@ -195,7 +195,7 @@ export const taches: Module<PlanTaches> = {
           {sortie < 1 && (
             <div style={{position: 'absolute', opacity: ouvre * (1 - sortie), transformOrigin: `${BULLE.x - BULLE.l / 2}px ${BULLE.y + BULLE.h / 2}px`, transform: `scale(${mix(0.7, 1, ouvre) * (1 - 0.3 * sortie)})`}}>
               <Bloc forme={BULLE} couleur={gris} style={{borderRadius: '52px 52px 52px 10px'}} />
-              <Paragraphe lignes={[reponse!]} x={LISTE.x} y={690} pas={0} police={corps(46)} couleur={encre} f={f} debut={t.repond - 4} opacite={0.75} />
+              <Paragraphe lignes={[reponse!]} x={LISTE.x} y={690} pas={0} police={corps(46)} couleur={encre} f={f} debut={t.repond - 4} />
             </div>
           )}
 
@@ -234,7 +234,7 @@ export const taches: Module<PlanTaches> = {
             const w = wagon(plans, n, f);
             const arrive = avance(f, t.repond + 2 + 5 * n, ARRIVEE);
             const carte = avance(f, t.vole(n) - 3, {...CAMERA, duree: 5});
-            const faite = n < 3 ? ressort(f, t.fait(n), 14, 0.35) : 0;
+            const faite = ressort(f, n < 3 ? t.fait(n) : t.appuie + 3, 14, 0.35);
             const debut = n ? t.fait(n - 1) : t.sur(passage(COLLINES - 260));
             const actif = n < 3 ? avance(f, debut, ARRIVEE) * (1 - avance(f, t.fait(n) + 3, CAMERA)) : 0;
             const eteint = n < 3 ? avance(f, t.gare + 4 + 2 * n, CAMERA) : 0;
@@ -269,7 +269,7 @@ export const taches: Module<PlanTaches> = {
         {[34, 58].map((d, i) => <Son key={d} nom="frappe" variante={i} a={t.gare + d + 20} volume={0.24} />)}
         <Son nom="clic" a={t.appuie} volume={0.4} />
         <Son nom="valide" a={t.appuie + 2} volume={0.26} />
-        <Son nom="plonge" a={t.appuie + 18} volume={0.26} />
+        <Son nom="plonge" a={t.appuie + 26} volume={0.26} />
       </>
     );
   },

@@ -11,7 +11,7 @@ export default {
   numero: 2,
   plans: [
     {type: 'phrase', geste: 'boucle', debut: 0, fin: 3, fond: 'encre', raccord: 'plongee', texte: 'Ajoute\ncette phrase\nà tous tes prompts', motFort: 'cette phrase'},
-    {type: 'prompt', debut: 3, fin: 7, fond: 'papier', raccord: 'plongee', texte: 'Avant de répondre,\npose-moi les questions\nqui te manquent :', entoure: 'pose-moi les questions'},
+    {type: 'prompt', debut: 3, fin: 7, fond: 'papier', raccord: 'plongee', deja: 'Écris une annonce\npour vendre mon vélo.', texte: 'Avant de répondre,\npose-moi les questions\nqui te manquent.', entoure: 'pose-moi les questions'},
     // Extraits des vraies réponses, gardées dans tests-prompts/video-2.md. Coupées, jamais retouchées.
     {
       type: 'pile',
@@ -19,9 +19,9 @@ export default {
       debut: 7,
       fin: 8.7,
       fond: 'encre',
-      titre: "Au lieu\nd'inventer",
+      titre: "Au lieu d'une\nlongue réponse",
       longue: `Voici une annonce prête à compléter, il suffit de remplacer les éléments entre crochets :
-Vélo [type : ville / VTT / route / électrique] [marque et modèle] – Taille [S/M/L] – [prix] €
+Vélo [type : ville / VTT / route / électrique] [marque et modèle] – Taille [S/M/L] – [prix]\u00a0€
 Bonjour,
 Je vends mon vélo [marque et modèle], acheté en [année] et en [bon / très bon] état.
 Caractéristiques
@@ -33,10 +33,10 @@ Caractéristiques
 État et entretien
 - Dernière révision : [date]
 - Pièces changées récemment : [pneus, chaîne, plaquettes…]
-- Défauts à signaler : [rayures, usure… ou « aucun »]
+- Défauts à signaler : [rayures, usure… ou «\u00a0aucun\u00a0»]
 Inclus dans la vente : [antivol, éclairage, porte-bagages, facture…]
 Raison de la vente : [déménagement, changement de vélo, manque d'utilisation…]
-Prix : [prix] € [ferme / à débattre]
+Prix : [prix]\u00a0€ [ferme / à débattre]
 Vélo visible et essayable à [ville / quartier]. Remise en main propre de préférence.`,
     },
     {
@@ -47,9 +47,9 @@ Vélo visible et essayable à [ville / quartier]. Remise en main propre de préf
       fond: 'encre',
       titre: "L'IA\nte demande",
       questions: [
-        {titre: '1. Le vélo', texte: 'quel type […], taille […] ?', reponse: 'VTT, taille M.'},
-        {titre: '2. Son état', texte: 'quels sont les défauts […] ?', reponse: 'Bon état, freins neufs.'},
-        {titre: '3. La vente', texte: 'quel prix […], dans quelle ville […] ?', reponse: '150 €, à Lyon.'},
+        {titre: '1. Le vélo', texte: 'quel type…, marque, modèle, taille… ?', reponse: 'VTT, taille M.'},
+        {titre: '2. Son état', texte: "les réparations ou l'entretien récents… ?", reponse: 'Bon état, freins neufs.'},
+        {titre: '3. La vente', texte: 'quel prix…, dans quelle ville… ?', reponse: '150 €, à Lyon.'},
       ],
     },
     {type: 'pile', geste: 'questions', debut: 11.5, fin: 13, fond: 'encre', titre: 'Tu réponds\nen 3 mots', mention: 'Exemple inventé'},

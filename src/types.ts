@@ -23,6 +23,7 @@ export type PlanPhrase = Commun & {
 export type PlanPrompt = Commun & {
   type: 'prompt';
   geste?: 'voyage'; // le prompt éclate et ses lettres forment la phrase qui suit
+  deja?: string; // ce qui est dans le champ avant que la frappe commence, en plus pâle
   texte: string; // ce qui s'écrit dans le champ, à la suite des plans d'avant
   titre?: string; // en grand au-dessus du champ
   questions?: string[]; // floues, elles tournent autour ; une disparaît à chaque plan qui suit

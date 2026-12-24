@@ -40,7 +40,7 @@ const rature = enchainer(PUBS.map((i, k) => {
 const temps = (plans: PlanTri[]) => {
   const [, pareils, pubs, range, reste, valide, parti] = plans.map((p) => p.debut * 30);
   return {
-    pose: (i: number) => -14 + 1.52 * i + 2.4 * hasard(i, 9), plein: 48, pareils, pubs, range, reste, valide, fond: valide + 14, coche: (k: number) => valide - 2 + 4 * k,
+    pose: (i: number) => -14 + 1.52 * i + 2.4 * hasard(i, 9), plein: 48, pareils, pubs, range, reste, valide, fond: valide + 20, coche: (k: number) => valide - 6 + 4 * k,
     lit: pareils - 6, raye: pubs - 6, repond: range + 74, appuie: parti,
     part: (j: number) => parti + 3 + 0.7 * (PAREILS.length - 1 - j),
   };
@@ -152,11 +152,14 @@ export const tri: Module<PlanTri> = {
     }
     if (f < t.range - 4) return {pts: passe([derniere, rature], avance(f, t.raye, {...CAMERA, duree: 26}), avance(f, t.raye + 6, {...CAMERA, duree: 24})), e: 13};
     if (f < t.reste - 8) return {pts: passe([rature, contour(cadre(plans, f), 15)], avance(f, t.range - 4, {...CAMERA, duree: 30}), avance(f, t.range + 4, {...CAMERA, duree: 30})), e: 13};
-    // Sous la dernière ligne du titre : « de toi ».
-    const lignes = plans[4].titre.split('\n');
-    const dessous = droite([GAUCHE, 566], [GAUCHE + largeur(lignes.at(-1)!, titre(ajuste(lignes, titre, 130))), 566]);
+    // Sous la dernière ligne du titre : « de toi », puis « tu valides ».
+    const [toi, valides] = plans.slice(4, 6).map((plan) => {
+      const lignes = plan.titre.split('\n');
+      return largeur(lignes.at(-1)!, titre(ajuste(lignes, titre, 130)));
+    });
+    const dessous = droite([GAUCHE, 566], [GAUCHE + mix(toi, valides, avance(f, t.valide - 4, CAMERA)), 566]);
     if (f < t.fond) return {pts: passe([contour(cadre(plans, t.reste - 8), 15), dessous], avance(f, t.reste - 8, vite), avance(f, t.reste - 4, vite)), e: 15};
-    return {pts: passe([dessous, doigt(plans, f)], avance(f, t.fond + 4, {...CAMERA, duree: 28}), avance(f, t.fond + 8, {...CAMERA, duree: 28})), e: 13};
+    return {pts: passe([dessous, doigt(plans, f)], avance(f, t.fond - 2, {...CAMERA, duree: 28}), avance(f, t.fond + 2, {...CAMERA, duree: 28})), e: 13};
   },
   porte: (plans, f) => carte(plans, PAREILS[0], f),
   Image: ({plans, f, vue, plan: fixe, quitte}) => {
@@ -193,7 +196,7 @@ export const tri: Module<PlanTri> = {
                 <Bloc forme={{...c, x: 0, y: 0}} couleur={couleur} style={{boxShadow: rang >= 0 && envers ? `inset 0 0 0 5px ${interpolateColors(chaud, [0, 1], [encre, CORAIL])}, 0 0 0 5px ${fond}` : `0 0 0 3px ${fond}`}} />
                 {!envers && [130, 84].map((l, n) => <Bloc key={l} forme={{x: (l - 150) / 2, y: 26 * n - 13, l, h: 12, rayon: 6}} couleur={MONDES[inverse(plans[0].fond)].gris} />)}
                 {envers && (j < 0 || enPile < 1 || sur || !j) && (
-                  <Texte x={0} y={-95 * enPile * (c.h / 400)} police={titre(rang >= 0 ? mix(40, 92, Math.min(1, Math.max(0, (c.l - 205) / 600))) : 40)} taille={j >= 0 ? k : 1} couleur={estPub ? interpolateColors(voile, [0, 1], ['#8E8E92', encre]) : rang >= 0 ? interpolateColors(chaud, [0, 1], [encre, NOIR]) : texte} ancre={0.5} opacite={(1 - fondu) * (j === 0 ? 1 - enPile : 1)}>
+                  <Texte x={0} y={-95 * enPile * (c.h / 400)} police={titre(rang >= 0 ? mix(40, 92, Math.min(1, Math.max(0, (c.l - 205) / 600))) : 40)} taille={j >= 0 ? k : 1} couleur={estPub ? interpolateColors(voile, [0, 1], ['#C2C2C6', encre]) : rang >= 0 ? interpolateColors(chaud, [0, 1], [encre, NOIR]) : texte} ancre={0.5} opacite={(1 - fondu) * (j === 0 ? 1 - enPile : 1)}>
                     {estPub ? inutile : rang >= 0 ? toi[rang] : pareil}
                   </Texte>
                 )}
@@ -208,8 +211,8 @@ export const tri: Module<PlanTri> = {
             );
           })}
           <Mots texte={mot} x={b.x} y={b.y - 4} police={titre(128)} couleur={NOIR} f={f} debut={t.fond + 13} ancre={0.5} />
-          {f > t.fond + 14 && (
-            <svg width={1080} height={1920} style={{position: 'absolute', left: 0, top: 0, overflow: 'visible', opacity: avance(f, t.fond + 30, ARRIVEE)}}>
+          {f > t.fond + 8 && (
+            <svg width={1080} height={1920} style={{position: 'absolute', left: 0, top: 0, overflow: 'visible', opacity: avance(f, t.fond + 24, ARRIVEE)}}>
               <path d={`M${main.map((p) => p.join(' ')).join('L')}Z`} fill={encre} />
             </svg>
           )}

@@ -3,7 +3,7 @@ import {arc, contour, depuis, passe, type Forme, type P} from '../fil';
 import {ARRIVEE, avance, CAMERA, mix, RACCORD, SORTIE} from '../mouvement';
 import {Bloc, ecran, entreFormes, entreVues, Monde, Texte, type Module, type Vue} from '../scene';
 import {Son} from '../sons';
-import {ajuste, CENTRE, corps, ecrit, GAUCHE, inverse, largeur, MONDES, titre} from '../style';
+import {ajuste, CENTRE, corps, ecrit, GAUCHE, inverse, largeur, LARGEUR, MONDES, titre} from '../style';
 import type {PlanPrompt} from '../types';
 
 // Le monde de cette scène : (0, 0) est le bord gauche du texte, au milieu de sa première ligne.
@@ -25,11 +25,12 @@ const ecriture = (plans: PlanPrompt[]): Ecriture => {
   if (deja) return deja;
   const e: Ecriture = {touches: [], fins: [], ligneDebut: [], lignes: []};
   plans.forEach((plan, k) => {
-    const ouverture = plan.debut === 0; // la vidéo s'ouvre sur un texte déjà écrit
-    const debut = ouverture ? -99 : plan.debut * 30 + (k ? 12 : 5);
-    const pas = ouverture ? 0 : Math.min(k ? 1.2 : 1.6, (plan.fin * 30 - debut - (plan.entoure ? 64 : 32)) / plan.texte.length);
-    let t = debut;
-    for (const texte of plan.texte.split('\n')) {
+    const debut = plan.debut * 30 + (k ? 12 : 5);
+    const deja = plan.deja?.split('\n') ?? [];
+    let t = -99;
+    [...deja, ...plan.texte.split('\n')].forEach((texte, n) => {
+      if (n === deja.length) t = debut;
+      const pas = n < deja.length ? 0 : Math.min(k ? 1.2 : 1.6, (plan.fin * 30 - debut - (plan.entoure ? 64 : 32)) / plan.texte.length);
       const y = e.lignes.length * LIGNE;
       const ligne = e.lignes.push(texte) - 1;
       e.ligneDebut.push(t);
@@ -38,7 +39,7 @@ const ecriture = (plans: PlanPrompt[]): Ecriture => {
         t += pas * (lettre === ' ' ? 1.5 : 0.75 + 0.35 * random(texte + i));
         e.touches.push({t, duree: 1, x: 6 + largeur(texte.slice(0, i + 1), POLICE), y, ligne, lettre});
       });
-    }
+    });
     e.fins.push(t);
   });
   memoire.set(plans, e);
@@ -87,8 +88,11 @@ const pres = (plans: PlanPrompt[], k: number, f: number): Vue => {
   const debut = plans[k].debut * 30;
   const suit = avance(f, debut, {...CAMERA, duree: ecriture(plans).fins[k] - debut});
   const entre = avance(f, debut - RACCORD.avance, {...CAMERA, duree: RACCORD.duree});
-  const zoom = k ? mix(1.6, 1.42, suit) : mix(1.9, 2.6, entre) * (1.75 / 2.6) ** suit;
-  const x = lisse((i) => Math.max(6 + (CENTRE.x - 290) / (k ? 1.6 : 2.6), curseur(plans, i)[0] - (720 - CENTRE.x) / zoom), f, 9);
+  // Ce qui est déjà écrit tient en entier dans l'image.
+  const deja = Math.max(0, ...(plans[0].deja?.split('\n') ?? []).map((ligne) => largeur(ligne, POLICE)));
+  const gros = Math.min(2.6, LARGEUR / deja);
+  const zoom = k ? mix(1.6, 1.42, suit) : mix(1.9, gros, entre) * (1.75 / gros) ** suit;
+  const x = lisse((i) => Math.max(deja / 2, 6 + (CENTRE.x - 290) / (k ? 1.6 : 2.6), curseur(plans, i)[0] - (720 - CENTRE.x) / zoom), f, 9);
   const y = lisse((i) => curseur(plans, i)[1], f, 9);
   return {x, y, zoom, angle: 0.03, ex: CENTRE.x, ey: k ? basTitre(plans[k]) + 80 + (y + MARGE.y) * zoom : CENTRE.y};
 };
@@ -211,7 +215,9 @@ export const prompt: Module<PlanPrompt> = {
     const c = ecran(v, [plein.x, plein.y]);
     const questions = plans[0].questions ?? [];
     const ouvre = avance(d, -4, {duree: 17, courbe: Easing.bezier(0.3, 0.05, 0.1, 1)});
-    const vide: Forme = {x: 6, y: 0, l: CURSEUR.e, h: CURSEUR.h, rayon: 2};
+    const [x0, y0] = curseur(plans, debut);
+    const vide: Forme = {x: x0, y: y0, l: CURSEUR.e, h: CURSEUR.h, rayon: 2};
+    const deja = plans[0].deja?.split('\n').length ?? 0;
     // Chaque question qui jaillit pousse un peu le champ, qui revient en place.
     const recul = questions.reduce((somme, _, i) => {
       const t = f - fins[0] - 1 - i * 5;
@@ -232,7 +238,7 @@ export const prompt: Module<PlanPrompt> = {
           <div style={{position: 'absolute', transformOrigin: `${plein.x}px ${plein.y}px`, transform: `translateY(${recul}px) rotate(${penche}deg)`}}>
             {ouvre > 0 && !parti && <Bloc forme={entreFormes(vide, plein, ouvre)} couleur={encre} style={{boxShadow: `0 0 50px 14px ${fond}`}} />}
             {lignes.map((_, n) => (
-              <div key={n} style={{...ecrit(POLICE), position: 'absolute', top: n * LIGNE, color: MONDES[inverse(plans[0].fond)].encre, opacity: 1 - part, filter: part ? `blur(${10 * part}px)` : undefined}}>
+              <div key={n} style={{...ecrit(POLICE), position: 'absolute', top: n * LIGNE, color: MONDES[inverse(plans[0].fond)].encre, opacity: (n < deja ? 0.55 : 1) * (1 - part), filter: part ? `blur(${10 * part}px)` : undefined}}>
                 {touches.filter((t) => t.ligne === n && t.lettre && f >= t.t).map((t) => t.lettre).join('')}
               </div>
             ))}
@@ -260,7 +266,7 @@ export const prompt: Module<PlanPrompt> = {
   Sons: ({plans}) => {
     const debut = plans[0].debut * 30;
     const {touches, fins} = ecriture(plans);
-    const lettres = touches.filter((t) => t.lettre);
+    const lettres = touches.filter((t) => t.lettre && t.t > 0);
     const questions = plans[0].questions ?? [];
     return (
       <>

@@ -180,6 +180,7 @@ export const voyage: Module<PlanVoyage> = {
               {i ? <Phrase plan={phrase} f={g} quitte={Infinity} /> : <Poussees plans={plans} phrase={phrase} f={g} />}
             </div>
           ))}
+          {phrases.map(({debut}, i) => <Mots key={i} texte={`Règle ${i + 1}`} x={LIEUX[i][0] + GAUCHE} y={LIEUX[i][1] + 450} police={titre(64)} couleur={encre} f={g} debut={30 * debut - 8} />)}
           <Mots texte={prompt.titre!} x={GAUCHE} y={340} police={titre(ajuste(prompt.titre!.split('\n'), titre, 130))} couleur={encre} f={g} debut={-99} fin={t.eclate - 6} />
         </Monde>
       </div>

@@ -10,6 +10,7 @@ const L = 860;
 const H = 480;
 const BORD = 56;
 const PAS = 132;
+const Y = 906;
 
 const temps = ([ecrit, ouvre]: PlanFiche[]) => {
   const [a, b] = [ecrit.debut * 30, ouvre.debut * 30];
@@ -20,7 +21,7 @@ const forme = (plans: PlanFiche[], f: number, avant?: Depuis): Forme => {
   const t = temps(plans);
   const choc = f - t.frappe;
   // La demande arrive par en dessous et pousse la fiche.
-  const pose: Forme = {x: CENTRE.x, y: 930 - (choc > 0 ? 40 * Math.exp(-choc / 6) * Math.sin(choc / 3) : 0), l: L, h: H, rayon: 48};
+  const pose: Forme = {x: CENTRE.x, y: Y - (choc > 0 ? 40 * Math.exp(-choc / 6) * Math.sin(choc / 3) : 0), l: L, h: H, rayon: 48};
   return avant ? entreFormes(avant.forme, pose, avance(f, t.entre, {...CAMERA, duree: RACCORD.duree})) : pose;
 };
 const hauteur = (c: Forme, i: number, n: number) => c.y + (i - (n - 1) / 2) * PAS - 8;
@@ -77,7 +78,7 @@ export const fiche: Module<PlanFiche> = {
     const ouverte = f < t.ouvre ? 1 - avance(f, t.ferme, {...CAMERA, duree: 22}) : avance(f, t.ouvre, {...CAMERA, duree: 22});
     const chute = avance(f, t.frappe - 12, {duree: 12, courbe: (x) => x ** 1.6});
     const recul = avance(f, t.frappe, {...ARRIVEE, duree: 16});
-    const yBulle = 930 + H / 2 + 118 + 34 * recul + 900 * (1 - chute);
+    const yBulle = Y + H / 2 + 118 + 34 * recul + 900 * (1 - chute);
     return (
       <>
         <Monde vue={vue}>
@@ -105,7 +106,7 @@ export const fiche: Module<PlanFiche> = {
           )}
         </Monde>
         <Monde vue={fixe}>
-          <Titres plans={plans} f={f} quitte={quitte} bas={590} max={118} />
+          <Titres plans={plans} f={f} quitte={quitte} bas={572} max={118} />
         </Monde>
       </>
     );

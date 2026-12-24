@@ -177,7 +177,7 @@ const Mention = ({plans, avant, f, plan: fixe}: {plans: Plan[]; avant?: Plan; f:
       const entre = deja ? 1 : suite || !plan.debut ? Number(f >= plan.debut * 30) : avance(f, plan.debut * 30, ARRIVEE);
       const sort = encore ? Number(f >= plan.fin * 30) : i === plans.length - 1 ? 0 : avance(f, plan.fin * 30 - 8, SORTIE);
       return (
-        <Texte key={plan.debut} x={GAUCHE} y={1484} police={corps(30)} couleur={MONDES[plan.fond].encre} opacite={0.62 * entre * (1 - sort)}>
+        <Texte key={plan.debut} x={GAUCHE} y={1484} police={corps(36)} couleur={MONDES[plan.fond].encre} opacite={0.8 * entre * (1 - sort)}>
           {plan.mention}
         </Texte>
       );

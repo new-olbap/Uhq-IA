@@ -12,7 +12,7 @@ export default {
   plans: [
     {type: 'phrase', geste: 'ressort', debut: 0, fin: 3, fond: 'papier', texte: "Arrête de tout\nréexpliquer\nà l'IA", motFort: 'réexpliquer'},
     {type: 'pile', geste: 'repete', debut: 3, fin: 7, fond: 'papier', raccord: 'carte', titre: 'Tu répètes tout', bulle: 'Mon style : simple.\nMes règles : 4 phrases.\nMon exemple : […]', arrivees: [0.05, 1.2, 1.95, 2.45]},
-    {type: 'fiche', debut: 7, fin: 11, fond: 'papier', titre: "Un skill,\nc'est une fiche", nom: 'Répondre\naux avis', lignes: ['Ton simple et chaleureux', '4 phrases maximum', 'Retouche sous 7 jours'], mention: 'Exemple inventé'},
+    {type: 'fiche', debut: 7, fin: 11, fond: 'papier', titre: "Un skill,\nc'est une fiche", nom: 'Répondre aux avis\ndu salon de coiffure', lignes: ['Ton simple et chaleureux', '4 phrases maximum', 'Retouche gratuite sous 7 jours'], mention: 'Exemple inventé'},
     {type: 'fiche', debut: 11, fin: 15, fond: 'papier', raccord: 'plongee', titre: "L'IA l'ouvre\ntoute seule", demande: 'Réponds à cet avis : « Couleur ratée, beaucoup trop foncée. »', mention: 'Exemple inventé'},
     {
       type: 'comparaison',
@@ -23,7 +23,7 @@ export default {
       titre: 'Même demande',
       // Extraits des vraies réponses, gardées dans tests-prompts/video-3.md. Coupées, jamais retouchées.
       avant: {nom: 'Sans skill', texte: '[…] Nous aimerions revoir votre couleur avec vous et chercher la meilleure façon de la corriger. […]'},
-      apres: {nom: 'Avec skill', texte: '[…] Nous vous proposons une retouche gratuite sous 7 jours pour reprendre votre couleur. […]', fort: 'retouche gratuite sous 7 jours'},
+      apres: {nom: 'Avec skill', texte: '[…] Nous vous proposons une\nretouche gratuite sous 7 jours\npour reprendre votre couleur. […]', fort: 'retouche gratuite sous 7 jours'},
       mention: 'Exemple inventé',
     },
     {type: 'fin', debut: 20, fin: 25, fond: 'papier', titre: 'Mets pause', texte: prompt, note: 'Puis ajoute le skill à ton IA.'},
