@@ -36,7 +36,7 @@ export const tri = (film: Film, i: number) => {
 
   const teinte = (c: string) => new T.Color(c);
   const {plaque: blanc, encre, fond, tranche, fil: vif} = s.ambiance;
-  const neutre = [teinte(tranche).lerp(teinte(fond), 0.5), teinte('#ffffff')];
+  const neutre = [teinte(tranche).lerp(teinte(fond), 0.65), teinte(tranche).lerp(teinte('#ffffff'), 0.15)]; // discrètes, tant que le titre est devant
   const TEINTES = {pareil: [teinte(blanc), teinte(encre)], pub: [teinte(fond).multiplyScalar(0.35), teinte(tranche)], toi: [teinte(vif), teinte('#0b1a40')]};
 
   const geo = plaque(L, H, 0.2, 0.2);
