@@ -2,7 +2,7 @@
 
 Réponses brutes, non retouchées. Conversation neuve, sans accès au brief, sans outil ni extension. Le 24/12/2026.
 
-À retenir : dans le prompt du brief, les règles placées après « Mes phrases : » sont prises pour des phrases à afficher. Les mettre avant règle le problème.
+À retenir : dans le prompt du brief, les règles placées après « Mes phrases : » sont prises pour des phrases à afficher. Les mettre avant règle le problème. Les deux pages ont été ouvertes dans un navigateur : la première affiche 7 plans, dont les règles ; la seconde affiche les 3 phrases, reliées par une même forme.
 
 ## Prompt du brief
 
