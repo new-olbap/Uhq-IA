@@ -1,6 +1,6 @@
 import type {Contenu} from '../src/types';
 
-const pile = {type: 'pile', geste: 'tri', fond: 'encre', mention: 'Démonstration'} as const;
+const pile = {type: 'pile', geste: 'tri', mention: 'Démonstration'} as const;
 
 export default {
   numero: 5,
@@ -12,8 +12,17 @@ export default {
     {...pile, debut: 7, fin: 12, titre: "L'agent IA range\net prépare"},
     {...pile, debut: 12, fin: 17, titre: '5 ont besoin\nde toi'},
     {...pile, debut: 17, fin: 19, titre: 'Tu relis,\ntu valides'},
-    {...pile, debut: 19, fin: 21, titre: "C'est parti", raccord: 'plongee'},
-    {type: 'fin', debut: 21, fin: 25, fond: 'papier', titre: 'Ta tâche\nla plus\nrépétitive ?', note: 'Écris-moi.', mention: 'Démonstration'},
+    {...pile, debut: 19, fin: 21, titre: "C'est parti"},
+    {type: 'fin', debut: 21, fin: 25, titre: 'Ta tâche\nla plus\nrépétitive ?', note: 'Écris-moi.', mention: 'Démonstration'},
+  ],
+  // La voix off : quand chaque phrase commence, et ce qu'elle dit. scripts/voix.py l'enregistre.
+  voix: [
+    [0.05, "Quarante messages ce matin. T'en lis combien ?"],
+    [3.1, 'Trente demandent la même chose. Cinq ne servent à rien.'],
+    [7.1, "L'agent les range, et prépare les réponses qui se ressemblent."],
+    [12.1, 'Il en reste cinq. Ceux-là, ils ont besoin de toi.'],
+    [17.1, "Tu relis, tu valides, c'est parti."],
+    [21.2, "Ta tâche la plus répétitive, c'est quoi ? Écris-moi."],
   ],
   legende: 'Je crée des agents IA sur mesure. Raconte-moi la tâche qui te saoule.',
   couverture: 2.2,

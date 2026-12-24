@@ -1,23 +1,19 @@
-export type Fond = 'papier' | 'encre' | 'corail';
+/** Un mot de la voix et la seconde où il commence. */
+export type Mot = {mot: string; t: number};
 
 export type Commun = {
   debut: number; // en secondes
   fin: number;
-  fond: Fond; // la couleur du monde
-  // Comment on quitte la scène. Sans rien, le trait file simplement vers la suivante.
-  // maree : l'eau monte. plongee : la caméra entre dans la forme qui reste. coupe : le trait ouvre l'écran en deux.
-  // carte : la forme qui reste devient une carte de la scène suivante.
-  raccord?: 'maree' | 'plongee' | 'coupe' | 'carte';
   mention?: string; // petit texte en bas : « Exemple inventé », « Démonstration »
 };
 
-/** Le geste est ce que fait le trait autour de la phrase : un fichier par geste dans src/gestes. */
+/** Le geste est ce qui rend la phrase unique : un fichier par geste dans src/gestes. */
 export type PlanPhrase = Commun & {
   type: 'phrase';
   texte: string; // un retour à la ligne = une ligne à l'écran, 3 au maximum
-  motFort: string; // celui que le trait désigne, seul sur sa ligne
+  motFort: string; // celui sur lequel porte le geste
+  ecart?: {ecart: number}; // entre les lignes, si les jambages se touchent
   geste: 'vague' | 'boucle' | 'ressort' | 'different' | 'barre' | 'voyage';
-  mots?: number[]; // quand la voix dit chaque mot, en secondes depuis le début du plan ; sans lui ils s'enchaînent
 };
 
 export type PlanPrompt = Commun & {
@@ -104,6 +100,7 @@ export type Plan = PlanPhrase | PlanPrompt | PlanComparaison | PlanDiaporama | P
 export type Contenu = {
   numero: number;
   plans: Plan[];
+  voix: [number, string][]; // la seconde où chaque phrase commence, et ce que dit la voix off
   prompt?: string;
   legende: string;
   couverture: number; // la seconde de la vidéo qui sert de couverture

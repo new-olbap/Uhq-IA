@@ -12,13 +12,21 @@ Mes phrases : [une idée par ligne]`;
 export default {
   numero: 6,
   plans: [
-    {type: 'prompt', geste: 'voyage', debut: 0, fin: 3, fond: 'encre', texte: prompt, titre: "Cette vidéo\nvient d'un prompt"},
-    {type: 'phrase', geste: 'voyage', debut: 3, fin: 7, fond: 'encre', texte: '1 idée\npar phrase', motFort: '1 idée'},
-    {type: 'phrase', geste: 'voyage', debut: 7, fin: 11, fond: 'encre', texte: '1 seul\nmouvement\ndu début à la fin', motFort: 'mouvement'},
-    // « Trois. Chaque mot arrive quand tu le dis. » : à recaler sur la vraie voix.
-    {type: 'phrase', geste: 'voyage', debut: 11, fin: 15, fond: 'encre', texte: 'Chaque mot\narrive quand\ntu le dis', motFort: 'tu le dis', mots: [0.5, 0.85, 1.25, 1.7, 2.1, 2.3, 2.5]},
-    {type: 'comparaison', geste: 'voyage', debut: 15, fin: 18, fond: 'encre', raccord: 'coupe', diapos: ['Sans ces règles,', 'c’est un\ndiaporama.']},
-    {type: 'fin', debut: 18, fin: 23, fond: 'papier', titre: 'Mets pause', texte: prompt, note: 'Change la dernière ligne,\nenvoie tout à ton IA, ouvre la page\net enregistre ton écran.'},
+    {type: 'prompt', geste: 'voyage', debut: 0, fin: 3, texte: prompt, titre: "Cette vidéo\nvient d'un prompt"},
+    {type: 'phrase', geste: 'voyage', debut: 3, fin: 7, texte: '1 idée\npar phrase', motFort: '1 idée'},
+    {type: 'phrase', geste: 'voyage', debut: 7, fin: 11, texte: '1 seul\nmouvement\ndu début à la fin', motFort: 'mouvement'},
+    {type: 'phrase', geste: 'voyage', debut: 11, fin: 15, texte: 'Chaque mot\narrive quand\ntu le dis', motFort: 'tu le dis'},
+    {type: 'comparaison', geste: 'voyage', debut: 15, fin: 18, diapos: ['Sans ces règles,', 'c’est un\ndiaporama.']},
+    {type: 'fin', debut: 18, fin: 23, titre: 'Mets pause', texte: prompt, note: 'Change la dernière ligne,\nenvoie tout à ton IA, ouvre la page\net enregistre ton écran.'},
+  ],
+  // La voix off : quand chaque phrase commence, et ce qu'elle dit. scripts/voix.py l'enregistre.
+  voix: [
+    [0.05, 'Cette vidéo a commencé par un prompt.'],
+    [3.1, 'Un. Une seule idée par phrase.'],
+    [7.1, 'Deux. Un seul mouvement, du début à la fin.'],
+    [11.1, 'Trois. Chaque mot arrive quand tu le dis.'],
+    [15.1, 'Enlève ces règles, et ça devient un diaporama.'],
+    [18.2, 'Mets pause, et change juste le texte.'],
   ],
   prompt,
   legende: 'Change le texte, garde les règles. Montre-moi ce que ça donne.',

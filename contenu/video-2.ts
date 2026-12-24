@@ -10,15 +10,14 @@ N'invente rien.`;
 export default {
   numero: 2,
   plans: [
-    {type: 'phrase', geste: 'boucle', debut: 0, fin: 3, fond: 'encre', raccord: 'plongee', texte: 'Ajoute\ncette phrase\nà tous tes prompts', motFort: 'cette phrase'},
-    {type: 'prompt', debut: 3, fin: 7, fond: 'papier', raccord: 'plongee', deja: 'Écris une annonce\npour vendre mon vélo.', texte: 'Avant de répondre,\npose-moi les questions\nqui te manquent.', entoure: 'pose-moi les questions'},
+    {type: 'phrase', geste: 'boucle', debut: 0, fin: 3, texte: 'Ajoute\ncette phrase\nà tous tes prompts', motFort: 'cette phrase'},
+    {type: 'prompt', debut: 3, fin: 7, deja: 'Écris une annonce\npour vendre mon vélo.', texte: 'Avant de répondre,\npose-moi les questions\nqui te manquent.', entoure: 'pose-moi les questions'},
     // Extraits des vraies réponses, gardées dans tests-prompts/video-2.md. Coupées, jamais retouchées.
     {
       type: 'pile',
       geste: 'questions',
       debut: 7,
       fin: 8.7,
-      fond: 'encre',
       titre: "Au lieu d'une\nlongue réponse",
       longue: `Voici une annonce prête à compléter, il suffit de remplacer les éléments entre crochets :
 Vélo [type : ville / VTT / route / électrique] [marque et modèle] – Taille [S/M/L] – [prix]\u00a0€
@@ -44,7 +43,6 @@ Vélo visible et essayable à [ville / quartier]. Remise en main propre de préf
       geste: 'questions',
       debut: 8.7,
       fin: 11.5,
-      fond: 'encre',
       titre: "L'IA\nte demande",
       questions: [
         {titre: '1. Le vélo', texte: 'quel type…, marque, modèle, taille… ?', reponse: 'VTT, taille M.'},
@@ -52,14 +50,12 @@ Vélo visible et essayable à [ville / quartier]. Remise en main propre de préf
         {titre: '3. La vente', texte: 'quel prix…, dans quelle ville… ?', reponse: '150 €, à Lyon.'},
       ],
     },
-    {type: 'pile', geste: 'questions', debut: 11.5, fin: 13, fond: 'encre', titre: 'Tu réponds\nen 3 mots', mention: 'Exemple inventé'},
+    {type: 'pile', geste: 'questions', debut: 11.5, fin: 13, titre: 'Tu réponds\nen 3 mots', mention: 'Exemple inventé'},
     {
       type: 'pile',
       geste: 'questions',
       debut: 13,
       fin: 15,
-      fond: 'encre',
-      raccord: 'plongee',
       titre: 'Le résultat\nte ressemble',
       resultat: {
         titre: 'VTT taille M,\nfreins neufs – 150 €',
@@ -67,7 +63,15 @@ Vélo visible et essayable à [ville / quartier]. Remise en main propre de préf
       },
       mention: 'Exemple inventé',
     },
-    {type: 'fin', debut: 15, fin: 19, fond: 'papier', titre: 'Enregistre', texte: prompt},
+    {type: 'fin', debut: 15, fin: 19, titre: 'Enregistre', texte: prompt},
+  ],
+  // La voix off : quand chaque phrase commence, et ce qu'elle dit. scripts/voix.py l'enregistre.
+  voix: [
+    [0.05, 'Ajoute cette phrase à tous tes prompts.'],
+    [3.1, 'Avant de répondre, pose-moi les questions qui te manquent.'],
+    [7.1, "Au lieu d'inventer, l'IA te demande ce qu'elle ne sait pas."],
+    [11.6, 'Tu réponds en trois mots. Le résultat te ressemble.'],
+    [15.2, 'Enregistre, et essaie sur ton prochain prompt.'],
   ],
   prompt,
   legende: "Une phrase à garder dans tes notes. Tu l'essaies sur quoi en premier ?",

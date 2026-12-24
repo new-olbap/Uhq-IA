@@ -10,23 +10,30 @@ sans puis avec, et montre-moi la différence.`;
 export default {
   numero: 3,
   plans: [
-    {type: 'phrase', geste: 'ressort', debut: 0, fin: 3, fond: 'papier', texte: "Arrête de tout\nréexpliquer\nà l'IA", motFort: 'réexpliquer'},
-    {type: 'pile', geste: 'repete', debut: 3, fin: 7, fond: 'papier', raccord: 'carte', titre: 'Tu répètes tout', bulle: 'Mon style : simple.\nMes règles : 4 phrases.\nMon exemple : […]', arrivees: [0.05, 1.2, 1.95, 2.45]},
-    {type: 'fiche', debut: 7, fin: 11, fond: 'papier', titre: "Un skill,\nc'est une fiche", nom: 'Répondre aux avis\ndu salon de coiffure', lignes: ['Ton simple et chaleureux', '4 phrases maximum', 'Retouche gratuite sous 7 jours'], mention: 'Exemple inventé'},
-    {type: 'fiche', debut: 11, fin: 15, fond: 'papier', raccord: 'plongee', titre: "L'IA l'ouvre\ntoute seule", demande: 'Réponds à cet avis : « Couleur ratée, beaucoup trop foncée. »', mention: 'Exemple inventé'},
+    {type: 'phrase', geste: 'ressort', debut: 0, fin: 3, texte: "Arrête de tout\nréexpliquer\nà l'IA", motFort: 'réexpliquer'},
+    {type: 'pile', geste: 'repete', debut: 3, fin: 7, titre: 'Tu répètes tout', bulle: 'Mon style : simple.\nMes règles : 4 phrases.\nMon exemple : […]', arrivees: [0.05, 1.2, 1.95, 2.45]},
+    {type: 'fiche', debut: 7, fin: 11, titre: "Un skill,\nc'est une fiche", nom: 'Répondre aux avis\ndu salon de coiffure', lignes: ['Ton simple et chaleureux', '4 phrases maximum', 'Retouche gratuite sous 7 jours'], mention: 'Exemple inventé'},
+    {type: 'fiche', debut: 11, fin: 15, titre: "L'IA l'ouvre\ntoute seule", demande: 'Réponds à cet avis : « Couleur ratée, beaucoup trop foncée. »', mention: 'Exemple inventé'},
     {
       type: 'comparaison',
       debut: 15,
       fin: 20,
-      fond: 'encre',
-      raccord: 'plongee',
       titre: 'Même demande',
       // Extraits des vraies réponses, gardées dans tests-prompts/video-3.md. Coupées, jamais retouchées.
       avant: {nom: 'Sans skill', texte: '[…] Nous aimerions revoir votre couleur avec vous et chercher la meilleure façon de la corriger. […]'},
       apres: {nom: 'Avec skill', texte: '[…] Nous vous proposons une\nretouche gratuite sous 7 jours\npour reprendre votre couleur. […]', fort: 'retouche gratuite sous 7 jours'},
       mention: 'Exemple inventé',
     },
-    {type: 'fin', debut: 20, fin: 25, fond: 'papier', titre: 'Mets pause', texte: prompt, note: 'Envoie ça à ton IA, puis ajoute\nle skill dans ses réglages.'},
+    {type: 'fin', debut: 20, fin: 25, titre: 'Mets pause', texte: prompt, note: 'Envoie ça à ton IA, puis ajoute\nle skill dans ses réglages.'},
+  ],
+  // La voix off : quand chaque phrase commence, et ce qu'elle dit. scripts/voix.py l'enregistre.
+  voix: [
+    [0.05, "Arrête de tout réexpliquer à l'IA."],
+    [3.1, 'À chaque discussion, tu répètes ton style, tes règles, tes exemples.'],
+    [7.1, "Un skill, c'est une fiche. Tu l'écris une fois."],
+    [11.1, "Quand la tâche revient, l'IA l'ouvre et suit tes règles."],
+    [15.1, 'Voilà la même demande, sans skill, puis avec.'],
+    [20.2, 'Mets pause. Ce prompt écrit ton premier skill.'],
   ],
   prompt,
   legende: "Un skill, c'est une tâche que tu n'expliques plus jamais. Tu ferais lequel en premier ?",
