@@ -1,8 +1,8 @@
-import {contour, type Forme} from '../fil';
-import {ARRIVEE, avance, CAMERA, mix, RACCORD, SORTIE} from '../mouvement';
-import {Bloc, entreFormes, FIXE, Monde, Mots, Texte, type Module} from '../scene';
+import {contour, depuis, droite, passe, type Forme} from '../fil';
+import {ARRIVEE, avance, CAMERA, RACCORD, SORTIE} from '../mouvement';
+import {Bloc, entreFormes, FIXE, Monde, Paragraphe, Texte, Titres, type Depuis, type Module} from '../scene';
 import {Son} from '../sons';
-import {CENTRE, corps, couper, inverse, GAUCHE, MONDES, titre} from '../style';
+import {CENTRE, corps, couper, inverse, largeur, MONDES, titre} from '../style';
 import type {PlanComparaison} from '../types';
 
 const TEXTE = corps(42);
@@ -20,41 +20,44 @@ const cartes = (plan: PlanComparaison) => {
   return {lignes, formes: [forme(haut, 0), forme(haut + h[0] + 34, 1)]};
 };
 /** L'image où la première réponse passe en gris. */
-const eteint = (plan: PlanComparaison) => plan.debut * 30 + 0.45 * 30 * (plan.fin - plan.debut);
+const eteint = (plan: PlanComparaison) => plan.debut * 30 + 0.32 * 30 * (plan.fin - plan.debut);
 
-const apres = (plan: PlanComparaison, f: number, depuis?: Forme): Forme => {
+const apres = (plan: PlanComparaison, f: number, avant?: Depuis): Forme => {
   const {formes} = cartes(plan);
   const arrive = avance(f, plan.debut * 30 - RACCORD.avance, {...CAMERA, duree: RACCORD.duree});
   const but = {...formes[1], y: formes[1].y - 14 * avance(f, eteint(plan), CAMERA)};
-  return depuis ? entreFormes(depuis, but, arrive) : {...but, y: but.y + 1500 * (1 - arrive)};
+  return avant ? entreFormes(avant.forme, but, arrive) : {...but, y: but.y + 1500 * (1 - arrive)};
 };
 
 export const comparaison: Module<PlanComparaison> = {
   vue: ([plan], f) => ({...FIXE, zoom: 1 + 0.00025 * Math.max(0, f - plan.debut * 30)}),
-  fil: ([plan], f, depuis) => ({pts: contour(apres(plan, f, depuis), 13), e: 9}),
+  fil: ([plan], f, avant) => {
+    const c = apres(plan, f, avant);
+    const p = avance(f, eteint(plan) + 8, {...CAMERA, duree: 22});
+    const cadre = contour(c, 13);
+    if (!p) return {pts: cadre, e: 9};
+    const {lignes, formes} = cartes(plan);
+    const n = lignes[1].findIndex((l) => l.includes(plan.apres.fort));
+    const x = c.x - LARGE / 2 + BORD + largeur(lignes[1][n].slice(0, lignes[1][n].indexOf(plan.apres.fort)), TEXTE);
+    const y = c.y - formes[1].h / 2 + BORD + 82 + n * INTERLIGNE + 30;
+    return {pts: passe([depuis(cadre, [c.x - c.l / 2 - 13, y + 60]), droite([x - 2, y], [x + largeur(plan.apres.fort, TEXTE), y])], p, avance(f, eteint(plan) + 11, {...CAMERA, duree: 22})), e: 9};
+  },
   porte: ([plan], f) => apres(plan, f),
-  Image: ({plans: [plan], f, vue, plan: fixe, quitte, depuis}) => {
+  Image: ({plans: [plan], f, vue, plan: fixe, quitte, depuis: avant}) => {
     const debut = plan.debut * 30;
     const {lignes, formes} = cartes(plan);
     const {fond, encre} = MONDES[plan.fond];
     const papier = MONDES[inverse(plan.fond)];
     const gris = avance(f, eteint(plan), {...CAMERA, duree: 16});
     const tombe = avance(f, debut - 12, {...ARRIVEE, duree: 18});
-    const bas = apres(plan, f, depuis);
+    const bas = apres(plan, f, avant);
     const part = avance(f, quitte, SORTIE);
     const contenu = (i: 0 | 1, forme: Forme, couleur: string, des: number) => (
       <>
         <Texte x={forme.x - LARGE / 2 + BORD} y={forme.y - formes[i].h / 2 + BORD + 18} police={NOM} couleur={couleur} opacite={avance(f, des - 3, ARRIVEE) * (1 - part)}>
           {[plan.avant, plan.apres][i].nom}
         </Texte>
-        {lignes[i].map((ligne, n) => {
-          const p = avance(f, des + 1.6 * n, ARRIVEE);
-          return (
-            <Texte key={n} x={forme.x - LARGE / 2 + BORD} y={forme.y - formes[i].h / 2 + BORD + 82 + n * INTERLIGNE + 26 * (1 - p)} police={TEXTE} couleur={couleur} opacite={p * (1 - part)} flou={8 * (1 - p)}>
-              {ligne}
-            </Texte>
-          );
-        })}
+        <Paragraphe lignes={lignes[i]} x={forme.x - LARGE / 2 + BORD} y={forme.y - formes[i].h / 2 + BORD + 82} pas={INTERLIGNE} police={TEXTE} couleur={couleur} f={f} debut={des} opacite={1 - part} />
       </>
     );
     return (
@@ -69,7 +72,9 @@ export const comparaison: Module<PlanComparaison> = {
           <Bloc forme={bas} couleur={encre} style={{boxShadow: `0 0 60px 10px ${fond}`}} />
           {contenu(1, bas, papier.encre, debut + 1)}
         </Monde>
-        <Monde vue={fixe}>{plan.titre && <Mots texte={plan.titre} x={GAUCHE} y={formes[0].y - formes[0].h / 2 - 120} police={titre(110)} couleur={encre} f={f} debut={debut - 2} fin={quitte} />}</Monde>
+        <Monde vue={fixe}>
+          <Titres plans={[plan]} f={f} quitte={quitte} bas={formes[0].y - formes[0].h / 2 - 60} max={110} />
+        </Monde>
       </>
     );
   },
@@ -78,7 +83,7 @@ export const comparaison: Module<PlanComparaison> = {
       <Son nom="tourne" a={plan.debut * 30 - RACCORD.avance + 12} volume={0.26} />
       <Son nom="pose" a={plan.debut * 30 - 3} volume={0.28} />
       <Son nom="recule" a={eteint(plan) + 7} volume={0.24} />
+      <Son nom="trait" a={eteint(plan) + 20} volume={0.26} />
     </>
   ),
 };
-void mix;

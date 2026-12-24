@@ -27,7 +27,7 @@ const ecriture = (plans: PlanPrompt[]): Ecriture => {
   plans.forEach((plan, k) => {
     const ouverture = plan.debut === 0; // la vidéo s'ouvre sur un texte déjà écrit
     const debut = ouverture ? -99 : plan.debut * 30 + (k ? 12 : 5);
-    const pas = ouverture ? 0 : Math.min(k ? 1.2 : 1.6, (plan.fin * 30 - debut - 32) / plan.texte.length);
+    const pas = ouverture ? 0 : Math.min(k ? 1.2 : 1.6, (plan.fin * 30 - debut - (plan.entoure ? 64 : 32)) / plan.texte.length);
     let t = debut;
     for (const texte of plan.texte.split('\n')) {
       const y = e.lignes.length * LIGNE;
@@ -187,12 +187,12 @@ export const prompt: Module<PlanPrompt> = {
     const k = Math.max(0, plans.filter((plan) => f >= plan.debut * 30).length - 1);
     const {debut, raccord, entoure} = plans[k];
     const releve = avance(f, debut * 30, {...CAMERA, duree: 13});
-    const ici = k > 1 && releve < 1 ? passe(dessous(k - 1), barre(Math.max(f, debut * 30 + 12)), releve, avance(f, debut * 30, {...CAMERA, duree: 11})) : barre(f);
+    const ici = k > 1 && releve < 1 ? passe([dessous(k - 1), barre(Math.max(f, debut * 30 + 12))], releve, avance(f, debut * 30, {...CAMERA, duree: 11})) : barre(f);
     // La ligne finie, le trait la souligne, entoure les mots importants, ou fait le tour du champ avant de l'emporter.
     const fini = fins[k] + 2;
     const geste = (but: P[], e: number, tete: number, queue: number, retard = 0) => {
       const p = avance(f, fini, {...CAMERA, duree: tete});
-      return {pts: passe(ici, but, p, avance(f, fini + retard, {...CAMERA, duree: queue}), 0.4), e: mix(CURSEUR.e, e, p)};
+      return {pts: passe([ici, but], p, avance(f, fini + retard, {...CAMERA, duree: queue}), 0.4), e: mix(CURSEUR.e, e, p)};
     };
     if (raccord === 'carte') return geste(depuis(contour(champ(plans, f), 13), curseur(plans, f)), 9, 26, 10);
     if (entoure) {
@@ -219,6 +219,7 @@ export const prompt: Module<PlanPrompt> = {
     }, 0);
     const penche = questions.length ? 1.6 * Math.sin(Math.PI * avance(f, fins[0] + 33, CAMERA)) ** 2 : 0;
     const part = avance(f, quitte, SORTIE);
+    const parti = f >= quitte && plans.at(-1)!.raccord === 'carte'; // la scène suivante dessine déjà le champ, devenu carte
     return (
       <>
         <Monde vue={fixe}>
@@ -229,7 +230,7 @@ export const prompt: Module<PlanPrompt> = {
         </Monde>
         <Monde vue={v}>
           <div style={{position: 'absolute', transformOrigin: `${plein.x}px ${plein.y}px`, transform: `translateY(${recul}px) rotate(${penche}deg)`}}>
-            {ouvre > 0 && f < quitte && <Bloc forme={entreFormes(vide, plein, ouvre)} couleur={encre} style={{boxShadow: `0 0 50px 14px ${fond}`}} />}
+            {ouvre > 0 && !parti && <Bloc forme={entreFormes(vide, plein, ouvre)} couleur={encre} style={{boxShadow: `0 0 50px 14px ${fond}`}} />}
             {lignes.map((_, n) => (
               <div key={n} style={{...ecrit(POLICE), position: 'absolute', top: n * LIGNE, color: MONDES[inverse(plans[0].fond)].encre, opacity: 1 - part, filter: part ? `blur(${10 * part}px)` : undefined}}>
                 {touches.filter((t) => t.ligne === n && t.lettre && f >= t.t).map((t) => t.lettre).join('')}

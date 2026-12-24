@@ -1,8 +1,12 @@
 import {Composition, registerRoot} from 'remotion';
 import video1 from '../contenu/video-1';
+import video2 from '../contenu/video-2';
+import video3 from '../contenu/video-3';
+import video4 from '../contenu/video-4';
+import video5 from '../contenu/video-5';
 import {Video} from './Video';
 
-const videos = [video1];
+const videos = [video1, video2, video3, video4, video5];
 
 // `sous` : sous-images calculées par image, fondues ensemble par scripts/rendre.mjs pour faire les traînées.
 registerRoot(() =>

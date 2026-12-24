@@ -6,11 +6,11 @@ import type {Fond} from './types';
 export const NOIR = '#111113';
 export const BLANC = '#F7F7F5';
 export const CORAIL = '#FF5A3C';
-/** Chaque monde : sa couleur, celle de son encre, et un gris pour ce qu'on ne regarde plus. */
-export const MONDES: Record<Fond, {fond: string; encre: string; gris: string}> = {
-  papier: {fond: BLANC, encre: NOIR, gris: '#DEDEDA'},
-  encre: {fond: NOIR, encre: BLANC, gris: '#2C2C30'},
-  corail: {fond: CORAIL, encre: NOIR, gris: '#FF8B74'},
+/** Chaque monde : sa couleur, celle de son encre, un gris pour ce qu'on ne regarde plus, et la couleur du trait. */
+export const MONDES: Record<Fond, {fond: string; encre: string; gris: string; trait: string}> = {
+  papier: {fond: BLANC, encre: NOIR, gris: '#DEDEDA', trait: CORAIL},
+  encre: {fond: NOIR, encre: BLANC, gris: '#2C2C30', trait: CORAIL},
+  corail: {fond: CORAIL, encre: NOIR, gris: '#FF8B74', trait: BLANC},
 };
 export const inverse = (fond: Fond): Fond => (fond === 'encre' ? 'papier' : 'encre');
 

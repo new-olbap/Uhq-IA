@@ -14,6 +14,8 @@ export const courbe = (a: P, b: P, c: P, d: P, n = 48): P[] =>
     return melange(melange(ab, bc, t), melange(bc, cd, t), t);
   });
 
+export const droite = (a: P, b: P, n = 24): P[] => Array.from({length: n + 1}, (_, i) => melange(a, b, i / n));
+
 /** Arc d'ellipse, angles en degrés, 0 à droite, 90 en bas. */
 export const arc = (x: number, y: number, rx: number, ry: number, de: number, a: number, n = Math.ceil(Math.abs(a - de) / 3)): P[] =>
   Array.from({length: n + 1}, (_, i) => {
@@ -36,6 +38,7 @@ export const contour = ({x, y, l, h, rayon}: Forme, marge = 0): P[] => {
   ];
 };
 
+/** La distance depuis le départ, en chaque point du trait. */
 const cumul = (pts: P[]) => {
   const s = [0];
   for (let i = 1; i < pts.length; i++) s.push(s[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
@@ -55,6 +58,13 @@ export const troncon = (pts: P[], de: number, a: number): P[] => {
   return [point(de), ...pts.filter((_, i) => s[i] > de && s[i] < a), point(a)];
 };
 
+/** Le point à la distance `d` du départ, et la direction du trait à cet endroit, en radians. */
+export const position = (pts: P[], d: number): {x: number; y: number; angle: number} => {
+  const [[x0, y0], ...reste] = troncon(pts, d - 6, d + 6);
+  const [x1, y1] = reste.at(-1)!;
+  return {x: (x0 + x1) / 2, y: (y0 + y1) / 2, angle: Math.atan2(y1 - y0, x1 - x0)};
+};
+
 /** Repart du point du contour fermé le plus proche de `p`. */
 export const depuis = (pts: P[], [x, y]: P): P[] => {
   const d = pts.map((q) => Math.hypot(q[0] - x, q[1] - y));
@@ -70,18 +80,25 @@ const sens = (a: P, b: P): P => {
 /** Relie deux traits sans angle : on quitte le premier et on aborde le second dans leur direction. */
 export const relier = (a: P[], b: P[], force = 0.5): P[] => {
   const [fin, debut] = [a.at(-1)!, b[0]];
-  const [ta, tb] = [sens(a.at(-2)!, fin), sens(debut, b[1])];
+  // Le premier point assez loin : un contour peut commencer par deux points confondus.
+  const loin = (pts: P[], [x, y]: P) => pts.find((p) => Math.hypot(p[0] - x, p[1] - y) > 1)!;
+  const [ta, tb] = [sens(loin([...a].reverse(), fin), fin), sens(debut, loin(b, debut))];
   const k = force * Math.hypot(debut[0] - fin[0], debut[1] - fin[1]);
   return courbe(fin, [fin[0] + ta[0] * k, fin[1] + ta[1] * k], [debut[0] - tb[0] * k, debut[1] - tb[1] * k], debut, 64);
 };
 
-/** Le trait file d'une forme à l'autre : la tête part devant, la queue suit. À 0 il est `a`, à 1 il est `b`. */
-export const passe = (a: P[], b: P[], tete: number, queue: number, force?: number): P[] => {
-  if (queue >= 1) return b;
-  if (tete <= 0) return a;
-  const lien = relier(a, b, force);
-  const [la, ll, lb] = [longueur(a), longueur(lien), longueur(b)];
-  return troncon([...a, ...lien, ...b], mix(0, la + ll, queue), mix(la, la + ll + lb, tete));
+/** Met des traits bout à bout, reliés sans angle. */
+export const enchainer = (formes: P[][], force?: number): P[] =>
+  formes.reduce((tout, forme) => [...tout, ...relier(tout, forme, force), ...forme]);
+
+/** Le trait file de la première forme à la dernière : la tête part devant, la queue suit. À 0 il est la première, à 1 la dernière. */
+export const passe = (formes: P[][], tete: number, queue: number, force?: number): P[] => {
+  const [a, b] = [formes[0], formes.at(-1)!];
+  if (tete >= 1 && queue >= 1) return b;
+  if (tete <= 0 && queue <= 0) return a;
+  const chemin = enchainer(formes, force);
+  const total = longueur(chemin);
+  return troncon(chemin, mix(0, total - longueur(b), queue), mix(longueur(a), total, tete));
 };
 
 /** Le trait se déforme sur place, point par point. */

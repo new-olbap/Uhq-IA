@@ -1,7 +1,8 @@
 import type {CSSProperties, ReactNode} from 'react';
 import type {Forme, P} from './fil';
 import {ARRIVEE, avance, mix, SORTIE} from './mouvement';
-import {CENTRE, ecrit, largeur, type Police} from './style';
+import {ajuste, CENTRE, ecrit, GAUCHE, largeur, MONDES, titre, type Police} from './style';
+import type {Commun} from './types';
 
 /**
  * La caméra : le point (x, y) du monde est montré à l'écran en (ex, ey).
@@ -80,6 +81,30 @@ export const Mots = ({texte, x, y, police, couleur, f, debut, fin = Infinity, pa
   });
 };
 
+/** Un texte déjà coupé en lignes, qui arrivent l'une après l'autre. `pas` : la distance entre deux lignes. */
+export const Paragraphe = ({lignes, x, y, pas, police, couleur, f, debut, opacite = 1}: {
+  lignes: string[]; x: number; y: number; pas: number; police: Police; couleur: string; f: number; debut: number; opacite?: number;
+}) =>
+  lignes.map((ligne, i) => {
+    const p = avance(f, debut + 1.5 * i, ARRIVEE);
+    return (
+      <Texte key={i} x={x} y={y + i * pas + 30 * (1 - p)} police={police} couleur={couleur} opacite={p * opacite} flou={10 * (1 - p)}>
+        {ligne}
+      </Texte>
+    );
+  });
+
+/** Les titres d'une scène : celui de chaque plan chasse le précédent. `bas` : où s'arrête le dernier pied de lettre. */
+export const Titres = ({plans, f, quitte, bas, max = 130}: {plans: (Commun & {titre?: string})[]; f: number; quitte: number; bas: number; max?: number}) =>
+  plans.map(({titre: texte, debut, fin, fond}, i) => {
+    if (!texte) return null;
+    const lignes = texte.split('\n');
+    const police = titre(ajuste(lignes, titre, max));
+    return (
+      <Mots key={debut} texte={texte} x={GAUCHE} y={bas - ((lignes.length - 1) * 1.04 + 0.35) * police.taille} police={police} couleur={MONDES[fond].encre} f={f} debut={debut ? debut * 30 - 4 : -99} fin={i === plans.length - 1 ? quitte : fin * 30 - 13} pas={2} />
+    );
+  });
+
 export const Bloc = ({forme: {x, y, l, h, rayon}, couleur, flou: f = 0, opacite = 1, angle = 0, style, children}: {
   forme: Forme; couleur: string; flou?: number; opacite?: number; angle?: number; style?: CSSProperties; children?: ReactNode;
 }) => (
@@ -99,11 +124,15 @@ export const entreFormes = (a: Forme, b: Forme, t: number): Forme => ({
 /** Une scène : des plans du même type qui se suivent. Voici ce que chaque type doit savoir faire. */
 export type Module<T> = {
   vue: (plans: T[], f: number) => Vue;
-  fil: (plans: T[], f: number, depuis?: Forme) => {pts: P[]; e: number}; // le trait, dans le monde de la scène
+  fil: (plans: T[], f: number, depuis?: Depuis) => {pts: P[]; e: number}; // le trait, dans le monde de la scène
   porte?: (plans: T[], f: number) => Forme; // ce qui reste à l'écran et devient la scène suivante
   surface?: (plans: T[], f: number) => P[]; // raccord « maree » : le niveau de l'eau, à l'écran
+  axe?: (plans: T[]) => [P, P]; // raccord « coupe » : la ligne qui ouvre l'écran, à l'écran
   Image: (props: Props<T>) => ReactNode;
+  Dessus?: (props: Props<T>) => ReactNode; // ce qui passe devant le trait
   Sons: (props: {plans: T[]}) => ReactNode;
 };
-/** `quitte` : l'image où la scène commence à partir. `depuis` : la porte de la scène d'avant, à l'écran. */
-export type Props<T> = {plans: T[]; f: number; vue: Vue; plan: Vue; quitte: number; depuis?: Forme};
+/** Raccord « carte » : la forme et le trait de la scène d'avant, à l'écran. */
+export type Depuis = {forme: Forme; trait: P[]};
+/** `quitte` : l'image où la scène commence à partir. */
+export type Props<T> = {plans: T[]; f: number; vue: Vue; plan: Vue; quitte: number; depuis?: Depuis};

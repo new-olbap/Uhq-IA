@@ -32,10 +32,11 @@ export default {
       raccord: 'plongee',
       titre: 'Même IA',
       // Extraits des vraies réponses, gardées dans tests-prompts/video-1.md. Coupées, jamais retouchées.
-      avant: {nom: 'Demande vague', texte: "[…] Et si vous pensiez simplement à un message de fin d'année, en voici un prêt à adapter : Meilleurs vœux pour 2027 […]"},
+      avant: {nom: 'Demande vague', texte: "[…] un message de fin d'année, en voici un prêt à adapter : Meilleurs vœux pour 2027 […]"},
       apres: {
         nom: 'Demande précise',
         texte: "Bonjour,\nVotre commande a 2 jours de retard, et je vous présente mes excuses pour ce contretemps. […] Pouvez-vous patienter jusqu'à vendredi ?",
+        fort: '2 jours de retard',
       },
       mention: 'Exemple inventé',
     },

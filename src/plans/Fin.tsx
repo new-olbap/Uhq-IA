@@ -1,7 +1,7 @@
 import {Img, staticFile} from 'remotion';
 import {logo, LOGO, longueur, troncon} from '../fil';
-import {ARRIVEE, avance, CAMERA} from '../mouvement';
-import {FIXE, Monde, Mots, Texte, type Module} from '../scene';
+import {avance, CAMERA} from '../mouvement';
+import {FIXE, Monde, Mots, Paragraphe, type Module} from '../scene';
 import {Son} from '../sons';
 import {ajuste, corps, GAUCHE, MONDES, titre} from '../style';
 import type {PlanFin} from '../types';
@@ -19,7 +19,7 @@ const placer = (plan: PlanFin) => {
   const texte = plan.texte?.split('\n') ?? [];
   const bas = corps(ajuste(texte, corps, 54, 856));
   const [h, pas] = [lignes.length * haut.taille * 1.04, bas.taille * 1.62];
-  const y = 700 - (h + (texte.length ? 60 + texte.length * pas : 0)) / 2;
+  const y = 700 - (h + (texte.length ? 60 + texte.length * pas : 0) + (plan.note ? 80 : 0)) / 2;
   return {haut, y: y + haut.taille / 2, texte, bas, yTexte: y + h + 60 + pas / 2, pas};
 };
 
@@ -36,14 +36,8 @@ export const fin: Module<PlanFin> = {
     return (
       <Monde vue={fixe}>
         <Mots texte={plan.titre} x={GAUCHE} y={y} police={haut} couleur={encre} f={f} debut={debut - 10} pas={2} />
-        {texte.map((ligne, i) => {
-          const p = avance(f, debut - 8 + 1.5 * i, ARRIVEE);
-          return (
-            <Texte key={i} x={GAUCHE} y={yTexte + i * pas + 40 * (1 - p)} police={bas} couleur={encre} opacite={p} flou={12 * (1 - p)}>
-              {ligne}
-            </Texte>
-          );
-        })}
+        <Paragraphe lignes={texte} x={GAUCHE} y={yTexte} pas={pas} police={bas} couleur={encre} f={f} debut={debut - 8} />
+        {plan.note && <Paragraphe lignes={[plan.note]} x={GAUCHE} y={yTexte + texte.length * pas + 24} pas={0} police={corps(38)} couleur={encre} f={f} debut={debut + 24} opacite={0.6} />}
         <Mots texte="@uhq.ia" x={GAUCHE + 170 + 36} y={SIGNE.y + 4} police={titre(72)} couleur={encre} f={f} debut={dessine(plan) - 4} />
         <Img src={staticFile('logo.png')} style={{position: 'absolute', left: SIGNE.x - 540 * K, top: SIGNE.y - 540 * K, width: 1080 * K, height: 1080 * K, opacity: avance(f, dessine(plan) + 2, {...CAMERA, duree: 9})}} />
       </Monde>
