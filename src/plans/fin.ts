@@ -36,7 +36,7 @@ export const fin = (film: Film, i: number) => {
     });
     if (carte) film.pose(carte, tourne(f));
     const e = ressort(f, de + 14, 18);
-    film.pose(jeton, {x: 3.5, y: 0.8, z: 1.2, ry: (1 - e) * 5, e, o: f > de + 14 ? 1 : 0});
+    film.pose(jeton, {x: 3.5, y: 0.8, z: 1.2, ry: (1 - e) * 5 + 0.3 * Math.sin((f - de - 14) / 16), e, o: f > de + 14 ? 1 : 0});
     if (pied) pied.visible = f > de + 12;
   });
   g.position.copy(film.ici);
@@ -59,10 +59,10 @@ export const fin = (film: Film, i: number) => {
   camera.va(a + 1, {});
   film.son('titre', de + 8, 0.4);
 
-  // Le fil passe devant, au sol, et s'arrête contre le logo.
+  // Le fil passe devant, au sol, et rejoint lentement le logo : seul le prompt est immobile.
   const k = fil.par([ox - 7.6, 6, oz - 5], [ox - 7, 1.8, oz - 0.6], [ox - 4.6, 0.32, oz + 1.9], [ox - 1, 0.32, oz + 2.2], [ox + 2.35, 0.32, oz + 1.2]);
   fil.va(de + 16, k - 0.4, k + 2.6);
-  fil.va(de + 36, k, k + 4);
+  fil.va(de + 36, k, k + 3.6);
   fil.va(a + 1, k + 1, k + 4);
   return 1;
 };
