@@ -2,7 +2,11 @@
 
 Réponses brutes, non retouchées. Conversation neuve, sans accès au brief, sans outil ni extension. Le 24/12/2026.
 
-À retenir : dans le prompt du brief, les règles placées après « Mes phrases : » sont prises pour des phrases à afficher. Les mettre avant règle le problème. Les deux pages ont été ouvertes dans un navigateur : la première, regardée 10 secondes, affiche déjà une règle comme une phrase (7 plans en tout, selon l'IA) ; la seconde affiche les 3 phrases, reliées par une même forme.
+À retenir : dans le prompt du brief, les règles placées après « Mes phrases : » sont prises pour des phrases à afficher. Les mettre avant règle le problème.
+
+Le prompt montré dans la vidéo est le troisième. Il demande la 3D et le fond bleu, comme la vidéo. Sa page, ouverte dans un navigateur, affiche les 3 phrases sur fond bleu, en lettres blanches en relief : chaque mot monte de flou à net, et une boule orange s'ouvre en anneau pour devenir le plan suivant. Elle est plus simple que la vidéo : pas de caméra qui bouge, pas de reflets au sol, pas de voix.
+
+Les deux premières pages ont aussi été ouvertes : la première, regardée 10 secondes, affiche une règle comme une phrase ; la seconde affiche les 3 phrases, reliées par une même forme.
 
 ## Prompt du brief
 
@@ -212,7 +216,7 @@ La boucle dure un peu moins de 30 secondes. **Espace** met en pause et **R** rel
 **Synchronisation avec ta voix :** sans enregistrement, j'ai estimé le rythme selon la longueur des mots et la ponctuation. Pour que chaque mot arrive exactement quand tu le dis, ajoute `temps: [...]` à chaque phrase. Si tu m'envoies les temps de ta voix off, je les intègre.
 ~~~~
 
-## Prompt corrigé : les phrases à la fin
+## Deuxième prompt : les phrases à la fin
 
 ~~~~text
 Crée une page animée verticale, 1080 × 1920.
@@ -410,4 +414,166 @@ La boucle dure environ 9,4 secondes. Chaque phrase reste entièrement nette pend
 **À régler selon ta voix :** sans enregistrement, j'ai estimé le rythme des mots. Le nombre à côté de chaque mot, dans `PHRASES`, est le moment où tu le dis, en secondes depuis le début de la phrase. La suite se recale automatiquement.
 
 Pour changer la couleur, modifie `--vif` en haut du fichier. La page s'adapte à la taille de la fenêtre. Pour une vidéo à la taille exacte, filme-la dans une fenêtre de 1080 × 1920.
+~~~~
+
+## Troisième prompt, celui de la vidéo : en 3D, sur fond bleu
+
+~~~~text
+Crée une page animée en 3D, 1080 × 1920.
+Un seul mouvement : chaque mot monte
+et passe de flou à net.
+Une forme de chaque plan devient le suivant.
+Fond bleu, texte blanc, une couleur vive.
+Chaque phrase reste lisible 1 seconde.
+Mes phrases :
+Une seule idée par phrase.
+Un seul mouvement.
+Chaque mot arrive quand tu le dis.
+~~~~
+
+## Réponse
+
+~~~~text
+Voici la page complète. Copie le code dans un fichier `video.html`, puis ouvre-le dans ton navigateur : il n'y a rien à installer.
+
+```html
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Une seule idée par phrase</title>
+<style>
+  /* 1rem = 100 px : un cadre de 1080 × 1920, réduit si la fenêtre est plus petite */
+  :root { font-size: min(100px, 100vw / 10.8, 100dvh / 19.2); }
+  body { margin: 0; height: 100dvh; display: grid; place-content: center; overflow: hidden; background: #040a3a; }
+  main { position: relative; width: 10.8rem; height: 19.2rem; overflow: hidden; }
+  p, canvas { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; }
+  canvas { z-index: 3; }
+  p {
+    box-sizing: border-box; padding: 6.4rem .9rem 0;
+    color: #fff; font-family: system-ui, sans-serif; font-weight: 800;
+    line-height: 1.08; letter-spacing: -.02em; white-space: nowrap;
+    background: radial-gradient(circle at 20% 10%, #fff3, transparent 60%),
+                linear-gradient(transparent 40%, #0004), var(--bleu);
+    perspective: 12rem; perspective-origin: 50% 100%;
+    /* l'épaisseur des lettres, puis leur ombre */
+    text-shadow: .01em .01em #0a1a8c, .02em .02em #0a1a8c, .03em .03em #0a1a8c, .04em .04em #0a1a8c,
+                 .05em .05em #0a1a8c, .06em .06em #0a1a8c, .07em .07em #0a1a8c, .08em .08em #0a1a8c,
+                 .14em .2em .18em #0207468c;
+  }
+  span { display: inline-block; }
+  /* le point final garde sa place dans le texte ; la boule est dessinée par-dessus */
+  i {
+    display: inline-block; width: .45em; height: .45em; margin-left: .07em;
+    overflow: hidden; color: transparent; text-shadow: none;
+  }
+</style>
+
+<main>
+  <!-- data-t : la seconde où tu dis le mot, comptée depuis le début de sa phrase (avec un point : 0.25).
+       <i>.</i> : le point final, qui devient le plan suivant. -->
+  <p style="--bleu: #1c3dff">
+    <span data-t="0">Une</span> <span data-t="0.25">seule</span><br>
+    <span data-t="0.6">idée</span><br>
+    <span data-t="1">par</span> <span data-t="1.2">phrase<i>.</i></span>
+  </p>
+  <p style="--bleu: #0d2bc9">
+    <span data-t="0">Un</span> <span data-t="0.2">seul</span><br>
+    <span data-t="0.5">mouvement<i>.</i></span>
+  </p>
+  <p style="--bleu: #0a5cf5">
+    <span data-t="0">Chaque</span> <span data-t="0.3">mot</span><br>
+    <span data-t="0.55">arrive</span><br>
+    <span data-t="1">quand</span> <span data-t="1.2">tu</span><br>
+    <span data-t="1.35">le</span> <span data-t="1.5">dis<i>.</i></span>
+  </p>
+  <canvas width="1080" height="1920" aria-hidden="true"></canvas>
+</main>
+
+<script>
+const MONTEE = .7, LISIBLE = 1, PASSAGE = .9;   // en secondes
+const VIF = 16;                                 // la couleur vive : 16 orange, 50 jaune, 330 rose
+
+const cadre = document.querySelector('main');
+const toile = document.querySelector('canvas'), c = toile.getContext('2d');
+const borne = x => Math.min(1, Math.max(0, x));
+
+// Un plan = ses mots, 1 s de lecture, puis le passage au suivant.
+let total = 0;
+const plans = [...document.querySelectorAll('p')].map(el => {
+  const mots = [...el.querySelectorAll('span')], debut = total;
+  const passage = debut + Math.max(...mots.map(m => m.dataset.t)) + MONTEE + LISIBLE;
+  total = passage + PASSAGE;
+  return { el, mots, point: el.querySelector('i'), debut, passage };
+});
+console.assert(total > 0, 'data-t attend un nombre avec un point, par exemple 0.25');
+
+// La ligne la plus longue remplit la largeur, quelle que soit la police de l'appareil.
+const bord = Math.max(...plans.flatMap(p => p.mots).map(m => m.offsetLeft + m.offsetWidth));
+cadre.style.fontSize = 9 / (bord / cadre.offsetWidth * 10.8 - .9) + 'rem';
+
+// Le seul mouvement : le mot vient du fond, monte et passe de flou à net.
+function monte(mot, x) {
+  const reste = (1 - borne(x)) ** 3;
+  mot.style.transform = `translate3d(0, ${.8 * reste}rem, ${-3 * reste}rem)`;
+  mot.style.filter = reste ? `blur(${.3 * reste}rem)` : 'none';
+  mot.style.opacity = 1 - reste;
+}
+
+// R = 0 : une boule. Quand R dépasse r, elle est devenue un anneau.
+// Le volume vient de 60 couches, du bord sombre au reflet, décalées vers la lumière.
+function dessine(x, y, R, r) {
+  c.clearRect(0, 0, 1080, 1920);
+  c.shadowColor = '#02074699'; c.shadowBlur = r; c.shadowOffsetX = r * .5; c.shadowOffsetY = r * .8;
+  for (let i = 0; i < 60; i++) {
+    const a = i / 60 * Math.PI / 2, w = r * Math.cos(a), d = .4 * (r - w);
+    const clarte = 32 + 26 * Math.sin(a) + 900 * Math.max(0, i / 60 - .8) ** 2;
+    c.fillStyle = c.strokeStyle = `hsl(${VIF}, 100%, ${clarte}%)`;
+    c.lineWidth = 2 * w;
+    c.beginPath();
+    c.arc(x - d, y - d, R > w ? R : R + w, 0, 2 * Math.PI);
+    c.closePath();
+    R > w ? c.stroke() : c.fill();
+    c.shadowColor = 'transparent';              // seule la première couche fait de l'ombre
+  }
+}
+
+let t0;
+function image(ms) {
+  const t = (ms - (t0 ??= ms)) / 1000 % total;
+  const n = plans.findIndex(p => t < p.passage + PASSAGE);
+  const plan = plans[n], suivant = plans[(n + 1) % plans.length];
+  plan.mots.forEach(m => monte(m, (t - plan.debut - m.dataset.t) / MONTEE));
+  suivant.mots.forEach(m => monte(m, 0));
+
+  // Le point suit son mot, puis s'ouvre : l'intérieur de l'anneau est déjà le plan suivant.
+  const ouvre = borne((t - plan.passage) / PASSAGE);
+  const a = plan.point.getBoundingClientRect(), b = toile.getBoundingClientRect(), z = 1080 / b.width;
+  const x = (a.left + a.width / 2 - b.left) * z, y = (a.top + a.height / 2 - b.top) * z;
+  const r = a.width / 2 * z * (1 + 2 * ouvre);
+  const R = ouvre ** 3 * (Math.hypot(Math.max(x, 1080 - x), Math.max(y, 1920 - y)) + 4 * r);
+  dessine(x, y, R, r);
+
+  const mot = plan.point.parentNode.style;
+  toile.style.opacity = mot.opacity;
+  toile.style.filter = mot.filter;
+  plans.forEach(p => {
+    p.el.style.zIndex = p === plan ? 1 : p === suivant ? 2 : 0;
+    p.el.style.clipPath = p === suivant ? `circle(${R / 100}rem at ${x / 100}rem ${y / 100}rem)` : 'none';
+  });
+  requestAnimationFrame(image);
+}
+image(performance.now());
+</script>
+</html>
+```
+
+- **Le mouvement** : chaque mot part du fond, monte et devient net. Pendant la phrase, rien d'autre ne bouge.
+- **Le passage** : le point final est une boule orange. Elle s'ouvre en anneau, et l'intérieur de l'anneau est déjà le plan suivant, dans un autre bleu. Le dernier point ramène à la première phrase : la page tourne en boucle, en 11 secondes.
+- **La lecture** : la seconde commence quand le dernier mot est net.
+
+Pour caler les mots sur ta voix, change les `data-t` : c'est le moment où tu dis chaque mot, en secondes depuis le début de sa phrase. La suite se décale toute seule. Pour une autre couleur vive, change `VIF`.
+
+Je n'ai pas lancé la page dans un navigateur : regarde une boucle entière avant de filmer. La police est celle de ton appareil, donc l'allure change un peu d'un écran à l'autre.
+Il n'y a ni son ni export vidéo : pour filmer en pleine définition, ajoute le fichier dans OBS comme source Navigateur de 1080 × 1920.
 ~~~~

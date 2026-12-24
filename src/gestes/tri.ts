@@ -108,9 +108,9 @@ export const tri = (film: Film, i: number) => {
         const [l, h] = [mix(L, LISTE, u), mix(H, RANG - 0.2, u)];
         (objet as ReturnType<typeof creerPlaque>).taille(l, h);
         centre.scale.setScalar(mix(1, 2.7, u));
-        const attente = {x: (rang - 2) * 1.98, y: 9.6 + 0.12 * Math.sin(f / 9 + rang), z: -4};
+        const attente = {x: (rang - 2) * 1.62, y: 9.6 + 0.12 * Math.sin(f / 9 + rang), z: -4};
         const pas = bosse(f, ceux - 2 + 9 * rang, 14) + bosse(f, besoin - 2, 16);
-        return film.pose(objet, {x: mix(mix(x, attente.x, t), 0, u) - 15 * part, y: mix(mix(y, attente.y, t), SOL + RANG / 2 + (4 - rang) * RANG, u), z: mix(attente.z * t, 0, u) + 4 * Math.sin(Math.PI * u) + 1.1 * pas, rx: -0.1 * pas, rz: 0.3 * part, e: 1 + 0.12 * t * (1 - u), o: part < 1 ? 1 : 0});
+        return film.pose(objet, {x: mix(mix(x, attente.x, t), 0, u) - 15 * part, y: mix(mix(y, attente.y, t), SOL + RANG / 2 + (4 - rang) * RANG, u), z: mix(attente.z * t, 0, u) + 4 * Math.sin(Math.PI * u) + 1.1 * pas, rx: -0.1 * pas, rz: 0.3 * part, e: 1 - 0.08 * t * (1 - u), o: part < 1 ? 1 : 0});
       }
       const u = 29 - rang;
       const t = avance(f, range - 7 + 0.7 * rang, CAMERA, 18);
