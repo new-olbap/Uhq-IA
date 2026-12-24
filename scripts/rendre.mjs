@@ -27,6 +27,6 @@ lance('npx', [
   ...(reglages ? [`--props=${reglages}`] : []),
   ...(images ? [`--frames=${images}`] : []),
 ]);
-// La voix et un bruitage peuvent tomber ensemble : on retient les pics, sans rien décaler.
-lance('ffmpeg', ['-v', 'error', '-y', '-i', brut, '-c:v', 'copy', '-af', 'alimiter=limit=0.84:level=0:latency=1', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', `${dossier}/${nom}.mp4`]);
+// La voix et un bruitage peuvent tomber ensemble : on retient les pics, sans rien décaler. À 192 kHz, on voit aussi ceux entre deux échantillons.
+lance('ffmpeg', ['-v', 'error', '-y', '-i', brut, '-c:v', 'copy', '-af', 'aresample=192000,alimiter=limit=0.84:level=0:latency=1,aresample=48000', '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart', `${dossier}/${nom}.mp4`]);
 console.log(`${dossier}/${nom}.mp4`);
