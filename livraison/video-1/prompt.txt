@@ -1,0 +1,6 @@
+Écris un message à mon client.
+Client : sa commande a 2 jours de retard.
+But : qu'il patiente jusqu'à vendredi.
+Ton : simple et honnête.
+Limite : 4 phrases, aucune promesse
+que je ne t'ai pas donnée.
