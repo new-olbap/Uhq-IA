@@ -69,7 +69,9 @@ export const tri = (film: Film, i: number) => {
   const prete = creerPlaque(s, g, texte + 1, 1.5, {rayon: 0.5, epaisseur: 0.35, matiere: s.mat(encre === '#ffffff' ? tranche : encre, {roughness: 0.4})});
   creerTexte(prete, police.corps, [reponse], 0.66, new T.MeshBasicMaterial({color: '#ffffff'}), -texte / 2, -0.24);
   const lit = creerTrait(s, prete, [[-texte / 2, -0.47, 0.06], [texte / 2, -0.47, 0.06]], 0.05);
-  const fois = creerMot(s, g, police.titre, '×30', 1.2);
+  // Le compteur : une réponse prête, puis 30.
+  const fois = Array.from({length: 30}, (_, k) => creerMot(s, g, police.titre, `×${k + 1}`, 1.2));
+  const compte = (f: number) => Math.round(mix(1, 30, avance(f, reponses, {duree: 36, courbe: (w) => 1 - (1 - w) ** 2})));
   const bouton = creerBouton(film, g, valider, {x: 0, y: 1.6, z: 1.6}, [tu - 2, valide, cest - 14]);
 
   // Où est la pile : devant, puis en retrait pendant qu'on parle des 5, puis au-dessus du bouton.
@@ -131,7 +133,7 @@ export const tri = (film: Film, i: number) => {
     film.pose(prete, {x: p.x + 1.3 + 10 * envol, y: p.y - 1.75 + 14 * envol, z: p.z + 0.75 + 9 * Math.abs(1 - pose) - 20 * envol, rx: 0.6 * (1 - pose), rz: -0.03 - envol, o: f >= reponses - 5 && envol < 1 ? 1 : 0});
     lit(0, avance(f, tu + 2, CAMERA, 22));
     const e = ressort(f, range + 26, 16, 0.4);
-    film.pose(fois, {x: p.x + 2.75, y: p.y + 0.9, z: p.z, e, o: f >= range + 26 && envol < 0.3 ? 1 : 0});
+    fois.forEach((m, k) => film.pose(m, {x: p.x + 2.75, y: p.y + 0.9, z: p.z + 0.9 * bosse(f, reponses + 34, 14), e, o: k + 1 === compte(f) && f >= range + 26 && envol < 0.3 ? 1 : 0}));
     bouton(f);
     titres.joue(f, [SOL + RANGS * DY, SOL + RANGS * DY, mix(SOL + RANGS * DY, 2.9 + HAUT + 0.15, avance(f, range - 2, CAMERA)), SOL + 5 * RANG + 0.05, 5.4 + HAUT + 0.15, SOL]);
   };
@@ -159,20 +161,22 @@ export const tri = (film: Film, i: number) => {
   camera.va(parti + 26, {y: 6.8, azimut: -9, elevation: 1, zoom: 0.94});
   camera.va(a - 4, {y: 7.6, azimut: -4});
 
-  // Le fil est l'agent : il lit tout le mur, puis fait le tour de la pile. À la fin il part avec elle.
+  // Le fil est l'agent : il lit tout le mur, puis fait deux fois le tour de la pile. À la fin il part avec elle.
+  const tour: [number, number, number][] = [[3, 0.34, 3.1], [-2.6, 0.34, 3.1], [-5.6, 0.34, 0.6], [-4, 0.34, -4.4], [1, 0.34, -5.6], [5.2, 0.34, -3]];
   const k = fil.par(
-    [-10, 13, 4], [-5, 9.6, 2.2], [4.7, 8, 2.2], [-4.6, 5.4, 2.2], [4.7, 2.9, 2.2], [6.4, 0.5, 1.4], [3, 0.34, 3.1], [-2.6, 0.34, 3.1], [-5.6, 0.34, 0.6], [-4, 0.34, -4.4], [1, 0.34, -5.6], [5.2, 0.34, -3],
+    [-10, 13, 4], [-5, 9.6, 2.2], [4.7, 8, 2.2], [-4.6, 5.4, 2.2], [4.7, 2.9, 2.2], [6.4, 0.5, 1.4], ...tour, [5.9, 0.34, 0.4], ...tour,
     [7, 1.6, -3], [8.4, 6, -8], [5, 11.6, -18], [-3, 13, -28]
   );
   fil.va(agent - 6, k, k + 0.02);
   fil.va(range - 2, k + 2.4, k + 4.6);
   fil.va(range + 12, k + 5, k + 7);
   fil.va(reponses + 6, k + 5.6, k + 10.6);
-  fil.va(reste, k + 6, k + 11);
-  fil.va(valide, k + 6.2, k + 11.2);
-  fil.va(cest - 4, k + 11, k + 12.6); // au clic, il file : rien ne passe derrière « C'est parti »
-  fil.va(parti + 8, k + 11.4, k + 13.2);
-  fil.va(a - 2, k + 13.4, k + 15);
+  fil.va(reste - 26, k + 12.6, k + 17.6);
+  fil.va(reste, k + 13, k + 18);
+  fil.va(valide, k + 13.2, k + 18.2);
+  fil.va(cest - 4, k + 18, k + 19.6); // au clic, il file : rien ne passe derrière « C'est parti »
+  fil.va(parti + 8, k + 18.4, k + 20.2);
+  fil.va(a - 2, k + 20.4, k + 22);
 
   film.son('maree', 40, 0.3);
   film.son('maree', trente + 16, 0.3);
@@ -180,6 +184,7 @@ export const tri = (film: Film, i: number) => {
   film.son('aspire', range + 8, 0.5);
   film.son('pose', reponses, 0.6);
   film.secoue(reponses, 0.5);
+  for (let f = reponses; f < reponses + 36; f++) if (Math.floor(compte(f) / 5) > Math.floor(compte(f - 1) / 5)) film.son('frappe', f, 0.25, f % 5);
   for (let r = 0; r < 5; r++) film.son('carte', reste - 4 - (4 - r) * 5, 0.4, r);
   film.son('trait', tu + 14, 0.3);
   film.son('jaillit', parti, 0.4, 0);
