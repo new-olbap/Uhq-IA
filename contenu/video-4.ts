@@ -12,5 +12,5 @@ export default {
     {type: 'fin', debut: 20, fin: 24, fond: 'papier', titre: 'Quelle tâche\ntu ne veux plus\njamais refaire ?'},
   ],
   legende: 'Dis-moi ta tâche en commentaire, je te dis franchement si un agent peut la faire.',
-  couverture: 1.6,
+  couverture: 1,
 } satisfies Contenu;
