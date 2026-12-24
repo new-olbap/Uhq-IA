@@ -30,4 +30,5 @@ export default {
   ],
   prompt,
   legende: "Un skill, c'est une tâche que tu n'expliques plus jamais. Tu ferais lequel en premier ?",
+  couverture: 2.1,
 } satisfies Contenu;

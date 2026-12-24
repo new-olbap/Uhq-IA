@@ -44,4 +44,5 @@ export default {
   ],
   prompt,
   legende: "L'IA ne lit pas dans tes pensées. Donne-lui ces 4 lignes.",
+  couverture: 1.6,
 } satisfies Contenu;

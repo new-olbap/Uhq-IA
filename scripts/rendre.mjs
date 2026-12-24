@@ -1,9 +1,11 @@
-// node scripts/rendre.mjs <numéro> [secondes] : fabrique la vidéo, ou seulement ses premières secondes.
+// node scripts/rendre.mjs <numéro> : fabrique livraison/video-<numéro>, soit la vidéo, la couverture, le prompt et la légende.
+// Avec un nombre de secondes en plus : seulement un extrait du début.
 import {execFileSync} from 'node:child_process';
-import {mkdirSync} from 'node:fs';
+import {mkdirSync, writeFileSync} from 'node:fs';
 
 const [numero, secondes] = process.argv.slice(2);
 if (!/^\d+$/.test(numero ?? '')) throw new Error('Usage : node scripts/rendre.mjs <numéro> [secondes]');
+const {default: contenu} = await import(`../contenu/video-${numero}.ts`);
 
 // Traînées : 16 sous-images par image, dont 12 fondues ensemble, comme un obturateur ouvert à 270°.
 const SOUS = 16;
@@ -14,6 +16,11 @@ const sortie = `${dossier}/${secondes ? `extrait-${secondes}s` : 'video'}.mp4`;
 mkdirSync(dossier, {recursive: true});
 
 const lance = (commande, args) => execFileSync(commande, args, {stdio: 'inherit'});
+if (!secondes) {
+  writeFileSync(`${dossier}/legende.txt`, `${contenu.legende}\n`);
+  if (contenu.prompt) writeFileSync(`${dossier}/prompt.txt`, `${contenu.prompt}\n`);
+  lance('npx', ['remotion', 'still', 'src/index.tsx', `video-${numero}`, `${dossier}/couverture.png`, `--frame=${Math.round(contenu.couverture * 30)}`, '--log=error']);
+}
 lance('npx', [
   'remotion', 'render', 'src/index.tsx', `video-${numero}`, brut,
   `--props={"sous":${SOUS}}`, '--crf=6', '--x264-preset=ultrafast', '--jpeg-quality=95', '--color-space=bt709', '--concurrency=100%', '--log=error',

@@ -11,6 +11,7 @@ import {ressort} from './gestes/Ressort';
 import {taches} from './gestes/Taches';
 import {tri} from './gestes/Tri';
 import {vague} from './gestes/Vague';
+import {voyage} from './gestes/Voyage';
 import {comparaison} from './plans/Comparaison';
 import {fiche} from './plans/Fiche';
 import {fin} from './plans/Fin';
@@ -34,8 +35,8 @@ export const Video = ({contenu}: {contenu: Contenu; sous: number}) => {
 };
 
 // Le geste du plan, sinon son type, choisit son module. Les plans qui se suivent avec le même forment une scène.
-const MODULES = {prompt, comparaison, fiche, fin, vague, boucle, ressort, different, barre, questions, repete, taches, tri} as unknown as Record<string, Module<Plan>>;
-const genreDe = ([plan]: Plan[]) => ('geste' in plan ? plan.geste : plan.type);
+const MODULES = {prompt, comparaison, fiche, fin, vague, boucle, ressort, different, barre, questions, repete, taches, tri, voyage} as unknown as Record<string, Module<Plan>>;
+const genreDe = ([plan]: Plan[]) => ('geste' in plan && plan.geste) || plan.type;
 const module = (scene: Plan[]) => MODULES[genreDe(scene)];
 
 const grouper = (plans: Plan[]) =>
@@ -89,20 +90,20 @@ const raccorder = (sortante: Plan[], suivante: Plan[] | undefined, f: number) =>
     fente = droite([cx - 1300 * dx, cy - 1300 * dy], [cx + 1300 * dx, cy + 1300 * dy]);
   }
 
-  const place = ({pts, e}: {pts: P[]; e: number}, v: Vue) => ({pts: pts.map((p) => ecran(v, p)), e: e * v.zoom});
-  let trait = place(a.fil(sortante, f), va);
+  const place = ({pts, e, couleur}: ReturnType<Module<Plan>['fil']>, v: Vue) => ({pts: pts.map((p) => ecran(v, p)), e: e * v.zoom, couleur});
+  let trait: ReturnType<typeof place> = place(a.fil(sortante, f), va);
   const depuis = porte && {forme: porte, trait: trait.pts};
   if (b && f >= quitte) {
     const but = place(b.fil(suivante!, f), vb);
-    if (genre === 'maree') trait = {pts: fondre(trait.pts, but.pts, avance(f, quitte + 1, {...CAMERA, duree: 17})), e: mix(trait.e, but.e, t)};
+    if (genre === 'maree') trait = {...but, pts: fondre(trait.pts, but.pts, avance(f, quitte + 1, {...CAMERA, duree: 17})), e: mix(trait.e, but.e, t)};
     else if (genre === 'coupe') {
       const tendu = passe([trait.pts, fente], avance(f, quitte, {...CAMERA, duree: 9}), avance(f, quitte, {...CAMERA, duree: 10}));
-      trait = {pts: fondre(tendu, but.pts, avance(f, quitte + 9, {...CAMERA, duree: 15})), e: mix(trait.e, but.e, t)};
+      trait = {...but, pts: fondre(tendu, but.pts, avance(f, quitte + 9, {...CAMERA, duree: 15})), e: mix(trait.e, but.e, t)};
     } else if (genre === 'carte') trait = place(b.fil(suivante!, f, depuis), vb);
-    else trait = {pts: passe([trait.pts, but.pts], avance(f, quitte, VITE), avance(f, quitte + 5, {...CAMERA, duree: RACCORD.duree - 5})), e: mix(trait.e, but.e, t)};
+    else trait = {...but, pts: passe([trait.pts, but.pts], avance(f, quitte, VITE), avance(f, quitte + 5, {...CAMERA, duree: RACCORD.duree - 5})), e: mix(trait.e, but.e, t)};
   }
   const couleur = interpolateColors(avance(f, quitte + 2, {...CAMERA, duree: 8}), [0, 1], [MONDES[sortante[0].fond].trait, MONDES[(suivante ?? sortante)[0].fond].trait]);
-  return {quitte, genre, va, vb, fa, fb, ouverture, moitie, depuis, trait: {...trait, couleur}};
+  return {quitte, genre, va, vb, fa, fb, ouverture, moitie, depuis, trait: {...trait, couleur: trait.couleur ?? couleur}};
 };
 
 const Scenes = ({plans}: {plans: Plan[]}) => {
@@ -171,7 +172,7 @@ const Mention = ({plans, f, plan: fixe}: {plans: Plan[]; f: number; plan: Vue}) 
       if (!plan.mention) return null;
       const suite = plans[i - 1]?.mention === plan.mention;
       const encore = plans[i + 1]?.mention === plan.mention;
-      const entre = suite ? Number(f >= plan.debut * 30) : avance(f, plan.debut * 30, ARRIVEE);
+      const entre = suite || !plan.debut ? Number(f >= plan.debut * 30) : avance(f, plan.debut * 30, ARRIVEE);
       const sort = encore ? Number(f >= plan.fin * 30) : i === plans.length - 1 ? 0 : avance(f, plan.fin * 30 - 8, SORTIE);
       return (
         <Texte key={plan.debut} x={GAUCHE} y={1484} police={corps(30)} couleur={MONDES[plan.fond].encre} opacite={0.62 * entre * (1 - sort)}>

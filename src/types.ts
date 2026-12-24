@@ -16,11 +16,13 @@ export type PlanPhrase = Commun & {
   type: 'phrase';
   texte: string; // un retour à la ligne = une ligne à l'écran, 3 au maximum
   motFort: string; // celui que le trait désigne, seul sur sa ligne
-  geste: 'vague' | 'boucle' | 'ressort' | 'different' | 'barre';
+  geste: 'vague' | 'boucle' | 'ressort' | 'different' | 'barre' | 'voyage';
+  mots?: number[]; // quand la voix dit chaque mot, en secondes depuis le début du plan ; sans lui ils s'enchaînent
 };
 
 export type PlanPrompt = Commun & {
   type: 'prompt';
+  geste?: 'voyage'; // le prompt éclate et ses lettres forment la phrase qui suit
   texte: string; // ce qui s'écrit dans le champ, à la suite des plans d'avant
   titre?: string; // en grand au-dessus du champ
   questions?: string[]; // floues, elles tournent autour ; une disparaît à chaque plan qui suit
@@ -32,6 +34,13 @@ export type PlanComparaison = Commun & {
   titre?: string;
   avant: {nom: string; texte: string};
   apres: {nom: string; texte: string; fort: string}; // `fort` : les mots que le trait souligne, sur une seule ligne
+};
+
+/** Tout se fige et devient gris : le même message, en diapositives. */
+export type PlanDiaporama = Commun & {
+  type: 'comparaison';
+  geste: 'voyage';
+  diapos: string[];
 };
 
 /** Quatre plans qui se suivent : une longue réponse, tranchée en 3 questions, 3 réponses s'y collent, tout fusionne. */
@@ -89,11 +98,12 @@ export type PlanFin = Commun & {
   note?: string; // une précision sous le prompt
 };
 
-export type Plan = PlanPhrase | PlanPrompt | PlanComparaison | PlanPile | PlanFiche | PlanFin;
+export type Plan = PlanPhrase | PlanPrompt | PlanComparaison | PlanDiaporama | PlanPile | PlanFiche | PlanFin;
 
 export type Contenu = {
   numero: number;
   plans: Plan[];
   prompt?: string;
   legende: string;
+  couverture: number; // la seconde de la vidéo qui sert de couverture
 };

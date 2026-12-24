@@ -45,7 +45,7 @@ Vélo visible et essayable à [ville / quartier]. Remise en main propre de préf
       debut: 8.7,
       fin: 11.5,
       fond: 'encre',
-      titre: "l'IA\nte demande",
+      titre: "L'IA\nte demande",
       questions: [
         {titre: '1. Le vélo', texte: 'quel type […], taille […] ?', reponse: 'VTT, taille M.'},
         {titre: '2. Son état', texte: 'quels sont les défauts […] ?', reponse: 'Bon état, freins neufs.'},
@@ -71,4 +71,5 @@ Vélo visible et essayable à [ville / quartier]. Remise en main propre de préf
   ],
   prompt,
   legende: "Une phrase à garder dans tes notes. Tu l'essaies sur quoi en premier ?",
+  couverture: 1.6,
 } satisfies Contenu;

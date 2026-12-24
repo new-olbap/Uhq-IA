@@ -16,4 +16,5 @@ export default {
     {type: 'fin', debut: 21, fin: 25, fond: 'papier', titre: 'Ta tâche\nla plus\nrépétitive ?', mention: 'Démonstration'},
   ],
   legende: 'Je crée des agents IA sur mesure. Raconte-moi la tâche qui te saoule.',
+  couverture: 2.2,
 } satisfies Contenu;

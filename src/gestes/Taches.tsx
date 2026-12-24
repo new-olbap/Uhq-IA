@@ -1,7 +1,7 @@
 import {interpolate, interpolateColors} from 'remotion';
 import {arc, contour, depuis, droite, enchainer, fondre, longueur, position, troncon, type Forme, type P} from '../fil';
 import {ARRIVEE, avance, CAMERA, mix, RACCORD, ressort, SORTIE} from '../mouvement';
-import {Bloc, entreVues, FIXE, Monde, Mots, Paragraphe, Texte, Titres, type Module} from '../scene';
+import {Bloc, Coche, entreVues, FIXE, Monde, Mots, Paragraphe, Texte, Titres, type Module} from '../scene';
 import {Son} from '../sons';
 import {CENTRE, corps, CORAIL, inverse, largeur, MONDES, NOIR, titre} from '../style';
 import type {PlanTaches} from '../types';
@@ -131,6 +131,9 @@ const bouton = (plans: PlanTaches[], f: number): Forme => {
   return {...BOUTON, y: BOUTON.y + 20 * enfonce, l: BOUTON.l * k, h: BOUTON.h * k};
 };
 
+/** Le dernier wagon s'impatiente deux fois : il sautille, et le bouton fait une onde. */
+const impatience = (plans: PlanTaches[], f: number) => [34, 58].map((d) => Math.min(1, Math.max(0, (f - temps(plans).gare - d) / 20)));
+
 export const taches: Module<PlanTaches> = {
   vue: (plans, f) => {
     const t = temps(plans);
@@ -216,6 +219,7 @@ export const taches: Module<PlanTaches> = {
 
           {f < t.lance + 40 && <Toi x={CENTRE.x} bas={pied} e={k} />}
 
+          {impatience(plans, f).map((p, i) => p > 0 && p < 1 && <Bloc key={i} forme={{...b, l: b.l + 170 * p, h: b.h + 170 * p, rayon: 999}} couleur="transparent" opacite={1 - p} style={{boxShadow: `inset 0 0 0 14px ${CORAIL}`}} />)}
           {plein > 0 && <Bloc forme={b} couleur={CORAIL} opacite={plein} />}
           {plein > 0 && <Mots texte={plans[3].bouton!} x={b.x} y={b.y} police={titre(190)} couleur={NOIR} f={f} debut={t.gare + 13} ancre={0.5} />}
           {saut > 0 && <Toi taille={1.45} x={b.x - 780 * (1 - saut)} bas={b.y - b.h / 2 - E / 2 + 280 * (1 - saut) - 700 * saut * (1 - saut)} e={1 - 0.2 * (f > t.appuie ? Math.exp((t.appuie - f) / 5) : 0)} />}
@@ -229,17 +233,13 @@ export const taches: Module<PlanTaches> = {
             const actif = n < 3 ? avance(f, debut, ARRIVEE) * (1 - avance(f, t.fait(n) + 3, CAMERA)) : 0;
             const eteint = n < 3 ? avance(f, t.gare + 4 + 2 * n, CAMERA) : 0;
             const rangee = f >= t.lance ? 1 : 0;
+            const saute = n === 3 ? impatience(plans, f).reduce((s, p) => s + Math.sin(Math.PI * p), 0) : 0;
             return (
-              <div key={mot} style={{position: 'absolute', left: w.x, top: w.y, transformOrigin: f < t.lance ? '0 0' : `0 ${H / 2}px`, transform: `rotate(${w.angle}deg) scale(${w.taille * (1 + 0.1 * actif)})`, opacity: arrive, zIndex: actif > 0 ? 1 : 0}}>
+              <div key={mot} style={{position: 'absolute', left: w.x, top: w.y - 34 * saute, transformOrigin: f < t.lance ? '0 0' : `0 ${H / 2}px`, transform: `rotate(${w.angle - 5 * saute}deg) scale(${w.taille * (1 + 0.1 * actif)})`, opacity: arrive, zIndex: actif > 0 ? 1 : 0}}>
                 {rangee > 0 && [-1, 1].map((cote) => <Bloc key={cote} forme={{x: (cote * w.l) / 3, y: H / 2 + 4, l: 30, h: 30, rayon: 'ovale'}} couleur={interpolateColors(eteint, [0, 1], [encre, gris])} />)}
                 <Bloc forme={{x: 0, y: 0, l: w.l, h: H, rayon: 34}} couleur={interpolateColors(eteint, [0, 1], [encre, gris])} opacite={carte} />
                 <Texte x={0} y={40 * (1 - arrive) - 2} police={MOT} couleur={interpolateColors(carte * (1 - eteint), [0, 1], [encre, clair])} ancre={0.5} flou={12 * (1 - arrive)}>{mot}</Texte>
-                {faite > 0 && (
-                  <svg width={84} height={84} viewBox="-42 -42 84 84" style={{position: 'absolute', left: w.l / 2 - 56, top: -H / 2 - 42, transform: `scale(${faite})`}}>
-                    <circle r={36} fill={encre} stroke={fond} strokeWidth={10} />
-                    <path d="M-13 1L-4 11L14 -10" fill="none" stroke={clair} strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                )}
+                {faite > 0 && <Coche x={w.l / 2 - 14} y={-H / 2} taille={faite} fond={encre} trait={clair} bord={fond} />}
               </div>
             );
           })}
@@ -255,11 +255,12 @@ export const taches: Module<PlanTaches> = {
         <Son nom="recule" a={t.vole(2) + 3} volume={0.24} />
         {[0, 1, 2, 3].map((k) => <Son key={k} nom="carte" variante={k} a={t.choc(k)} volume={0.34 + 0.03 * k} />)}
         <Son nom="corde" a={t.lance} volume={0.34} />
-        <Son nom="jaillit" a={t.lance + 3} volume={0.24} />
+        <Son nom="jaillit" variante={2} a={t.lance + 3} volume={0.24} />
         <Son nom="tourne" a={t.sur(passage(COLLINES)) - 20} volume={0.32} />
         {[0, 1, 2].map((k) => <Son key={k} nom="note" a={t.fait(k)} volume={0.1 + 0.02 * k} />)}
         <Son nom="recule" a={t.gare - 4} volume={0.26} />
         <Son nom="pose" a={t.gare + 14} volume={0.34} />
+        {[34, 58].map((d, i) => <Son key={d} nom="frappe" variante={i} a={t.gare + d + 20} volume={0.24} />)}
         <Son nom="clic" a={t.appuie} volume={0.4} />
         <Son nom="valide" a={t.appuie + 2} volume={0.26} />
         <Son nom="plonge" a={t.appuie + 18} volume={0.26} />

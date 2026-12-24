@@ -113,6 +113,14 @@ export const Bloc = ({forme: {x, y, l, h, rayon}, couleur, flou: f = 0, opacite 
   </div>
 );
 
+/** Une coche dans un rond. `bord` : la couleur de l'anneau qui la détache de ce qu'il y a derrière. */
+export const Coche = ({x, y = 0, taille, fond, trait, bord}: {x: number; y?: number; taille: number; fond: string; trait: string; bord?: string}) => (
+  <svg width={84} height={84} viewBox="-42 -42 84 84" style={{position: 'absolute', left: x - 42, top: y - 42, transform: `scale(${taille})`}}>
+    <circle r={36} fill={fond} stroke={bord} strokeWidth={10} />
+    <path d="M-13 1L-4 11L14 -10" fill="none" stroke={trait} strokeWidth={9} strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+);
+
 export const entreFormes = (a: Forme, b: Forme, t: number): Forme => ({
   x: mix(a.x, b.x, t),
   y: mix(a.y, b.y, t),
@@ -124,7 +132,7 @@ export const entreFormes = (a: Forme, b: Forme, t: number): Forme => ({
 /** Une scène : des plans du même type qui se suivent. Voici ce que chaque type doit savoir faire. */
 export type Module<T> = {
   vue: (plans: T[], f: number) => Vue;
-  fil: (plans: T[], f: number, depuis?: Depuis) => {pts: P[]; e: number}; // le trait, dans le monde de la scène
+  fil: (plans: T[], f: number, depuis?: Depuis) => {pts: P[]; e: number; couleur?: string}; // le trait, dans le monde de la scène
   porte?: (plans: T[], f: number) => Forme; // ce qui reste à l'écran et devient la scène suivante
   surface?: (plans: T[], f: number) => P[]; // raccord « maree » : le niveau de l'eau, à l'écran
   axe?: (plans: T[]) => [P, P]; // raccord « coupe » : la ligne qui ouvre l'écran, à l'écran

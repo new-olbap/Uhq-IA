@@ -5,7 +5,7 @@ import {ajuste, CENTRE, GAUCHE, largeur, MONDES, titre, type Police} from '../st
 import type {PlanPhrase} from '../types';
 
 /** La place que le trait demande autour du mot fort. */
-const AIR: Partial<Record<PlanPhrase['geste'], number>> = {boucle: 74, ressort: 22};
+const AIR: Partial<Record<PlanPhrase['geste'], number>> = {boucle: 74, ressort: 22, voyage: 70};
 /** Hauteur du milieu de la phrase, quand le trait a besoin de la place d'en bas. */
 const HAUTEUR: Partial<Record<PlanPhrase['geste'], number>> = {ressort: 640};
 
@@ -42,7 +42,7 @@ export const boite = (plan: PlanPhrase) => {
 export const Phrase = ({plan, f, quitte, fort}: {plan: PlanPhrase; f: number; quitte: number; fort?: (mot: Mot) => ReactNode}) =>
   placer(plan).map((mot) => {
     if (mot.fort && fort) return fort(mot);
-    const entre = plan.debut ? avance(f, plan.debut * 30 - 8 + 3 * mot.rang, ARRIVEE) : 1;
+    const entre = plan.debut ? avance(f, plan.debut * 30 + (plan.mots ? 30 * plan.mots[mot.rang] - 2 : 3 * mot.rang - 8), ARRIVEE) : 1;
     const part = avance(f, quitte, SORTIE);
     return (
       <Texte key={mot.rang} x={mot.x} y={mot.y + 40 * (1 - entre) - 40 * part} police={mot.police} couleur={MONDES[plan.fond].encre} opacite={entre * (1 - part)} flou={12 * (1 - entre) + 12 * part}>
