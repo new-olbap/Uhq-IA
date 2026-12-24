@@ -122,7 +122,7 @@ export const voyage = (film: Film, i: number) => {
     source.prise = true;
     const z = 9 + 4.5 * ((n * 0.7549) % 1);
     const attente = {x: 5 * (1 - z / 26) * (((n * 0.618) % 1) * 2 - 1) - 0.4, y: 0, z, e: 0.85, ry: 0.6 * alea(n), rz: 0.3 * alea(n + 40)};
-    const etapes = [{...attente, t: passe(source.x), d: 28, saut: 4}];
+    const etapes = [{...attente, t: passe(source.x), d: 42, saut: 6}]; // en l'air jusqu'à ce que le « 1 » arrive
     roles.forEach((r, k) => {
       if (!r) return;
       etapes.push({x: r.x, y: r.y, z: 0, e: r.e, ry: 0, rz: 0, t: r.dit - 16 + 0.7 * Math.min(5, r.n), d: 14, saut: k === 1 && r === places[1][0] ? 0 : 1.2});
