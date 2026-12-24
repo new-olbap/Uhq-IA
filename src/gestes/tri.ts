@@ -73,12 +73,12 @@ export const tri = (film: Film, i: number) => {
   const bouton = creerBouton(film, g, valider, {x: 0, y: 1.6, z: 1.6}, [tu - 2, valide, cest - 14]);
 
   // Où est la pile : devant, puis en retrait pendant qu'on parle des 5, puis au-dessus du bouton.
-  const pile = piste({x: -0.7, y: 2.9, z: 0});
+  const pile = piste({x: -0.95, y: 2.9, z: 0});
   pile.va(range);
   pile.va(reste - 26);
   pile.va(reste - 4, {x: -16, y: 3.4, z: -9});
   pile.va(tu - 16);
-  pile.va(tu, {x: -0.7, y: 5.4, z: 0});
+  pile.va(tu, {x: -0.95, y: 5.4, z: 0});
   const HAUT = (H * GROS) / 2 + 29 * 0.045;
 
   const joue = (f: number) => {
@@ -141,20 +141,20 @@ export const tri = (film: Film, i: number) => {
   const mur = SOL + RANGS * DY + titres.haut(0);
   camera.va(-1, {y: 5.2, zoom: 0.94, azimut: -20, elevation: 9, roulis: -2.5, ouverture: 0.9});
   camera.va(44, {azimut: -5, elevation: 5, roulis: 0});
-  camera.va(trente - 16, {azimut: 5, zoom: 1});
+  camera.va(trente - 16, {azimut: 5, zoom: 0.97});
   cam(trente + 4, mur + 0.4, {azimut: 11, elevation: 3, zoom: 0.93, ouverture: 0.4}); // la mention reste au-dessus du titre
   camera.va(rien0 - 4, {azimut: 3});
   camera.va(rien0 + 18, {azimut: -9});
   camera.va(agent - 4, {azimut: -5});
   camera.va(range - 4, {azimut: 1});
-  cam(range + 24, 2.9 + HAUT + titres.haut(2) + 0.6, {azimut: 12, elevation: 6, zoom: 1.04, ouverture: 0.7});
-  camera.va(reponses + 20, {azimut: 3, zoom: 1.1});
+  cam(range + 24, 2.9 + HAUT + titres.haut(2) + 0.6, {azimut: 12, elevation: 6, zoom: 0.97, ouverture: 0.7});
+  camera.va(reponses + 20, {azimut: 3, zoom: 1.02});
   camera.va(reste - 26, {azimut: -6});
   cam(reste + 2, SOL + 5 * RANG + titres.haut(3), {azimut: -11, elevation: 4, zoom: 0.98, ouverture: 0.7});
   camera.va(besoin, {azimut: 7});
   camera.va(tu - 18, {azimut: 9});
   cam(tu + 4, 5.4 + HAUT + titres.haut(4), {azimut: 6, elevation: 5, zoom: 0.97});
-  camera.va(valide, {azimut: -1, zoom: 1.05});
+  camera.va(valide, {azimut: -1, zoom: 1.03});
   camera.va(cest, {azimut: -4, zoom: 1});
   camera.va(parti + 26, {y: 6.8, azimut: -9, elevation: 1, zoom: 0.94});
   camera.va(a - 4, {y: 7.6, azimut: -4});
@@ -170,7 +170,8 @@ export const tri = (film: Film, i: number) => {
   fil.va(reponses + 6, k + 5.6, k + 10.6);
   fil.va(reste, k + 6, k + 11);
   fil.va(valide, k + 6.2, k + 11.2);
-  fil.va(parti + 6, k + 8, k + 12);
+  fil.va(cest - 4, k + 11, k + 12.6); // au clic, il file : rien ne passe derrière « C'est parti »
+  fil.va(parti + 8, k + 11.4, k + 13.2);
   fil.va(a - 2, k + 13.4, k + 15);
 
   film.son('maree', 40, 0.3);
