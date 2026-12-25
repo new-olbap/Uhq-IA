@@ -122,7 +122,7 @@ Tu l'essaies sur quoi en premier ?
 | Plan | Temps (s) | À l'écran et en mouvement | Voix |
 |---|---|---|---|
 | 3.1 | 0–3 | « Arrête de tout réexpliquer à l'IA ». Le mot « réexpliquer » se déplie cinq fois et pousse le haut du titre, puis tout se referme d'un coup | « Arrête de tout réexpliquer à l'IA. » |
-| 3.2 | 3–7 | Titre « Tu répètes tout ». La même carte arrive quatre fois, l'une sous l'autre, de « Discussion 1 » à « Discussion 4 » : « Mon style : simple. Mes règles : 4 phrases. Mon exemple : […] ». À chaque fois, une ligne s'allume en citron | « À chaque discussion, tu répètes ton style, tes règles, tes exemples. » |
+| 3.2 | 3–7 | Titre « Tu répètes tout ». Une carte attend au loin, la caméra fonce dessus. Puis la même carte revient, l'une sous l'autre, de « Discussion 1 » à « Discussion 4 » : « Mon style : simple. Mes règles : 4 phrases. Mon exemple : […] ». À chaque fois, une ligne s'allume en citron | « À chaque discussion, tu répètes ton style, tes règles, tes exemples. » |
 | 3.3 | 7–11 | Titre « Un skill, c'est une fiche ». Les quatre cartes n'en font plus qu'une, citron : « Répondre aux avis du salon de coiffure ». Elle s'ouvre et trois lignes s'écrivent : « Ton simple et chaleureux », « 4 phrases maximum », « Retouche gratuite sous 7 jours » | « Un skill, c'est une fiche. Tu l'écris une fois. » |
 | 3.4 | 11–15 | Titre « L'IA l'ouvre toute seule ». Une demande arrive : « Réponds à cet avis : « Couleur ratée, beaucoup trop foncée. » » La fiche s'ouvre et ses trois lignes s'allument | « Quand la tâche revient, l'IA l'ouvre et suit tes règles. » |
 | 3.5 | 15–20 | Titre « Même demande ». La demande voyage jusqu'ici, puis se retourne : « Sans skill » : « […] chercher la meilleure façon de la corriger. […] », qui s'éteint. En bas, « Avec skill » : « […] une retouche gratuite sous 7 jours […] », avec « retouche gratuite » surligné | « Voilà la même demande, sans skill, puis avec. » |
@@ -208,7 +208,7 @@ La vraie question, c'est pas quelle IA choisir. C'est quelle tâche tu ne veux p
 | 5.4 | 7–12 | Titre « L'agent IA range et prépare ». Les trente cartes se rangent en une seule pile, qui s'ouvre comme un accordéon. Un compteur monte jusqu'à « ×30 », une réponse se pose dessus : « Oui, de 9 h à 18 h. » Les pubs s'en vont. Le fil citron fait le tour de la pile | « L'agent les range, et prépare les réponses qui se ressemblent. » |
 | 5.5 | 12–17 | Titre « 5 ont besoin de toi ». Les cinq dernières cartes viennent devant, en citron, et avancent une par une : « Litige », « Remise », « Devis », « Retard », « Plainte » | « Il en reste cinq. Ceux-là, ils ont besoin de toi. » |
 | 5.6 | 17–19 | Titre « Tu relis, tu valides ». La réponse se souligne, une main appuie sur « Valider » | « Tu relis, tu valides, |
-| 5.7 | 19–21 | « C'est parti ». Les trente cartes s'envolent | c'est parti. » |
+| 5.7 | 19–21 | « C'est parti ». Les trente cartes s'envolent, et la caméra passe au travers | c'est parti. » |
 | 5.8 | 21–25 | « Ta tâche la plus répétitive ? » attend dans l'ombre, et s'allume ligne par ligne avec la voix. Puis « Écris-moi. » : le fil dessine une enveloppe, à côté de ton logo | « Ta tâche la plus répétitive, c'est quoi ? Écris-moi. » |
 
 « Démonstration » reste écrit en petit pendant toute la vidéo.
@@ -238,9 +238,9 @@ C'est une démonstration, avec des messages inventés.
 | Plan | Temps (s) | À l'écran et en mouvement | Voix |
 |---|---|---|---|
 | 6.1 | 0–3 | « Cette vidéo vient d'un prompt », avec le début du prompt en grand sur une carte : « Crée une page animée en 3D […] chaque mot monte et passe de flou à net. […] ». Ses lettres frémissent, puis explosent et remplissent l'écran | « Cette vidéo a commencé par un prompt. » |
-| 6.2 | 3–7 | Les lettres forment « 1 idée par phrase ». Le fil citron entoure le « 1 ». Celles qui attendent leur tour sautillent devant | « Un. Une seule idée par phrase. » |
+| 6.2 | 3–7 | Le « 1 » apparaît seul, en gros plan, et le fil citron l'entoure. La caméra recule, et les lettres forment « 1 idée par phrase ». Celles qui attendent leur tour sautillent devant | « Un. Une seule idée par phrase. » |
 | 6.3 | 7–11 | Elles deviennent « 1 seul mouvement du début à la fin ». Une bille citron traverse tout le plan sans s'arrêter | « Deux. Un seul mouvement, du début à la fin. » |
-| 6.4 | 11–15 | « Chaque mot arrive quand tu le dis ». Le fil vibre à chaque mot | « Trois. Chaque mot arrive quand tu le dis. » |
+| 6.4 | 11–15 | « Chaque mot arrive quand tu le dis ». Le fil vibre sur « Trois », puis à chaque mot | « Trois. Chaque mot arrive quand tu le dis. » |
 | 6.5 | 15–18 | Tout se fige et devient gris : « Sans ces règles, c'est un diaporama. » Puis tout repart | « Enlève ces règles, et ça devient un diaporama. » |
 | 6.6 | 18–23 | « Mets pause », le prompt entier, fixe. Le fil entoure la dernière ligne, celle à changer. Ton logo, et en petit : « Change la dernière ligne, envoie tout à ton IA, ouvre la page et enregistre ton écran. » | « Mets pause, et change juste le texte. » |
 

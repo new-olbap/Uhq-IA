@@ -94,8 +94,8 @@ export const voyage = (film: Film, i: number) => {
   const bille = new T.Mesh(new T.SphereGeometry(0.62, 48, 32), s.matieres.fil);
   bille.castShadow = true;
   g.add(bille);
-  // Chaque mot part de l'endroit où il est et fait courir une onde le long de la corde.
-  const pincees = places[2].filter((l) => !l.n).map((l) => ({dit: l.dit, x: l.x + l.e * 0.8}));
+  // « Trois », puis chaque mot de l'endroit où il est, fait courir une onde le long de la corde.
+  const pincees = [{dit: trois, x: 0}, ...places[2].filter((l) => !l.n).map((l) => ({dit: l.dit, x: l.x + l.e * 0.8}))];
   const onde = (f: number, x: number) => pincees.reduce((y, p) => y + (f < p.dit ? 0 : 0.8 * Math.exp((p.dit - f) / 5 - Math.abs(x - p.x) / 4) * Math.cos(1.9 * Math.abs(x - p.x) - 1.1 * (f - p.dit))), 0);
   fil.libre(-1, ces, (f) => {
     const {queue, tete} = voie.a(f);
@@ -191,7 +191,9 @@ export const voyage = (film: Film, i: number) => {
   camera.va(-1, {y: 5, zoom: 0.93, azimut: -17, elevation: 7, roulis: -2, ouverture: 0.6});
   camera.va(tire - 6, {azimut: -3, zoom: 1, elevation: 4, roulis: 0});
   camera.va(tire + 16, {azimut: 9, zoom: 0.94});
-  camera.va(un + 4, {y: milieu(0), azimut: 13, zoom: 1, ouverture: 0.8});
+  camera.va(un + 1, {x: cx, y: cy, azimut: 13, zoom: 2.5, ouverture: 0.8}); // « Un. » : d'abord lui tout seul, en grand
+  camera.va(un + 9, {});
+  camera.va(un + 27, {x: 0, y: milieu(0), azimut: 7, zoom: 1});
   camera.va(un + 50, {azimut: 2});
   camera.va(deux - 14, {azimut: -9});
   camera.va(deux + 14, {y: milieu(1), azimut: -11});
@@ -210,7 +212,7 @@ export const voyage = (film: Film, i: number) => {
   film.son('trait', un + 20, 0.35);
   film.son('tourne', un + 80, 0.35);
   film.son('houle', deux + 6, 0.4);
-  film.son('maree', trois + 4, 0.3);
+  film.son('corde', trois, 0.4);
   for (const c of [enleve, ces, diapo2]) film.son('clic', c, 0.8);
   film.son('aspire', repart + 6, 0.45);
   return 5;

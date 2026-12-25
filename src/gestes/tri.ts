@@ -123,7 +123,7 @@ export const tri = (film: Film, i: number) => {
       }
       const u = 29 - rang;
       const t = avance(f, range - 7 + 0.7 * rang, CAMERA, 18);
-      const envol = avance(f, parti - 4 + 1.1 * u, {duree: 28, courbe: (w) => w ** 1.3});
+      const envol = avance(f, parti - 4 + 1.5 * u, {duree: 28, courbe: (w) => w ** 1.3});
       // Pendant le compte, chaque carte comptée saute et s'allume.
       const comptee = reponses + compter.duree * (1 - (1 - u / 29) ** (1 / 1.6)) - 2;
       papier.color.lerp(neutre[0], ouvre * (1 - avance(f, comptee, CAMERA, 8)));
