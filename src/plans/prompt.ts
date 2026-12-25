@@ -66,6 +66,11 @@ export const prompt = (film: Film, i: number) => {
     const [p, q] = [frappes[Math.max(0, k - 1)], frappes[k]];
     const t = k ? avance(f, q.d - 1, CAMERA, 16) : 1;
     const c = mots.place(n, p.page, q.page, t, -LARGE / 2 + 0.5, h / 2 - MARGE - 0.73 * mix(p.page.taille, q.page.taille, t));
+    const rallume = deja ? 0 : avance(f, frappes.at(-1)!.t1, ARRIVEE); // le prompt est complet
+    encres.forEach((x, j) => {
+      const rang = k + encres.length - frappes.length - j; // depuis combien de lignes elle est écrite
+      x.lerpColors(encre, pale, (1 - rallume) * (rang > 1 ? 1 : rang === 1 ? t : 0));
+    });
     curseur.position.set(c.x + 0.1 * c.taille + 0.05, c.y + 0.36 * c.taille, 0.06);
     curseur.scale.setScalar(c.taille);
     curseur.visible = (f >= q.t0 - 4 && f < q.t1 + 2) || Math.floor(f / 15) % 2 === 0;
@@ -90,9 +95,17 @@ export const prompt = (film: Film, i: number) => {
     titres.joue(f, BAS + h);
   };
   const carte = creerPlaque(s, g, LARGE, 3, {rayon: 0.6, epaisseur: 0.5});
-  const pale = new T.MeshBasicMaterial({color: new T.Color(s.ambiance.encre).lerp(new T.Color(s.ambiance.plaque), 0.35)});
-  const mots = creerMots(carte, police.corps, [...(deja ? [deja] : []), ...textes].join('\n'), s.matieres.encre);
-  mots.mots.slice(0, deja ? deja.split(/[ \n]/).length : 0).forEach((m) => (m.g.material = pale));
+  const morceaux = [...(deja ? [deja] : []), ...textes];
+  const mots = creerMots(carte, police.corps, morceaux.join('\n'), s.matieres.encre);
+  // Ce qui est déjà écrit pâlit quand la suite arrive : l'œil va droit à la nouvelle ligne.
+  const encre = new T.Color(s.ambiance.encre);
+  const pale = encre.clone().lerp(new T.Color(s.ambiance.plaque), 0.18);
+  let mis = 0;
+  const encres = morceaux.map((texte) => {
+    const matiere = new T.MeshBasicMaterial();
+    texte.split(/[ \n]/).forEach(() => (mots.mots[mis++].g.material = matiere));
+    return matiere.color;
+  });
   const curseur = new T.Mesh(plaque(0.13, 1.15, 0.06, 0.1), s.mat(s.ambiance.fil, {roughness: 0.3, emissive: s.ambiance.fil, emissiveIntensity: 0.3}));
   carte.add(curseur);
 

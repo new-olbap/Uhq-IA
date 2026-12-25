@@ -23,9 +23,9 @@ Voilà ce que je suis pour fabriquer chaque vidéo. Corrige directement dans ce 
 |---|---|---|---|
 | 1.1 | 0–3 | « Ton prompt est trop vague ». Le mot « vague » reste flou exprès et ondule. Le fil citron fait le tour du titre, puis passe entre les lignes | « Ton prompt est trop vague. Regarde. » |
 | 1.2 | 3–7 | La caméra plonge à travers les lettres. Sur une carte blanche, « Écris un message à mon client. » s'écrit lettre par lettre. Trois grandes questions sortent de la carte : « qui ? », « pourquoi ? », « quel ton ? » | « Écris un message à mon client. L'IA doit deviner tout le reste. » |
-| 1.3 | 7–10 | La question « qui ? » grandit et devient le titre « 1. À qui ? ». Les deux autres attendent au-dessus. La carte s'agrandit : « Client : sa commande a 2 jours de retard. » | « Un. Dis à qui tu parles. » |
+| 1.3 | 7–10 | La question « qui ? » grandit et devient le titre « 1. À qui ? ». Les deux autres attendent au-dessus. La carte s'agrandit : « Client : sa commande a 2 jours de retard. » Ce qui était déjà écrit pâlit, pour qu'on lise la nouvelle ligne | « Un. Dis à qui tu parles. » |
 | 1.4 | 10–13 | « pourquoi ? » devient à son tour le titre « 2. Pourquoi ? ». La carte ajoute : « But : qu'il patiente jusqu'à vendredi. » | « Deux. Dis ce que tu veux obtenir. » |
-| 1.5 | 13–16 | Pareil pour le titre « 3. Quel ton ? Quelle limite ? ». La carte ajoute : « Ton : simple et honnête. Limite : 4 phrases, aucune promesse que je ne t'ai pas donnée. » | « Trois. Donne une limite. » |
+| 1.5 | 13–16 | Pareil pour le titre « 3. Quel ton ? Quelle limite ? ». La carte ajoute : « Ton : simple et honnête. Limite : 4 phrases, aucune promesse que je ne t'ai pas donnée. » Puis tout le prompt se rallume | « Trois. Donne une limite. » |
 | 1.6 | 16–19 | Titre « Même IA, autre réponse ». En haut, « Demande vague » : « […] Objet : Meilleurs vœux pour 2027 […] », qui s'éteint. En bas, « Demande précise » : « […] Votre commande a 2 jours de retard, […] », avec « 2 jours de retard » surligné | « Même IA. Plus du tout la même réponse. » |
 | 1.7 | 19–23 | « Mets pause », le prompt entier, fixe, ton logo, et en petit : « Remplace par ton cas. » | « Mets pause, et copie le prompt. » |
 
