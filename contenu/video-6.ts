@@ -29,6 +29,16 @@ export default {
     [18.2, 'Mets pause, et change juste le texte.'],
   ],
   prompt,
-  legende: 'Change le texte, garde les règles. Montre-moi ce que ça donne.',
+  legende: `Change le texte, garde les règles. Montre-moi ce que ça donne.
+
+Cette vidéo a commencé par un prompt : une demande écrite à une IA. Mes 3 règles : une seule idée par phrase, un seul mouvement du début à la fin, et chaque mot arrive quand tu le dis.
+
+À copier, avec tes phrases à la dernière ligne :
+
+${prompt}
+
+L'IA te donne une page. Ouvre-la, puis enregistre ton écran. Ce sera plus simple que cette vidéo, mais les règles sont les mêmes.
+
+#motiondesign #prompt #ia #intelligenceartificielle #animation`,
   couverture: 1.63,
 } satisfies Contenu;

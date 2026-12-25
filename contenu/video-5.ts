@@ -28,6 +28,14 @@ export default {
     [18.95, "c'est parti."],
     [21.2, "Ta tâche la plus répétitive, c'est quoi ? Écris-moi."],
   ],
-  legende: 'Je crée des agents IA sur mesure. Raconte-moi la tâche qui te saoule.',
+  legende: `Je crée des agents IA sur mesure. Raconte-moi la tâche qui te saoule.
+
+Voilà un agent au travail : 40 messages arrivent, 30 demandent la même chose, 5 ne servent à rien, 5 ont besoin de toi. Il range, il prépare les réponses qui se ressemblent, et rien ne part avant que tu valides.
+
+C'est une démonstration, avec des messages inventés.
+
+Écris-moi, en commentaire ou en message.
+
+#agentia #automatisation #ia #intelligenceartificielle #entrepreneur`,
   couverture: 2.63,
 } satisfies Contenu;

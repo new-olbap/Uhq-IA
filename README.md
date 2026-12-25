@@ -4,10 +4,10 @@ Les vidéos TikTok de @uhq.ia. Un seul modèle, et un petit fichier de contenu p
 
 | Dossier | Ce qu'il contient |
 |---|---|
-| `contenu/` | Un fichier par vidéo : les plans, la voix, le prompt, la légende, le moment de la couverture |
+| `contenu/` | Un fichier par vidéo : les plans, la voix, le prompt, la description TikTok, le moment de la couverture |
 | `src/` | Le modèle : le studio 3D, les couleurs, les plans, les gestes |
 | `public/` | Le logo, les polices, les bruitages et les voix |
-| `livraison/` | Les vidéos finies, et les textes à dire si tu veux ta propre voix |
+| `livraison/` | Pour chaque vidéo : la vidéo finie, sa couverture, sa description TikTok (`legende.txt`) et son prompt. Et le texte de tous les plans, à corriger |
 | `tests-prompts/` | Les vraies réponses obtenues avec chaque prompt |
 
 ## Fabriquer une vidéo
@@ -40,7 +40,7 @@ Elles sont toutes dans `src/ambiances.ts` : `citron` (bleu et citron vert), `men
 
 ## La voix off
 
-`scripts/voix.py` dit les phrases de `contenu/video-N.ts` et relève le moment de chaque mot. Les images suivent ces moments. C'est une voix d'homme de synthèse : `scripts/voix.wav` en donne trois secondes, et le modèle VoxCPM2 dit tous les textes avec elle (licence Apache 2.0, usage professionnel compris). Un second modèle écoute le résultat : il cale les mots et fait relire une phrase mal dite.
+`scripts/voix.py` dit les phrases de `contenu/video-N.ts` et relève le moment de chaque mot. Les images suivent ces moments. C'est une voix d'homme de synthèse : `scripts/voix.wav` en donne trois secondes, et le modèle VoxCPM2 dit tous les textes avec elle (licence Apache 2.0, usage professionnel compris). Un second modèle écoute le résultat : il cale les mots et fait relire une phrase mal dite. Si une phrase est juste mais sonne mal, mets au bout de sa ligne le numéro d'une autre lecture, de 61 à 64 : `[3.1, 'Le chatbot te répond.', 63]`.
 
 Cette voix n'est l'enregistrement de personne. Elle vient d'une description donnée à VoxCPM2 : « Energetic young French male content creator, clear friendly voice, natural intonation, a bit of enthusiasm ».
 

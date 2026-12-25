@@ -25,6 +25,12 @@ export default {
     [17.45, "c'est pas quelle IA choisir.", 62],
     [20.1, "C'est quelle tâche tu veux plus jamais refaire.", 63],
   ],
-  legende: 'Dis-moi ta tâche en commentaire, je te dis franchement si un agent peut la faire.',
+  legende: `Dis-moi ta tâche en commentaire, je te dis franchement si un agent peut la faire.
+
+Un chatbot te répond, et après, c'est toi qui fais tout. Un agent IA avance tout seul : il lit, il trie, il prépare. Puis il s'arrête avant d'envoyer, et c'est toi qui valides.
+
+La vraie question, c'est pas quelle IA choisir. C'est quelle tâche tu ne veux plus jamais refaire.
+
+#agentia #ia #automatisation #entrepreneur`,
   couverture: 2,
 } satisfies Contenu;

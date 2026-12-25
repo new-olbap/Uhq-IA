@@ -42,6 +42,18 @@ export default {
     [20.2, 'Mets pause. Ce prompt écrit ton premier skill.'],
   ],
   prompt,
-  legende: "Un skill, c'est une tâche que tu n'expliques plus jamais. Tu ferais lequel en premier ?",
+  legende: `Un skill, c'est une tâche que tu n'expliques plus jamais.
+
+C'est une fiche de consignes pour ton IA : quand l'utiliser, les étapes, tes règles, un bon et un mauvais exemple. Tu l'écris une fois. Quand la tâche revient, l'IA l'ouvre toute seule et suit tes règles.
+
+À copier pour créer le premier :
+
+${prompt}
+
+Ensuite, ajoute-le dans les réglages de ton IA, si elle accepte les skills.
+
+Tu ferais lequel en premier ?
+
+#ia #intelligenceartificielle #skill #prompt #entrepreneur`,
   couverture: 2,
 } satisfies Contenu;

@@ -50,6 +50,16 @@ export default {
     [19.2, 'Mets pause, et copie le prompt.'],
   ],
   prompt,
-  legende: "L'IA ne lit pas dans tes pensées. Donne-lui ces 4 lignes.",
+  legende: `L'IA ne lit pas dans tes pensées. Donne-lui ces 4 lignes.
+
+Un prompt, c'est ce que tu demandes à l'IA. S'il est vague, elle devine le reste. Alors dis-lui à qui tu parles, ce que tu veux obtenir, sur quel ton, et avec quelle limite.
+
+À copier, puis à adapter à ton cas :
+
+${prompt}
+
+Tu l'essaies sur quel message en premier ?
+
+#prompt #ia #intelligenceartificielle #entrepreneur`,
   couverture: 1.47,
 } satisfies Contenu;

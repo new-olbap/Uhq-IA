@@ -76,6 +76,16 @@ Vélo visible et essayable à [ville / quartier]. Remise en main propre de préf
     [15.2, 'Enregistre, et essaie sur ton prochain prompt.'],
   ],
   prompt,
-  legende: "Une phrase à garder dans tes notes. Tu l'essaies sur quoi en premier ?",
+  legende: `Une phrase à garder dans tes notes.
+
+Colle-la à la fin de ce que tu demandes à l'IA (ton prompt). Au lieu de deviner, elle te pose d'abord ses questions. Tu réponds en 3 mots, et le résultat te ressemble.
+
+À copier :
+
+${prompt}
+
+Tu l'essaies sur quoi en premier ?
+
+#prompt #ia #intelligenceartificielle #astuces`,
   couverture: 1.8,
 } satisfies Contenu;
