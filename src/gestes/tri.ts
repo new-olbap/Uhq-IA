@@ -142,8 +142,8 @@ export const tri = (film: Film, i: number) => {
     const envol = avance(f, parti - 6, SORTIE, 16);
     film.pose(prete, {x: p.x + 1.3 + 10 * envol, y: p.y - 1.75 + 14 * envol, z: p.z + 0.75 + 9 * Math.abs(1 - pose) - 20 * envol, rx: 0.6 * (1 - pose), rz: -0.03 - envol, o: f >= reponses - 5 && envol < 1 ? 1 : 0});
     lit(0, avance(f, tu + 2, CAMERA, 22));
-    const e = ressort(f, range + 26, 16, 0.4);
-    fois.forEach((m, k) => film.pose(m, {x: p.x + 2.75 + 0.1 * ouvre, y: p.y + mix(0.9, HAUT + 0.4, ouvre), z: p.z + 0.9 * bosse(f, reponses + compter.duree - 2, 14), e, o: k + 1 === compte(f) && f >= range + 26 && envol < 0.3 ? 1 : 0}));
+    // Le compteur arrive avec la première réponse : au-dessus de la pile qui s'ouvre, puis à côté du message quand tu relis.
+    fois.forEach((m, k) => film.pose(m, {x: p.x + 2.8, y: p.y + (f < tu - 16 ? HAUT + 0.4 : 0.9), z: p.z + 0.9 * bosse(f, reponses + compter.duree - 2, 14), e: pose, o: k + 1 === compte(f) && f >= reponses - 5 && envol < 0.3 ? 1 : 0}));
     bouton(f);
     titres.joue(f, [SOL + RANGS * DY, SOL + RANGS * DY, mix(SOL + RANGS * DY, 2.9 + HAUT + 0.15, avance(f, range - 2, CAMERA)), SOL + 5 * RANG + 0.05, 5.4 + HAUT + 0.15, SOL]);
   };
