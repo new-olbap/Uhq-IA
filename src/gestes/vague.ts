@@ -10,7 +10,7 @@ export const vague: Geste = (film, {a, de, mots, lignes}) => {
   const RECUL = 4.5;
   const LOIN = 1.12; // plus loin, donc plus grand pour garder la même largeur à l'écran
   const LEVE = 1.5; // la place du manche de la loupe, entre le mot et le sol
-  const JOUR = 1.2; // la place du flou et du haut de la loupe, sous les autres mots
+  const JOUR = 1.5; // la place du flou et du haut de la loupe, sous les autres mots
   const [R, GROSSIT, DEVANT] = [1.75, 1.4, 0.3];
   const {s, police} = film;
   const mot = mots.find((m) => m.fort)!;
@@ -23,7 +23,7 @@ export const vague: Geste = (film, {a, de, mots, lignes}) => {
   course.va(de - 1);
   course.va(de + 22, {u: 0.2});
   course.va(regarde - 4, {u: 0.17});
-  course.va(regarde + 24, {u: 0.83});
+  course.va(regarde + 24, {u: 0.78});
   course.va(a - 10, {u: 0.5});
   const oeil = (f: number) => {
     const {cible: [x, y, z], distance: d, azimut, elevation} = film.vue(f);

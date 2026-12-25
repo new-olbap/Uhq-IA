@@ -25,7 +25,7 @@ export const boucle: Geste = (film, {de, a, mots, lignes}) => {
       m.matiere = encrage;
       m.bouge = (f) => {
         encrage.color.lerpColors(blanche, encre, avance(f, pose - 10, CAMERA, 8));
-        const saut = {y: 0.36 * jaillit(f), z: 1.5 * jaillit(f), rx: -0.1 * jaillit(f)};
+        const saut = {y: 0.36 * jaillit(f), z: 1.2 * jaillit(f), rx: -0.1 * jaillit(f)};
         if (f < tire) return saut;
         // En vol, les mots restent face à la caméra, au centre de l'image.
         const vue = film.vue(f);
