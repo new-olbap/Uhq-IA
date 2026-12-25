@@ -52,7 +52,7 @@ const bulle = ({bas, haut}: Lieux): Dessin => {
 
 /** Une enveloppe, d'un seul trait : écris-moi. */
 const enveloppe = (): Dessin => {
-  const [x0, x1, y0, y1, r] = [-0.7, 2.2, 0.35, 2.3, 0.2];
+  const [x0, x1, y0, y1, r] = [-0.6, 2.2, 0.35, 2.3, 0.2];
   const [bg, hg, hd, bd]: [number, number, number][] = [[x0, y0, r], [x0, y1, r], [x1, y1, r], [x1, y0, r]];
   return {rayon: 0.13, arrive: [[-1.7, 0.3, 1.2]], trace: regulier(coins([bg, hg, hd, bd, bg, [x0, y1, 0.1], [(x0 + x1) / 2, 1.2, 0.2], [x1, y1, 0]], 0.9, false))};
 };

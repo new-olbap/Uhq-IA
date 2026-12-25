@@ -14,6 +14,9 @@ export const pose = (s: Studio, g: T.Object3D, {x = 0, y = 0, z = 0, rx = 0, ry 
   g.visible = o > s.prise.seuil && e > 1e-3;
 };
 
+/** Une matière pour le second plan : le bleu du fond, éclairci de `t` (0 à 1) vers celui des tranches. */
+export const teinte = (s: Studio, t: number) => s.mat('#' + new T.Color(s.ambiance.fond).lerp(new T.Color(s.ambiance.tranche), t).getHexString(), {roughness: 0.5});
+
 /** Un mot en relief. `centre` : son origine est au milieu du pied des lettres, sinon au pied de la première. */
 export const creerMot = (s: Studio, dans: T.Object3D, police: Police, texte: string, taille: number, {matiere = s.matieres.lettre as T.Material, centre = false, epaisseur = 0.28} = {}) => {
   const g = new T.Mesh(relief(police, texte, taille, epaisseur), matiere);

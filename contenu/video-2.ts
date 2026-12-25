@@ -87,5 +87,5 @@ ${prompt}
 Tu l'essaies sur quoi en premier ?
 
 #prompt #ia #intelligenceartificielle #astuces`,
-  couverture: 1.8,
+  couverture: 1.4,
 } satisfies Contenu;

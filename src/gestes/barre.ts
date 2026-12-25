@@ -1,7 +1,10 @@
-import {avance, bosse, CHUTE} from '../mouvement';
+import * as T from 'three';
+import {creerPlaque, creerTexte, teinte} from '../acteurs';
+import {largeur} from '../formes';
+import {alea, avance, bosse, CHUTE, ressort} from '../mouvement';
 import type {Geste} from '.';
 
-/** La mauvaise question se pose avant qu'on la dise. Le fil la raye quand la voix dit « pas », puis elle tombe en arrière. */
+/** La mauvaise question se pose avant qu'on la dise, sous un manège d'IA à choisir. Quand la voix dit « pas », le fil la raye et les IA tombent ; puis la question tombe en arrière. */
 export const barre: Geste = (film, {de, a, mots, lignes}) => {
   film.ici.z -= 44;
   const {x: ox, z: oz} = film.ici;
@@ -17,6 +20,26 @@ export const barre: Geste = (film, {de, a, mots, lignes}) => {
   });
 
   const haut = lignes[0].haut;
+  const {s, police} = film;
+  const [fond, clair] = [teinte(s, 0.22), new T.MeshBasicMaterial({color: s.ambiance.lettre})];
+  const lache = (k: number) => raye + 4 + 9 * Math.abs(alea(k));
+  const g = film.acte(de, a + 10, (f) => {
+    const angle = 0.03 * (f < raye ? f - de : raye - de + 8 * (1 - Math.exp((raye - f) / 8)));
+    manege.forEach((c, k) => {
+      const [t, n] = [angle + (k * 2 * Math.PI) / manege.length, Math.max(0, f - lache(k))];
+      const y = Math.max(0.2, haut + 3.2 - 1.8 * Math.cos(t) - 0.055 * n * n);
+      const sol = Math.min(1, n / 11);
+      film.pose(c, {x: 5.6 * Math.sin(t), y, z: 5.6 * Math.cos(t) - 2, rx: -1.57 * sol, ry: 0.35 * Math.sin(t) * (1 - sol), rz: (alea(k + 20) - 0.5) * 1.2 * sol, e: ressort(f, de + 6 + 1.5 * k, 14)});
+    });
+  });
+  g.position.copy(film.ici);
+  const manege = Array.from({length: 8}, (_, k) => {
+    film.son('carte', lache(k) + 12, 0.22, k % 4);
+    const c = creerPlaque(s, g, 2.9, 1.8, {rayon: 0.45, epaisseur: 0.35, matiere: fond});
+    const texte = `IA ${k + 1}`;
+    creerTexte(c, police.titre, [texte], 0.95, clair, -largeur(police.titre, texte, 0.95) / 2, -0.33);
+    return c;
+  });
   film.camera.va(de + 14, {x: ox, y: haut / 2 + 0.2, z: oz, zoom: 0.98, azimut: 14, elevation: 5, roulis: 0, champ: 40, ouverture: 0.6});
   film.camera.va(raye - 3, {azimut: 7});
   film.camera.va(raye + 12, {azimut: -7, zoom: 1.03});

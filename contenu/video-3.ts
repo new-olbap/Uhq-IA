@@ -55,5 +55,5 @@ Ensuite, ajoute-le dans les réglages de ton IA, si elle accepte les skills.
 Tu ferais lequel en premier ?
 
 #ia #intelligenceartificielle #skill #prompt #entrepreneur`,
-  couverture: 2,
+  couverture: 1.03,
 } satisfies Contenu;

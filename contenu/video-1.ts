@@ -61,5 +61,5 @@ ${prompt}
 Tu l'essaies sur quel message en premier ?
 
 #prompt #ia #intelligenceartificielle #entrepreneur`,
-  couverture: 1.47,
+  couverture: 1.73,
 } satisfies Contenu;

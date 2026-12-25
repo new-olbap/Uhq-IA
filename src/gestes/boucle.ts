@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {creerPlaque} from '../acteurs';
+import {creerPlaque, teinte} from '../acteurs';
 import {arc, type P} from '../fil';
 import {plaque} from '../formes';
 import {ARRIVEE, avance, CAMERA, CHUTE, mix, ressort} from '../mouvement';
@@ -48,13 +48,12 @@ export const boucle: Geste = (film, {de, a, mots, lignes}) => {
   });
 
   const {s} = film;
-  const teinte = (t: number) => s.mat('#' + new T.Color(s.ambiance.fond).lerp(new T.Color(s.ambiance.tranche), t).getHexString(), {roughness: 0.5});
-  const [champ, vieille] = [teinte(0.28), teinte(0.6)];
+  const [champ, vieille] = [teinte(s, 0.28), teinte(s, 0.6)];
   const leve = film.quand('prompts', de) + 4;
   const g = film.acte(de - 1, a + 24, (f) => {
     allee.forEach(({c, neuve, cote}, k) => {
       const rang = Math.floor(k / 2);
-      const v = ressort(f, leve + 2 * k, 18, 0.5);
+      const v = ressort(f, leve + 2 * k, 18, 0.5) * (1 - avance(f, pose - 4 + rang, CHUTE)); // ils retombent quand on arrive : rien ne reste devant le champ suivant
       film.pose(c, {x: cote * 8, y: mix(-3, 2.6, v), z: -8 - 7 * rang, ry: -0.6 * cote, rx: 0.8 * (1 - v), o: f >= leve + 2 * k ? 1 : 0});
       neuve.scale.x = Math.max(1e-3, avance(f, tire - 4 + 2.5 * k, ARRIVEE));
     });

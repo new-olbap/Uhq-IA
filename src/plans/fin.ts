@@ -43,7 +43,7 @@ export const fin = (film: Film, i: number) => {
     if (carte) film.pose(carte, tourne(f));
     const e = ressort(f, de + 14, 18);
     film.pose(jeton, {x: 3.3, y: 1.05, z: 1.2, ry: (1 - e) * 5 + 0.3 * Math.sin((f - de - 14) / 16), e, o: f > de + 14 ? 1 : 0});
-    if (pied) pied.visible = f > de + 12;
+    if (pied) pied.visible = f > (p.fil === 'enveloppe' ? trait - 12 : de + 12);
   });
   g.position.copy(film.ici);
   const carte = page ? creerPlaque(s, g, 9, h, {rayon: 0.55, epaisseur: 0.45}) : undefined;
@@ -70,11 +70,15 @@ export const fin = (film: Film, i: number) => {
   film.son('titre', de + 8, 0.4);
 
   // Le fil passe devant, au sol, puis fait son dessin. Il y court, ou finit d'y entrer, jusqu'à la dernière image : seul le prompt est immobile.
+  // L'enveloppe attend que la voix dise « Écris-moi ».
+  const trait = p.fil === 'enveloppe' ? film.quand(note[0], de) + 10 : de + 50;
   const {arrive, trace, boucle, rayon} = SIGNATURES[p.fil]({bas: BAS, haut: page ? BAS + h : haut, police: police.corps, lignes, taille: page?.taille ?? 0, ligne: (n) => BAS + h / 2 + page!.y(n)});
   const k = fil.par([ox - 7.6, 6, oz - 5], [ox - 7, 1.8, oz - 0.6], [ox - 4.6, 0.32, oz + 1.9], [ox - 1, 0.24, oz + 2.5], ...[...arrive, ...trace, ...(boucle ? trace : [])].map(([x, y, z]): P => [ox + x, y, oz + z]));
   const [n, l] = [k + 4 + arrive.length, trace.length];
+  film.son('trait', trait - 12, 0.35);
   fil.va(de + 16, k - 0.4, k + 2.6);
-  fil.va(de + 50, boucle ? n + 0.07 * l : k + 1, n + (boucle ? l : l - 1), rayon);
+  if (trait > de + 50) fil.va(trait - 24, k + 0.6, k + 3.4);
+  fil.va(trait, boucle ? n + 0.07 * l : k + 1, n + (boucle ? l : l - 1), rayon);
   fil.va(a + 1, boucle ? n + 0.47 * l : n, n + (boucle ? 1.4 * l : l - 1));
   return 1;
 };

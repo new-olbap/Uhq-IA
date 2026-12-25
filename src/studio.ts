@@ -68,6 +68,7 @@ const panneaux = (r: T.WebGLRenderer, a: Ambiance) => {
 export const creerStudio = (canvas: HTMLCanvasElement, a: Ambiance, echelle = 1) => {
   const [l, h] = [Math.round(L * echelle), Math.round(H * echelle)];
   const r = new T.WebGLRenderer({canvas, preserveDrawingBuffer: true});
+  r.localClippingEnabled = true; // pour la loupe de src/gestes/vague.ts
   r.setSize(l, h, false);
   r.outputColorSpace = T.LinearSRGBColorSpace;
   r.shadowMap.enabled = true;
