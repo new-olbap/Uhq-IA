@@ -21,7 +21,7 @@ export default {
   ],
   // La voix off : quand chaque phrase commence, et ce qu'elle dit. scripts/voix.py l'enregistre.
   voix: [
-    [0.05, 'Cette vidéo a commencé par un prompt.'],
+    [0.3, 'Cette vidéo a commencé par un prompt.'], // le temps de voir le prompt entier avant qu'il s'envole
     [3.1, 'Un. Une seule idée par phrase.'],
     [7.1, 'Deux. Un seul mouvement, du début à la fin.'],
     [11.1, 'Trois. Chaque mot arrive quand tu le dis.'],
