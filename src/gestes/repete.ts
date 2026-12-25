@@ -10,7 +10,7 @@ const [LARGE, HAUT, PAS] = [8.6, 2.5, 2.72];
 const SOL = 0.6;
 const TAILLE = 0.46;
 
-/** La même bulle arrive dans chaque nouvelle discussion, l'une sous l'autre, jusqu'au sol. Puis elles n'en font plus qu'une. */
+/** La même bulle arrive dans chaque nouvelle discussion, l'une sous l'autre, jusqu'au sol. Puis elles n'en font plus qu'une. La première attend déjà au loin quand la caméra arrive. */
 export const repete = (film: Film, i: number) => {
   const {s, police, camera, fil} = film;
   const p = film.contenu.plans[i] as PlanRepete;
@@ -43,7 +43,7 @@ export const repete = (film: Film, i: number) => {
     const serre = avance(f, a - 16, SORTIE, 11);
     bulles.forEach(({c, t, marque, sens}, j) => {
       const e = ressort(f, t - 5, 16, 0.5);
-      film.pose(c, {x: 1.5 * sens * (1 - e), y: SOL + HAUT / 2 + (bulles.length - 1 - j) * PAS * (1 - serre) + bulles.slice(j + 1).reduce((y, b) => y + 0.16 * bosse(f, b.t, 8), 0), z: 15 * (1 - e) - 0.03 * (bulles.length - 1 - j), rx: 0.7 * (1 - e), rz: 0.2 * sens * (1 - e), o: f < t - 5 || (serre === 1 && j < bulles.length - 1) ? 0 : 1});
+      film.pose(c, {x: 1.5 * sens * (1 - e), y: SOL + HAUT / 2 + (bulles.length - 1 - j) * PAS * (1 - serre) + bulles.slice(j + 1).reduce((y, b) => y + 0.16 * bosse(f, b.t, 8), 0), z: 15 * (1 - e) - 0.03 * (bulles.length - 1 - j), rx: 0.7 * (1 - e), rz: 0.2 * sens * (1 - e), o: (j && f < t - 5) || (serre === 1 && j < bulles.length - 1) ? 0 : 1});
       if (marque) marque.scale.x = Math.max(1e-3, avance(f, t + 2, ARRIVEE));
     });
     titres.joue(f, SOL + HAUT + 0.15 + (bulles.length - 1) * PAS);
