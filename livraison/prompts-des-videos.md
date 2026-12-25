@@ -72,7 +72,7 @@ Tu l'essaies sur quel message en premier ?
 | Plan | Temps (s) | À l'écran et en mouvement | Voix |
 |---|---|---|---|
 | 2.1 | 0–3 | « Ajoute cette phrase à tous tes prompts ». Le fil citron fait une boucle autour de « cette phrase », qui saute en avant. Derrière, une allée de prompts se lève : la caméra la traverse, et la même ligne s'écrit dans chacun | « Ajoute cette phrase à tous tes prompts. » |
-| 2.2 | 3–7 | « cette phrase » s'envole et s'imprime sur une carte. Dessus, « Écris une annonce pour vendre mon vélo. » en gris. En dessous s'écrit : « Avant de répondre, pose-moi les questions qui te manquent. » Un trait citron entoure « pose-moi les questions » | « Avant de répondre, pose-moi les questions qui te manquent. » |
+| 2.2 | 3–7 | « cette phrase » s'envole et tombe sur une carte, pile là où la phrase va s'écrire. Dessus, « Écris une annonce pour vendre mon vélo. » en gris. En dessous s'écrit : « Avant de répondre, pose-moi les questions qui te manquent. » Un trait citron entoure « pose-moi les questions » | « Avant de répondre, pose-moi les questions qui te manquent. » |
 | 2.3 | 7–8,7 | Titre « Au lieu d'une longue réponse » : une vraie longue réponse pleine de trous, écrite en tout petit | « Au lieu d'inventer, |
 | 2.4 | 8,7–11 | Titre « L'IA te demande ». Le fil tranche la longue réponse. Les morceaux se retournent et deviennent trois cartes : « 1. Le vélo : quel type…, taille… ? », « 2. Son état : quels sont les défauts… ? », « 3. La vente : quel prix…, dans quelle ville… ? » | l'IA te demande ce qu'elle ne sait pas. » |
 | 2.5 | 11–13 | Titre « Tu réponds en 3 mots ». Trois réponses citron se collent aux cartes : « VTT, taille M. », « Bon état, freins neufs. », « 150 €, à Lyon. » | « Tu réponds en trois mots. |
