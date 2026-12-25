@@ -1,1 +1,16 @@
-Une phrase à garder dans tes notes. Tu l'essaies sur quoi en premier ?
+Une phrase à garder dans tes notes.
+
+Colle-la à la fin de ce que tu demandes à l'IA (ton prompt). Au lieu de deviner, elle te pose d'abord ses questions. Tu réponds en 3 mots, et le résultat te ressemble.
+
+À copier :
+
+Avant de répondre,
+pose-moi les questions
+qui te manquent :
+3 maximum, en une seule fois.
+Attends mes réponses.
+N'invente rien.
+
+Tu l'essaies sur quoi en premier ?
+
+#prompt #ia #intelligenceartificielle #astuces
