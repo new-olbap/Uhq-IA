@@ -2,7 +2,7 @@ import * as T from 'three';
 import {creerMarque, creerPlaque, creerTexte} from '../acteurs';
 import type {Film} from '../film';
 import {largeur} from '../formes';
-import {ARRIVEE, avance, ressort, SORTIE} from '../mouvement';
+import {ARRIVEE, avance, bosse, ressort, SORTIE} from '../mouvement';
 import {creerTitres} from '../plans/titres';
 import type {PlanRepete} from '../types';
 
@@ -10,7 +10,7 @@ const [LARGE, HAUT, PAS] = [8.6, 2.5, 2.72];
 const SOL = 0.6;
 const TAILLE = 0.46;
 
-/** La même bulle arrive dans chaque nouvelle discussion et pousse les autres vers le haut, jusqu'à ce qu'elles n'en fassent plus qu'une. */
+/** La même bulle arrive dans chaque nouvelle discussion, l'une sous l'autre, jusqu'au sol. Puis elles n'en font plus qu'une. */
 export const repete = (film: Film, i: number) => {
   const {s, police, camera, fil} = film;
   const p = film.contenu.plans[i] as PlanRepete;
@@ -19,7 +19,7 @@ export const repete = (film: Film, i: number) => {
   const {x: ox, z: oz} = film.ici;
   const g = film.acte(de - 12, a + 8, (f) => joue(f));
   g.position.copy(film.ici);
-  const titres = creerTitres(film, g, [{texte: p.titre, d: film.quand('tu', de) - 2, sort: a}]);
+  const titres = creerTitres(film, g, [{texte: p.titre, d: film.quand('tu', de) - 2, sort: a - 4}]);
 
   const pale = new T.MeshBasicMaterial({color: new T.Color(s.ambiance.encre).lerp(new T.Color(s.ambiance.plaque), 0.25)});
   const lignes = p.bulle.split('\n');
@@ -41,19 +41,18 @@ export const repete = (film: Film, i: number) => {
 
   const joue = (f: number) => {
     const serre = avance(f, a - 16, SORTIE, 11);
-    const rangs = bulles.map((_, j) => bulles.slice(j + 1).reduce((n, b) => n + ressort(f, b.t - 4, 15, 0.42), 0) * (1 - serre));
     bulles.forEach(({c, t, marque, sens}, j) => {
       const e = ressort(f, t - 5, 16, 0.5);
-      film.pose(c, {x: 1.5 * sens * (1 - e), y: SOL + HAUT / 2 + rangs[j] * PAS, z: 15 * (1 - e) - 0.03 * (bulles.length - 1 - j), rx: 0.7 * (1 - e), rz: 0.2 * sens * (1 - e), o: f < t - 5 || (serre === 1 && j < bulles.length - 1) ? 0 : 1});
+      film.pose(c, {x: 1.5 * sens * (1 - e), y: SOL + HAUT / 2 + (bulles.length - 1 - j) * PAS * (1 - serre) + bulles.slice(j + 1).reduce((y, b) => y + 0.16 * bosse(f, b.t, 8), 0), z: 15 * (1 - e) - 0.03 * (bulles.length - 1 - j), rx: 0.7 * (1 - e), rz: 0.2 * sens * (1 - e), o: f < t - 5 || (serre === 1 && j < bulles.length - 1) ? 0 : 1});
       if (marque) marque.scale.x = Math.max(1e-3, avance(f, t + 2, ARRIVEE));
     });
-    titres.joue(f, SOL + HAUT + 0.15 + rangs[0] * PAS);
+    titres.joue(f, SOL + HAUT + 0.15 + (bulles.length - 1) * PAS);
   };
 
   const [premier, dernier] = [bulles[0].t, bulles.at(-1)!.t];
   const tout = SOL + 4 * PAS + titres.haut(0);
-  camera.va(de + 12, {x: ox, y: 3.4, z: oz, zoom: 1.12, champ: 40, azimut: 17, elevation: 6, roulis: -1.5, ouverture: 0.8});
-  camera.va(bulles[1].t - 6, {azimut: 7, y: 3.6, zoom: 1.08, roulis: 0});
+  camera.va(de + 12, {x: ox, y: tout - 5.2, z: oz, zoom: 1.06, champ: 40, azimut: 17, elevation: 6, roulis: -1.5, ouverture: 0.8});
+  camera.va(bulles[1].t - 6, {azimut: 7, y: tout - 5.6, roulis: 0});
   camera.va(dernier + 8, {azimut: -13, y: tout / 2 + 0.2, zoom: 0.94, elevation: 3});
   camera.va(a - 8, {azimut: -6, y: tout / 2});
   film.son('aspire', a - 5, 0.45);

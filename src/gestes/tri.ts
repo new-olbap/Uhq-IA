@@ -28,7 +28,8 @@ export const tri = (film: Film, i: number) => {
   const rien = film.quand('rien', rien0);
   const g = film.acte(-1, a + 10, (f) => joue(f));
   const debuts = [trente, rien0, agent, reste, tu, cest];
-  const titres = creerTitres(film, g, plans.slice(1).map((p, k) => ({texte: p.titre, d: debuts[k] - 3, sort: (debuts[k + 1] ?? a) - (k === 4 ? 9 : 5)}))); // « C'est parti » tombe jusqu'au sol : « Tu relis » lui laisse le passage
+  const sorties = [rien0 - 5, rien + 22, reste - 26, tu - 5, cest - 5, a - 5]; // rien ne passe devant un titre : il est parti avant
+  const titres = creerTitres(film, g, plans.slice(1).map((p, k) => ({texte: p.titre, d: debuts[k] - 3, sort: sorties[k]})));
 
   // Le premier titre, énorme, devant le mur qui se remplit.
   const rangs = justifier(police.titre, plans[0].titre.split('\n'), 8.2, {max: 3.9, ecart: 0.42}).map((r, k) => ({...r, dit: film.quand(['Quarante', 'messages', 'ce'][k], 0)}));
@@ -59,7 +60,7 @@ export const tri = (film: Film, i: number) => {
       // De plus en plus vite, du bas vers le haut.
       const tombe = -14 + 92 * (ordre.indexOf(j) / 39) ** 0.65;
       if (tombe > 0 && ordre.indexOf(j) % 2) film.son('carte', tombe, 0.16 + 0.004 * ordre.indexOf(j), j % 4);
-      const tourne = {pareil: trente + 3 + 2 * (r + c), pub: rien0 - 3 + 3 * rang, toi: rien + 8 + 3 * rang}[genre];
+      const tourne = {pareil: trente + 3 + 2 * (r + c), pub: rien0 - 3 + 3 * rang, toi: rien + 14 + 2 * rang}[genre];
       return {objet, centre, papier, couleur, genre, rang, tombe, tourne, x: (c - 2) * DX, y: SOL + H / 2 + (RANGS - 1 - r) * DY, j};
     });
   // 30 + 5 + 5 = 40, le compte annoncé.
@@ -71,7 +72,8 @@ export const tri = (film: Film, i: number) => {
   const lit = creerTrait(s, prete, [[-texte / 2, -0.47, 0.06], [texte / 2, -0.47, 0.06]], 0.05);
   // Le compteur : une réponse prête, puis 30.
   const fois = Array.from({length: 30}, (_, k) => creerMot(s, g, police.titre, `×${k + 1}`, 1.2));
-  const compte = (f: number) => Math.round(mix(1, 30, avance(f, reponses, {duree: 36, courbe: (w) => 1 - (1 - w) ** 2})));
+  const compter = {duree: 62, courbe: (w: number) => 1 - (1 - w) ** 1.6}; // vite, puis de moins en moins
+  const compte = (f: number) => Math.round(mix(1, 30, avance(f, reponses, compter)));
   const bouton = creerBouton(film, g, valider, {x: 0, y: 1.6, z: 1.6}, [tu - 2, valide, cest - 14]);
 
   // Où est la pile : devant, puis en retrait pendant qu'on parle des 5, puis au-dessus du bouton.
@@ -91,12 +93,15 @@ export const tri = (film: Film, i: number) => {
     });
 
     const p = pile.a(f);
+    const ouvre = avance(f, reponses - 8, CAMERA, 24) - avance(f, reste - 34, CAMERA, 20); // la pile, comme un accordéon
     cartes.forEach(({objet, centre, papier, couleur, genre, rang, tombe, tourne, x, y, j}) => {
       const v = avance(f, tourne, CAMERA, 12);
-      [papier.color, couleur.color].forEach((c, k) => c.copy((v > 0.5 ? TEINTES[genre] : neutre)[k]));
-      const ry = Math.PI * (v > 0.5 ? v - 1 : v);
-      const chute = avance(f, tombe - 12, CHUTE, 12);
-      const mur = {x, y: y + 14 * (1 - chute) + 0.16 * bosse(f, tombe, 6), z: 1.4 * bosse(f, tourne, 12), rz: 1.2 * alea(j) * (1 - chute), rx: 1.5 * alea(j + 50) * (1 - chute), ry, o: f >= tombe - 12 ? 1 : 0};
+      // Une carte arrive blanche, en tournoyant, et s'éteint une fois posée : le titre reste devant.
+      const eteinte = avance(f, tombe, CAMERA, 16);
+      [papier.color, couleur.color].forEach((c, k) => (v > 0.5 ? c.copy(TEINTES[genre][k]) : c.lerpColors(TEINTES.pareil[k], neutre[k], eteinte)));
+      const vol = 1 - avance(f, tombe - 24, {duree: 24, courbe: (w) => w ** 1.4});
+      const ry = Math.PI * (v > 0.5 ? v - 1 : v) + 5 * alea(j + 70) * vol;
+      const mur = {x: x + 3 * alea(j + 30) * vol, y: y + 13 * vol + 0.2 * bosse(f, tombe, 8), z: 1.4 * bosse(f, tourne, 12) - 5 * Math.abs(alea(j + 60)) * vol, rz: 2.5 * alea(j) * vol, rx: 4 * alea(j + 50) * vol, ry, o: f >= tombe - 24 ? 1 : 0};
       if (f < range - 8) return film.pose(objet, mur);
 
       if (genre === 'pub') {
@@ -110,19 +115,22 @@ export const tri = (film: Film, i: number) => {
         const [l, h] = [mix(L, LISTE, u), mix(H, RANG - 0.2, u)];
         (objet as ReturnType<typeof creerPlaque>).taille(l, h);
         centre.scale.setScalar(mix(1, 2.7, u));
-        const attente = {x: (rang - 2) * 1.62, y: 9.6 + 0.12 * Math.sin(f / 9 + rang), z: -4};
-        const pas = bosse(f, ceux - 2 + 9 * rang, 14) + bosse(f, besoin - 2, 16);
-        return film.pose(objet, {x: mix(mix(x, attente.x, t), 0, u) - 15 * part, y: mix(mix(y, attente.y, t), SOL + RANG / 2 + (4 - rang) * RANG, u), z: mix(attente.z * t, 0, u) + 4 * Math.sin(Math.PI * u) + 1.1 * pas, rx: -0.1 * pas, rz: 0.3 * part, e: 1 - 0.08 * t * (1 - u), o: part < 1 ? 1 : 0});
+        const attente = {x: (rang - 2) * 1.62 - 1.2 * ouvre, y: 9.6 + 0.12 * Math.sin(f / 9 + rang), z: -4};
+        const pas = bosse(f, ceux - 2 + 15 * rang, 20); // un par un, le temps de les lire
+        return film.pose(objet, {x: mix(mix(x, attente.x, t), 0, u) - 15 * part, y: mix(mix(y, attente.y, t), SOL + RANG / 2 + (4 - rang) * RANG, u), z: mix(attente.z * t, 0, u) + 4 * Math.sin(Math.PI * u) + 2 * pas, rx: -0.1 * pas, rz: 0.3 * part, e: 1 - 0.08 * t * (1 - u), o: part < 1 ? 1 : 0});
       }
       const u = 29 - rang;
       const t = avance(f, range - 7 + 0.7 * rang, CAMERA, 18);
-      const envol = avance(f, parti - 4 + 1.1 * u, {duree: 30, courbe: (w) => w * w});
+      const envol = avance(f, parti - 4 + 1.1 * u, {duree: 28, courbe: (w) => w ** 1.3});
+      // Pendant le compte, chaque carte comptée saute et s'allume.
+      const comptee = reponses + compter.duree * (1 - (1 - u / 29) ** (1 / 1.6)) - 2;
+      papier.color.lerp(neutre[0], ouvre * (1 - avance(f, comptee, CAMERA, 8)));
       film.pose(objet, {
-        x: mix(x, p.x + 0.12 * alea(j), t) + 10 * envol + 2 * Math.sin(5 * envol) * alea(j + 9),
-        y: mix(y, p.y + 0.045 * u, t) + 13 * envol,
-        z: mix(0, p.z - 0.1 * u, t) + 5 * Math.sin(Math.PI * t) + 6 * bosse(envol, 0, 0.5) - 45 * envol,
-        ry: ry + 2 * Math.PI * t + 5 * envol,
-        rz: 0.05 * alea(j + 3) * t - 2 * envol,
+        x: mix(x, p.x + 0.12 * alea(j), t) + (5 + 13 * Math.sin(2.4 * u)) * envol, // chacune part de son côté : une volée, pas un bloc
+        y: mix(y, p.y + (0.045 - 0.065 * ouvre) * u, t) + 0.5 * bosse(f, comptee, 13) + (12 + 11 * Math.cos(2.4 * u)) * envol,
+        z: mix(0, p.z - (0.1 + 0.5 * ouvre) * u, t) + 5 * Math.sin(Math.PI * t) + 5 * bosse(envol, 0, 0.4) - 45 * envol,
+        ry: ry + 2 * Math.PI * t + 4 * alea(j + 9) * envol,
+        rz: 0.05 * alea(j + 3) * t + 3 * alea(j + 3) * envol,
         e: mix(1, GROS, t),
         o: envol < 1 ? 1 : 0,
       });
@@ -133,7 +141,7 @@ export const tri = (film: Film, i: number) => {
     film.pose(prete, {x: p.x + 1.3 + 10 * envol, y: p.y - 1.75 + 14 * envol, z: p.z + 0.75 + 9 * Math.abs(1 - pose) - 20 * envol, rx: 0.6 * (1 - pose), rz: -0.03 - envol, o: f >= reponses - 5 && envol < 1 ? 1 : 0});
     lit(0, avance(f, tu + 2, CAMERA, 22));
     const e = ressort(f, range + 26, 16, 0.4);
-    fois.forEach((m, k) => film.pose(m, {x: p.x + 2.75, y: p.y + 0.9, z: p.z + 0.9 * bosse(f, reponses + 34, 14), e, o: k + 1 === compte(f) && f >= range + 26 && envol < 0.3 ? 1 : 0}));
+    fois.forEach((m, k) => film.pose(m, {x: p.x + 2.75 + 0.1 * ouvre, y: p.y + mix(0.9, HAUT + 0.4, ouvre), z: p.z + 0.9 * bosse(f, reponses + compter.duree - 2, 14), e, o: k + 1 === compte(f) && f >= range + 26 && envol < 0.3 ? 1 : 0}));
     bouton(f);
     titres.joue(f, [SOL + RANGS * DY, SOL + RANGS * DY, mix(SOL + RANGS * DY, 2.9 + HAUT + 0.15, avance(f, range - 2, CAMERA)), SOL + 5 * RANG + 0.05, 5.4 + HAUT + 0.15, SOL]);
   };
@@ -144,15 +152,15 @@ export const tri = (film: Film, i: number) => {
   camera.va(-1, {y: 5.2, zoom: 0.94, azimut: -20, elevation: 9, roulis: -2.5, ouverture: 0.9});
   camera.va(44, {azimut: -5, elevation: 5, roulis: 0});
   camera.va(trente - 16, {azimut: 5, zoom: 0.97});
-  cam(trente + 4, mur + 0.4, {azimut: 11, elevation: 3, zoom: 0.93, ouverture: 0.4}); // la mention reste au-dessus du titre
+  cam(trente + 4, mur + 1.1, {azimut: 11, elevation: 3, zoom: 0.93, ouverture: 0.4}); // la mention reste au-dessus du titre, même quand il rebondit
   camera.va(rien0 - 4, {azimut: 3});
   camera.va(rien0 + 18, {azimut: -9});
   camera.va(agent - 4, {azimut: -5});
   camera.va(range - 4, {azimut: 1});
   cam(range + 24, 2.9 + HAUT + titres.haut(2) + 0.6, {azimut: 12, elevation: 6, zoom: 0.97, ouverture: 0.7});
-  camera.va(reponses + 20, {azimut: 3, zoom: 1.02});
-  camera.va(reste - 26, {azimut: -6});
-  cam(reste + 2, SOL + 5 * RANG + titres.haut(3), {azimut: -11, elevation: 4, zoom: 0.98, ouverture: 0.7});
+  camera.va(reponses + 30, {azimut: 27, elevation: 9, zoom: 0.94}); // de côté, pour voir la pile s'ouvrir
+  camera.va(reste - 26, {azimut: 16, elevation: 6, zoom: 0.98});
+  cam(reste + 2, SOL + 5 * RANG + titres.haut(3) + 0.7, {azimut: -11, elevation: 4, zoom: 0.98, ouverture: 0.7});
   camera.va(besoin, {azimut: 7});
   camera.va(tu - 18, {azimut: 9});
   cam(tu + 4, 5.4 + HAUT + titres.haut(4), {azimut: 6, elevation: 5, zoom: 0.97});
@@ -184,8 +192,11 @@ export const tri = (film: Film, i: number) => {
   film.son('aspire', range + 8, 0.5);
   film.son('pose', reponses, 0.6);
   film.secoue(reponses, 0.5);
-  for (let f = reponses; f < reponses + 36; f++) if (Math.floor(compte(f) / 5) > Math.floor(compte(f - 1) / 5)) film.son('frappe', f, 0.25, f % 5);
-  for (let r = 0; r < 5; r++) film.son('carte', reste - 4 - (4 - r) * 5, 0.4, r % 4);
+  for (let f = reponses; f < reponses + compter.duree; f++) if (Math.floor(compte(f) / 5) > Math.floor(compte(f - 1) / 5)) film.son('frappe', f, 0.25, f % 5);
+  for (let r = 0; r < 5; r++) {
+    film.son('carte', reste - 4 - (4 - r) * 5, 0.4, r % 4);
+    film.son('carte', ceux + 15 * r, 0.22, r % 4);
+  }
   film.son('trait', tu + 14, 0.3);
   film.son('jaillit', parti, 0.4, 0);
   film.son('aspire', parti + 14, 0.45);

@@ -60,12 +60,13 @@ const creerFilm = (s: Studio, contenu: Contenu, voix: Mot[], police: {titre: Pol
       return {
         cible: [c.x, c.y, c.z],
         distance,
-        azimut: c.azimut + c.vie * 0.8 * Math.sin(f / 31),
-        elevation: c.elevation + c.vie * 0.4 * Math.sin(f / 23 + 1) + choc,
+        azimut: c.azimut + c.vie * 1.8 * Math.sin(f / 29),
+        elevation: c.elevation + c.vie * 0.7 * Math.sin(f / 23 + 1) + choc,
         roulis: c.roulis + choc * 0.6,
         champ: c.champ,
         net: distance + c.net,
         ouverture: c.ouverture,
+        soleil: c.vie * 18 * Math.sin(f / 37),
       };
     },
   };

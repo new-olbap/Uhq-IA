@@ -29,5 +29,5 @@ export default {
     [21.2, "Ta tâche la plus répétitive, c'est quoi ? Écris-moi."],
   ],
   legende: 'Je crée des agents IA sur mesure. Raconte-moi la tâche qui te saoule.',
-  couverture: 2.2,
+  couverture: 2.63,
 } satisfies Contenu;

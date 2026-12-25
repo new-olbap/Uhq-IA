@@ -54,7 +54,7 @@ export const voyage = (film: Film, i: number) => {
   plaque.position.y = BAS + page.h / 2;
   let dit = 0;
   const titre = justifier(police.titre, p0.titre!.split('\n'), 8.2, {max: 1.9}).map((r, k) => ({r, m: creerMot(s, recul, police.titre, r.texte, r.taille), dit: (dit = film.quand(['Cette', 'commencé'][k], dit))}));
-  const encre = new T.MeshBasicMaterial({color: s.ambiance.encre, side: T.DoubleSide});
+  const [encre, envolee] = [s.ambiance.encre, s.ambiance.lettre].map((color) => new T.MeshBasicMaterial({color, side: T.DoubleSide}));
   const formes = new Map([...new Set(texte.join('').replaceAll(' ', ''))].map((c) => [c, aPlat(police.corps, [c], page.taille).geo]));
   const imprimees = texte.flatMap((ligne, r) =>
     [...ligne].flatMap((c, n) => {
@@ -120,8 +120,10 @@ export const voyage = (film: Film, i: number) => {
     const c = roles.find(Boolean)!.c;
     const source = imprimees.find((l) => l.c === c && !l.prise) ?? imprimees[n];
     source.prise = true;
-    const z = 9 + 4.5 * ((n * 0.7549) % 1);
-    const attente = {x: 5 * (1 - z / 26) * (((n * 0.618) % 1) * 2 - 1) - 0.4, y: 0, z, e: 0.85, ry: 0.6 * alea(n), rz: 0.3 * alea(n + 40)};
+    // Au sol, devant la phrase, en quinconce : assez loin les unes des autres pour qu'on les voie une à une.
+    const [colonne, rang] = [(n * 5) % 7, Math.floor(n / 7)];
+    const z = 4.5 + 2.1 * rang + 0.5 * alea(n + 20);
+    const attente = {x: (1.75 * (colonne - 3 + (rang % 2 ? 0.25 : -0.25)) + 0.4 * alea(n)) * (1 - z / 34) - 0.4, y: 0, z, e: 0.95, ry: 0.7 * alea(n), rz: 0};
     const etapes = [{...attente, t: passe(source.x), d: 42, saut: 6}]; // en l'air jusqu'à ce que le « 1 » arrive
     roles.forEach((r, k) => {
       if (!r) return;
@@ -129,7 +131,8 @@ export const voyage = (film: Film, i: number) => {
       // Le « 1 » reste à l'écran : il sert aussi à la phrase d'après.
       if (k < 2 && r !== places[0][0]) etapes.push({...attente, t: sorties[k] + 6 * Math.abs(alea(n + 80)), d: 17, saut: 1.6});
     });
-    return {objet: creerMot(s, g, police.titre, c, 1), source, dits: roles.flatMap((r) => (r ? [r.dit] : [])), etapes};
+    const matiere = s.lettreAPart();
+    return {objet: creerMot(s, g, police.titre, c, 1, {matiere}), matiere, premier: roles[0] === seul, source, dits: roles.flatMap((r) => (r ? [r.dit] : [])), etapes};
   });
 
   const joue = (f: number) => {
@@ -140,11 +143,13 @@ export const voyage = (film: Film, i: number) => {
     titre.forEach(({r, m, dit: d}) => film.pose(m, {x: -4.1, y: BAS + page.h + 0.35 + r.y, z: -0.2 + 0.7 * bosse(f, d - 2, 16)}));
 
     imprimees.forEach(({o, prise, x, y}, n) => {
-      const depart = passes[n];
-      const t = avance(f, depart, {duree: 30, courbe: (u) => 1 - (1 - u) ** 2});
-      film.pose(o, {x: x * (1 + 1.3 * t) + 3 * alea(n) * t, y: y + (3 + 4 * alea(n + 300)) * t - 5 * t * t, z: 0.014 + (5 + 14 * Math.abs(alea(n + 600))) * t, rx: 5 * alea(n + 900) * t, ry: 4 * alea(n + 1200) * t, e: 1 + t, o: prise && t ? 0 : 1 - t});
+      // Une explosion au ralenti : les lettres remplissent l'image jusqu'à ce que le « 1 » arrive.
+      const t = avance(f, passes[n], {duree: 50, courbe: (u) => 1 - (1 - u) ** 2.4});
+      o.material = t > 0.04 ? envolee : encre;
+      film.pose(o, {x: x * (1 + 1.2 * t) + 4 * alea(n) * t, y: y + (1.4 * (y - BAS - page.h / 2) + 5 * alea(n + 300) + 1) * t, z: 0.014 + (2 + 17 * Math.abs(alea(n + 600))) * t, rx: 4 * alea(n + 900) * t, ry: 3 * alea(n + 1200) * t, rz: 2 * alea(n + 1500) * t, e: 1 + 2.6 * t, o: prise && t ? 0 : 3.4 * (1 - t)});
     });
-    lettres.forEach(({objet, source, dits, etapes}) => {
+    const piece = 2 * Math.PI * avance(f, un + 70, CAMERA, 24); // le « 1 » fait un tour sur lui-même, comme une pièce
+    lettres.forEach(({objet, matiere, premier, source, dits, etapes}) => {
       const q = {x: source.x, y: source.y, z: 0.05, e: page.taille, ry: 0, rz: 0, rx: 0};
       for (const n of etapes) {
         const u = avance(f, n.t, CAMERA, n.d);
@@ -152,14 +157,19 @@ export const voyage = (film: Film, i: number) => {
         const [x, y, z, e, ry, rz] = (['x', 'y', 'z', 'e', 'ry', 'rz'] as const).map((k) => mix(q[k], n[k], u));
         Object.assign(q, {x, y: y + n.saut * Math.sin(Math.PI * u), z, e, ry, rz, rx: n.saut ? 2 * Math.PI * (1 - u) : 0});
       }
+      if (premier) Object.assign(q, {ry: q.ry + piece, x: q.x + (cx - seul.x) * (1 - Math.cos(piece)), z: q.z + (cx - seul.x) * Math.sin(piece)});
       const pas = dits.reduce((v, d) => v + bosse(f, d - 2, 16), 0);
-      film.pose(objet, {...q, z: q.z + 0.9 * pas, o: f >= etapes[0].t ? 1 : 0});
+      // Au sol, une vague les fait sautiller : elles attendent leur tour.
+      const saut = q.z > 3 && q.y < 0.01 ? 0.5 * Math.max(0, Math.sin(f / 5 - 0.7 * q.x - 0.3 * q.z)) ** 2 : 0;
+      matiere.color.lerpColors(blanche, s.eteinte, Math.min(1, q.z / 4.5)); // seule la phrase brille
+      film.pose(objet, {...q, y: q.y + saut, z: q.z + 0.9 * pas, o: f >= etapes[0].t ? 1 : 0});
     });
 
     const [x, y, z] = ou(Math.min(total, voie.a(f).tete));
     film.pose(bille, {x, y, z, e: f < deux - 8 || f > trois + 6 ? 0 : ressort(f, deux - 8, 14, 0.4)});
   };
   const passes = imprimees.map((l) => passe(l.x));
+  const blanche = new T.Color('#ffffff');
 
   // Les diapositives : une plaque au format d'un écran, posée bien droite. C'est elle qui se retourne pour devenir l'écran de fin.
   const [L, H, Y] = [9, 5.06, 4.6];
@@ -196,6 +206,7 @@ export const voyage = (film: Film, i: number) => {
   film.son('trait', tire + 6, 0.5);
   film.son('maree', tire + 24, 0.4);
   film.son('trait', un + 20, 0.35);
+  film.son('tourne', un + 80, 0.35);
   film.son('houle', deux + 6, 0.4);
   film.son('maree', trois + 4, 0.3);
   for (const c of [enleve, ces, diapo2]) film.son('clic', c, 0.8);

@@ -33,14 +33,14 @@ export const vague: Geste = (film, {a, de, mots, lignes}) => {
   film.camera.va(a + 2, {y: 2.4, z: oz - 15, azimut: 0, elevation: 1, roulis: -6, champ: 62, ouverture: 0.6});
 
   const k = film.fil.par(
-    [ox - 30, 20, oz - 44], [ox - 9, haut + 4.4, oz - 9], [ox - 1, haut + 2.6, oz - 2.6], [ox + 5, haut + 1.4, oz - 1.6], [ox + 6, haut - 1.4, oz - 2], [ox + 2, haut - 1.95, oz - 2.6],
-    [ox - 4.6, haut - 2.2, oz - 3], [ox - 6.2, 2.2, oz - 2.4], [ox - 3.6, 0.34, oz + 0.6], [ox + 1.6, 0.34, oz + 1], [ox + 5.6, 0.7, oz - 0.6], [ox + 6.4, 2.6, oz - 4],
-    [ox + 3, 3.8, oz - 8], [ox - 3.4, 3.4, oz - 9], [ox - 5.6, 1.6, oz - 11], [ox - 2.4, 0.4, oz - 16], [ox + 3, 0.5, oz - 24], [ox + 5.8, 2.6, oz - 33]
+    [ox - 30, 20, oz - 44], [ox - 9, haut + 4.2, oz - 9], [ox - 2, haut + 1.7, oz - 2.6], [ox + 3.4, haut + 1.3, oz - 1.6], [ox + 5.9, haut - 0.8, oz - 1.4], [ox + 5.9, 3.2, oz - 1],
+    [ox + 4.6, 0.6, oz + 0.4], [ox + 1.2, 0.34, oz + 1.2], [ox - 3.4, 0.34, oz + 1], [ox - 5.6, 1.4, oz - 1], [ox - 6, 4, oz - 4], [ox - 5, 5.4, oz - 9],
+    [ox, 3.4, oz - 12], [ox + 2.4, 1.4, oz - 15], [ox, 0.4, oz - 19], [ox - 2.4, 0.5, oz - 23], [ox + 1, 0.6, oz - 28], [ox + 5.8, 2.6, oz - 34]
   );
   film.fil.va(de - 1, k + 0.7, k + 5.2);
-  film.fil.va(de + 24, k + 1.2, k + 9.4);
-  film.fil.va(de + 52, k + 1.8, k + 11);
-  film.fil.va(a - 10, k + 2.6, k + 12.4);
+  film.fil.va(de + 30, k + 1.2, k + 8.4);
+  film.fil.va(de + 56, k + 2.4, k + 9.8);
+  film.fil.va(a - 10, k + 3.6, k + 10.4);
 
   film.son('houle', film.quand('vague', de), 0.35);
   film.son('plonge', a + 1, 0.5);

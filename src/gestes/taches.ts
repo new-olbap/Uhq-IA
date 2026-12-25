@@ -36,7 +36,7 @@ export const taches = (film: Film, i: number) => {
   const envoyer = film.quand("d'envoyer", stop);
   const toi = film.quand("C'est", envoyer);
   const valide = film.quand('valides', toi);
-  const debuts = [de + 3, cest, lui, il];
+  const debuts = [de + 3, cest, film.quand('avance', lui), il]; // « L'agent » se pose quand le tas a quitté l'image
   const titres = creerTitres(film, g, plans.map((p, k) => ({texte: p.titre, d: debuts[k] - 3, sort: k < 3 ? debuts[k + 1] - 5 : a - 3})));
 
   const [blanc, citron] = [new T.Color(s.ambiance.plaque), new T.Color(s.ambiance.fil)];
@@ -69,7 +69,9 @@ export const taches = (film: Film, i: number) => {
     film.son('note', t + 1, 0.4 + 0.05 * k);
     film.son('carte', t + 14, 0.4, k);
   });
-  const faites = SOL + H2 + titres.haut(2) + 0.35; // au-dessus du titre de l'agent
+  // Une case vide par tâche, entre la route et le titre : elles attendent d'être cochées.
+  const caseVide = (k: number) => SOL + H2 + 0.45 + (2 - k) * PAS + H / 2;
+  const vides = fait.map(() => creerPlaque(s, g, 8.2, H, {rayon: 0.45, epaisseur: 0.2, matiere: s.mat('#' + new T.Color(s.ambiance.fond).lerp(new T.Color(s.ambiance.tranche), 0.35).getHexString(), {roughness: 0.5})}));
 
   const X = ROUTE[3];
   const bouton = creerBouton(film, g, plans[3].bouton!, {x: X, y: 1.75, z: 1.6}, [toi - 3, valide, a - 20]);
@@ -109,8 +111,8 @@ export const taches = (film: Film, i: number) => {
       (c.fond.material as T.MeshStandardMaterial).color.copy(v > 0.5 ? citron : blanc);
       film.pose(c, {
         x: mix(mix(f < tombe[k] - 9 ? 0 : TAS[k][0], ROUTE[k], route), x - 15 * quitte, u),
-        y: mix(mix(y, SOL + H2 / 2 + (k === 3 ? monte : 0), route), faites + H / 2 + PAS * range.slice(k + 1).reduce((p, q) => p + q, 0), u) + 3.4 * Math.sin(Math.PI * route) + 5 * (k === 3 ? envoi : 0),
-        z: -0.6 * (1 - Math.min(1, nait)) + 3 * Math.sin(Math.PI * u) - u - (k === 3 ? 75 * envoi : 0),
+        y: mix(mix(y, SOL + H2 / 2 + (k === 3 ? monte : 0), route), caseVide(k), u) + 3.4 * Math.sin(Math.PI * route) + 5 * (k === 3 ? envoi : 0),
+        z: -0.6 * (1 - Math.min(1, nait)) + 3 * Math.sin(Math.PI * u) - 0.5 * u - (k === 3 ? 75 * envoi : 0),
         rx: -Math.PI * v,
         rz: f < tombe[k] - 9 ? 0 : mix(TAS[k][1], -2 * Math.PI, route) + (k === 3 ? 0.04 * bosse(f, envoyer - 1, 10) : 0),
         e: k === 3 ? 1 - 0.95 * envoi : 1,
@@ -118,22 +120,27 @@ export const taches = (film: Film, i: number) => {
       });
     });
 
-    titres.joue(f, [yBulle + hb / 2 + 0.1, 0, SOL + H2 + 0.1, SOL + H2 + 0.1 + monte], -0.22, x);
+    vides.forEach((c, k) => {
+      const nait = ressort(f, lui + 4 + 4 * k, 16, 0.5);
+      film.pose(c, {x: x - 15 * quitte, y: caseVide(k), z: -1.1, rx: 1.4 * (1 - nait), o: f >= lui + 4 + 4 * k && quitte < 1 ? 1 : 0});
+    });
+
+    titres.joue(f, [yBulle + hb / 2 + 0.1, 0, caseVide(0) + H / 2 + 0.2, SOL + H2 + 0.1 + monte], -0.22, x);
     bouton(f);
   };
 
   // La caméra : la liste, le tas, puis elle suit l'agent sans s'arrêter jusqu'à la dernière tâche.
-  const [t1, t2, t3] = [yBulle + hb / 2 + titres.haut(0), titres.haut(1) + 4 * PAS, SOL + H2 + titres.haut(2)];
+  const [t1, t2, t3, t4] = [yBulle + hb / 2 + titres.haut(0), titres.haut(1) + 4 * PAS, caseVide(0) + H / 2 + titres.haut(2), SOL + H2 + titres.haut(3)];
   camera.va(de + 12, {x: ox, y: t1 / 2 + 0.2, z: oz, zoom: 0.97, azimut: 9, elevation: 4, roulis: 0, ouverture: 0.5});
   camera.va(apres, {azimut: 3});
-  camera.va(cest + 8, {y: t2 / 2 + 0.4, azimut: -10, zoom: 1.02, elevation: 2});
-  camera.va(agent - 6, {azimut: 6, zoom: 1.05});
-  camera.va(agent + 26, {y: t3 / 2 + 0.8, azimut: -14, elevation: 5, zoom: 1.02, x: ox + 0.6});
-  fait.forEach((t, k) => camera.va(t, {x: ox + ROUTE[k], y: t3 / 2 + 0.8 + 0.8 * k, zoom: 1 - 0.01 * k, azimut: k === 1 ? 8 : -8}));
-  camera.va(stop, {x: ox + X, y: t3 / 2 + 0.8, zoom: 1.02, azimut: 5});
-  camera.va(toi, {azimut: 8});
-  camera.va(Math.min(toi + 14, valide - 3), {y: t3 / 2 + 1.9, zoom: 1, elevation: 6}); // « C'est toi qui valides » peut être dit très vite
-  camera.va(valide, {azimut: -2, zoom: 1.1});
+  camera.va(cest + 6, {x: ox - 0.3, y: t2 / 2 + 0.4, azimut: -9, zoom: 1.02, elevation: 2});
+  camera.va(agent - 2, {azimut: -2, zoom: 1.05});
+  camera.va(agent + 24, {y: t3 / 2 + 0.3, azimut: -12, elevation: 4, zoom: 0.97, x: ox + 3.2});
+  fait.forEach((t, k) => camera.va(t, {x: ox + ROUTE[k], azimut: k === 1 ? 8 : -8}));
+  camera.va(stop, {x: ox + X, y: t4 / 2 + 0.8, zoom: 1.02, azimut: 5});
+  camera.va(toi, {azimut: 8, zoom: 1.12}); // il s'arrête : la caméra se rapproche, on retient son souffle
+  camera.va(Math.min(toi + 14, valide - 3), {y: t4 / 2 + 1.9, zoom: 1, elevation: 6}); // « C'est toi qui valides » peut être dit très vite
+  camera.va(valide, {azimut: -2, zoom: 1.07});
   camera.va(valide + 14, {azimut: -8, zoom: 1.02});
   camera.va(a - 10, {azimut: -4});
   camera.va(a + 3, {y: 5, z: oz - 20, azimut: 0, elevation: 4, roulis: 4, champ: 58});

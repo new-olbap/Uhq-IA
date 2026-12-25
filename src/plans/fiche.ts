@@ -52,7 +52,7 @@ export const fiche = (film: Film, i: number) => {
 
   const texte = couper(police.corps, q.demande!, 0.46, 7.8);
   const hd = 0.85 + texte.length * 0.46 * 1.5;
-  const demande = creerPlaque(s, bloc, LARGE, hd, {rayon: 0.5, epaisseur: 0.45});
+  const demande = creerPlaque(s, g, LARGE, hd, {rayon: 0.5, epaisseur: 0.45});
   creerTexte(demande, police.corps, texte, 0.46, s.matieres.encre, -3.9, hd / 2 - 0.88);
 
   const ecrit = film.quand('Tu', de);
@@ -99,5 +99,6 @@ export const fiche = (film: Film, i: number) => {
   fil.va(d2, k + 1.4, k + 4.4);
   fil.va(ouvre, k + 2, k + 5.2);
   fil.va(a - 6, k + 3.4, k + 7);
+  film.relais = {c: demande, y: SOL + h + 0.25 + hd / 2, l: LARGE, h: hd};
   return 2;
 };

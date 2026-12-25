@@ -22,7 +22,7 @@ export const prompt = (film: Film, i: number) => {
   const g = film.acte(de - 20, a + 16, (f) => joue(f));
   g.position.copy(film.ici);
 
-  const titres = creerTitres(film, g, plans.flatMap((p) => (p.titre ? [{texte: p.titre, d: p.debut * 30, sort: p.fin * 30 === a ? a + 6 : p.fin * 30}] : [])));
+  const titres = creerTitres(film, g, plans.flatMap((p) => (p.titre ? [{texte: p.titre, d: p.debut * 30, sort: p.fin * 30 === a ? a + 6 : p.fin * 30 - 3}] : [])));
 
   // À chaque plan, le texte s'allonge et trouve une nouvelle mise en page. La dernière est celle du prompt entier.
   const compte = (t: string) => t.replace(/[ \n]/g, '').length;
@@ -71,13 +71,21 @@ export const prompt = (film: Film, i: number) => {
     curseur.visible = (f >= q.t0 - 4 && f < q.t1 + 2) || Math.floor(f / 15) % 2 === 0;
     cercle?.(f);
 
-    questions.forEach(({g: m, d, sens}, j) => {
-      // Elles flottent, floues, chacune à son étage, jusqu'à ce qu'une ligne y réponde : alors elles plongent dans le champ.
+    questions.forEach(({g: m, d, sens, couleur}, j) => {
+      // Elles jaillissent devant, blanches, puis reculent et flottent. Au premier titre, elles attendent au fond, en rang, qu'une ligne y réponde : alors elles plongent dans le champ.
       const w = sens * (f - de) * 0.05 + j * 2;
-      const part = frappes[j + 1] ? avance(f, frappes[j + 1].d - 12, SORTIE, 14) : 0;
-      // La dernière reste au-dessus des autres, puis descend quand elle est seule.
-      const etage = BAS + h + [2.5, haut + 0.7, mix(4.4 - 0.07 * haut, haut + 0.9, avance(f, (frappes[2]?.d ?? a) - 4, CAMERA))][j];
-      film.pose(m, {x: mix([-2.4, 1, -1.2][j] + 0.5 * Math.sin(w), -2.6, part), y: mix(etage + 0.12 * Math.sin(w * 1.3), BAS + h * 0.4, part), z: mix(-2.5, 0.2, part), ry: -0.3 * Math.sin(w) * (1 - part), rz: 0.05 * Math.sin(w * 1.7), e: ressort(f, d, 18) * (1 - 0.85 * part), o: part < 1 ? 1 : 0});
+      const part = avance(f, frappes[j + 1].d - 12, SORTIE, 14);
+      const [elan, rang] = [1 - avance(f, d + 3, CAMERA, 24), avance(f, frappes[1].d - 16, CAMERA)];
+      couleur.lerpColors(new T.Color(s.ambiance.tranche), new T.Color(s.ambiance.lettre), Math.max(elan, part));
+      film.pose(m, {
+        x: mix(mix([-1.9, 0.8, -0.7][j], [0, -2.95, 1.45][j], rang) + mix(0.3, 0.12, rang) * Math.sin(w), -2.6, part),
+        y: mix(BAS + h + mix(0.7 + 1.65 * j, haut + 1.2, rang) + 0.12 * Math.sin(w * 1.3), BAS + h * 0.4, part),
+        z: mix(3 * elan - mix(1.6, 3.5, rang), 0.2, part),
+        ry: -0.3 * Math.sin(w) * (1 - part),
+        rz: 0.05 * Math.sin(w * 1.7),
+        e: ressort(f, d, 18) * mix(1, 0.55, rang) * (1 - 0.85 * part),
+        o: part < 1 ? 1 : 0,
+      });
     });
     titres.joue(f, BAS + h);
   };
@@ -107,14 +115,15 @@ export const prompt = (film: Film, i: number) => {
     return (f: number) => trait(0, avance(f, t, ARRIVEE, 20));
   })() : undefined;
 
-  const appels = ['deviner', 'tout', 'reste'];
+  const appels = ["L'IA", 'deviner', 'reste'];
   const questions = (plans[0].questions ?? []).map((q, k) => {
     const m = new T.Group();
-    creerMot(s, m, police.titre, q, 1.25, {centre: true, matiere: s.mat(s.ambiance.tranche, {roughness: 0.35})});
+    const matiere = s.mat(s.ambiance.tranche, {roughness: 0.35});
+    creerMot(s, m, police.titre, q, 1.4, {centre: true, matiere});
     g.add(m);
     const d = film.quand(appels[k], de);
     film.son('jaillit', d, 0.3, k);
-    return {g: m, d, sens: k % 2 ? -1 : 1};
+    return {g: m, d, sens: k % 2 ? -1 : 1, couleur: matiere.color};
   });
 
   film.son('pose', a + 6, 0.6);
@@ -129,7 +138,7 @@ export const prompt = (film: Film, i: number) => {
     if (k === 0) {
       camera.va(t.d + 12, {...cadre(Math.max(4.6, rang(deja.split(/[ \n]/).length) + 0.4)), y: y + 0.4, z: oz, champ: 40, azimut: -32, elevation: 8, roulis: -2, ouverture: 1.1});
       camera.va(mix(t.t0, t.t1, 0.55), {...cadre(Math.max(5.1, rang(99))), y, azimut: -20, roulis: -1});
-      camera.va(t.t1 + 12, {x: ox, y: questions.length ? BAS + 3 : y, zoom: 0.98, azimut: 8, elevation: 5, roulis: 0, ouverture: questions.length ? 1.6 : 0.6});
+      camera.va(t.t1 + 12, {x: ox, y: questions.length ? BAS + 3 : y, zoom: 0.98, azimut: 8, elevation: 5, roulis: 0, ouverture: questions.length ? 1.1 : 0.6});
       camera.va(t.fin - 6, {azimut: 14, zoom: 1.01});
     } else {
       camera.va(t.d + 12, {y: y + (k === 1 ? 0.6 : 0), zoom: 1, azimut: 24 * cote, elevation: 4 + 3 * (k % 2), roulis: 1.5 * cote, ouverture: 0.6});

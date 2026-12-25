@@ -29,6 +29,7 @@ export type PlanPrompt = Commun & {
 export type PlanComparaison = Commun & {
   type: 'comparaison';
   titre?: string;
+  demande?: string; // la même que dans la fiche d'avant : elle fait le voyage, et au dos il y a la première réponse
   // `dit` : le mot de la voix qui fait arriver la réponse. `fort` : les mots surlignés, sur une seule ligne.
   avant: {nom: string; texte: string; dit: string};
   apres: {nom: string; texte: string; dit: string; fort: string};
@@ -51,7 +52,7 @@ export type PlanQuestions = Commun & {
   resultat?: {titre: string; texte: string; forts: string[]}; // plan 4 ; `forts` : les mots du titre qui viennent des réponses
 };
 
-/** La même bulle revient dans chaque nouvelle discussion et pousse les autres. À la fin, elles n'en font plus qu'une. */
+/** La même bulle revient dans chaque nouvelle discussion, sous les autres. À la fin, elles n'en font plus qu'une. */
 export type PlanRepete = Commun & {
   type: 'pile';
   geste: 'repete';
@@ -101,7 +102,7 @@ export type Plan = PlanPhrase | PlanPrompt | PlanComparaison | PlanDiaporama | P
 export type Contenu = {
   numero: number;
   plans: Plan[];
-  voix: [number, string][]; // la seconde où chaque phrase commence, et ce que dit la voix off
+  voix: [number, string, number?][]; // la seconde où chaque phrase commence, ce que dit la voix off, et au besoin la lecture à garder (GRAINES, dans scripts/voix.py)
   prompt?: string;
   legende: string;
   couverture: number; // la seconde de la vidéo qui sert de couverture

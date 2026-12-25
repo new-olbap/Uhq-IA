@@ -21,6 +21,6 @@ export const creerBouton = (film: Film, dans: T.Object3D, mot: string, {x, y, z}
     const vient = ressort(f, de + 6, 24, 0.75) - avance(f, part, SORTIE, 10);
     film.pose(socle, {x, y: mix(-2.4, y, sort), z, rx: -0.2, o: f >= de ? 1 : 0});
     bouton.position.z = 0.8 - 0.62 * appui;
-    film.pose(main, {x: x + 2.35 + 5 * (1 - vient), y: y - 0.05 - 7 * (1 - vient) - 0.1 * appui, z: z + 2 - 1.1 * appui + 2 * (1 - vient), rx: -0.75, rz: 0.42, o: f >= de + 6 ? 1 : 0});
+    film.pose(main, {x: x + 1.7 + 4 * (1 - vient), y: y - 0.25 - 3 * (1 - vient), z: z + 2 - 1.1 * appui + 9 * (1 - vient), rx: -1.2, rz: 0.2, e: 0.8, o: f >= de + 6 ? 1 : 0});
   };
 };

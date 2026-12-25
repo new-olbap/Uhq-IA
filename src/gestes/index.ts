@@ -1,3 +1,4 @@
+import type {Material} from 'three';
 import type {Pose} from '../acteurs';
 import type {Film} from '../film';
 import type {PlanPhrase, PlanPile} from '../types';
@@ -29,6 +30,7 @@ export type Phrase = {
     vient?: number; // l'image où il arrive, si ce n'est pas quand la voix le dit
     bouge?: (f: number) => Pose; // ce qui s'ajoute à sa place
     pris?: boolean; // le geste le dessine lui-même
+    matiere?: Material; // si sa couleur change
   }[];
 };
 /** Un geste ajoute à la phrase ce qui la rend unique, et rend ce qu'il faut faire à chaque image. */

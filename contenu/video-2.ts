@@ -45,8 +45,8 @@ Vélo visible et essayable à [ville / quartier]. Remise en main propre de préf
       fin: 11,
       titre: "L'IA\nte demande",
       questions: [
-        {titre: '1. Le vélo', texte: 'quel type…, marque, modèle, taille… ?', reponse: 'VTT, taille M.'},
-        {titre: '2. Son état', texte: "les réparations ou l'entretien récents… ?", reponse: 'Bon état, freins neufs.'},
+        {titre: '1. Le vélo', texte: 'quel type…, taille… ?', reponse: 'VTT, taille M.'},
+        {titre: '2. Son état', texte: 'quels sont les défauts… ?', reponse: 'Bon état, freins neufs.'},
         {titre: '3. La vente', texte: 'quel prix…, dans quelle ville… ?', reponse: '150 €, à Lyon.'},
       ],
     },

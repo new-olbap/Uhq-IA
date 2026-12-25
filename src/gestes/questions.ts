@@ -2,7 +2,7 @@ import * as T from 'three';
 import {creerMarque, creerPlaque, creerTexte} from '../acteurs';
 import type {Film} from '../film';
 import {couper, largeur, plaque} from '../formes';
-import {ARRIVEE, avance, CAMERA, mix, ressort, SORTIE} from '../mouvement';
+import {ARRIVEE, avance, bosse, CAMERA, mix, ressort, SORTIE} from '../mouvement';
 import {creerTitres} from '../plans/titres';
 import type {PlanQuestions} from '../types';
 
@@ -22,7 +22,7 @@ export const questions = (film: Film, i: number) => {
   const {x: ox, z: oz} = film.ici;
   const g = film.acte(de - 6, a + 12, (f) => joue(f));
   g.position.copy(film.ici);
-  const titres = creerTitres(film, g, plans.map((p) => ({texte: p.titre, d: p.debut * 30, sort: p === resultat ? a + 6 : p.fin * 30})));
+  const titres = creerTitres(film, g, plans.map((p) => ({texte: p.titre, d: p.debut * 30, sort: p === resultat ? a + 6 : p.fin * 30 - 3})));
 
   const milieu = SOL + 1.5 * PAS;
   const sommet = SOL + 3 * PAS;
@@ -45,8 +45,8 @@ export const questions = (film: Film, i: number) => {
     dos.rotation.x = Math.PI;
     dos.position.z = -EPAIS - 0.1;
     c.add(dos);
-    creerTexte(dos, police.titre, [q.titre], 0.62, s.matieres.encre, -4, 0.52);
-    creerTexte(dos, police.corps, [q.texte], Math.min(0.4, 8 / largeur(police.corps, q.texte, 1, -0.02)), s.matieres.encre, -4, -0.1);
+    creerTexte(dos, police.titre, [q.titre], 0.62, s.matieres.encre, -4, 0.55);
+    creerTexte(dos, police.corps, [q.texte], Math.min(0.56, 8 / largeur(police.corps, q.texte, 1, -0.02)), s.matieres.encre, -4, -0.14);
     // La place de la réponse, vide, puis la réponse.
     const vide = new T.Mesh(plaque(8.1, 0.86, 0.43, 0.02), s.mat('#' + new T.Color(s.ambiance.plaque).lerp(new T.Color(s.ambiance.tranche), 0.3).getHexString()));
     vide.position.set(0, -0.74, 0.004);
@@ -54,10 +54,13 @@ export const questions = (film: Film, i: number) => {
     const l = largeur(police.corps, q.reponse, 0.5, -0.02);
     const jeton = creerPlaque(s, groupe, l + 0.7, 0.86, {rayon: 0.43, epaisseur: 0.22, matiere: s.mat(s.ambiance.fil, {roughness: 0.35})});
     creerTexte(jeton, police.corps, [q.reponse], 0.5, s.matieres.sombre, -l / 2, -0.18);
-    const t = film.quand('réponds', demande.fin * 30) - 3 + 8 * j; // vite, pour qu'on ait le temps de lire la dernière
+    const t = film.quand('réponds', demande.fin * 30) - 3 + 6 * j; // vite, pour qu'on ait le temps de lire la dernière
     film.son('carte', tranche + 4 + j * 4, 0.45, j);
     film.son('clic', t, 0.5);
-    return {c, y, jeton, jx: l / 2 + 0.35 - 4.05, t, sens: j % 2 ? -1 : 1};
+    // Une question à la fois s'avance, le temps de la lire.
+    const lue = tranche + 24 + 15 * j;
+    film.son('carte', lue + 2, 0.22, j);
+    return {c, y, jeton, jx: l / 2 + 0.35 - 4.05, t, lue, sens: j % 2 ? -1 : 1};
   });
 
   // Le résultat, au dos de la pile.
@@ -81,17 +84,17 @@ export const questions = (film: Film, i: number) => {
     // Elle sort du sol, comme une réponse qui n'en finit pas.
     const monte = avance(f, de - 6, ARRIVEE, 24);
     film.pose(groupe, {y: -sommet * (1 - monte), ry: Math.PI * tour, o: tour < 0.5 ? 1 : 0});
-    cartes.forEach(({c, y, jeton, jx, t, sens}, j) => {
+    cartes.forEach(({c, y, jeton, jx, t, lue, sens}, j) => {
       const v = avance(f, tranche - 2 + j * 4, CAMERA, 16);
       const y2 = mix(y, milieu, serre * 0.9);
       c.taille(LARGE, mix(PAS + 0.9, HAUT, Math.min(1, v * 2.5)));
-      film.pose(c, {y: y2, z: 0.02 * j, rx: -Math.PI * v});
+      film.pose(c, {y: y2, z: 0.02 * j + 2 * bosse(f, lue, 20), rx: -Math.PI * v});
       const colle = ressort(f, t - 4, 14, 0.4);
       film.pose(jeton, {x: jx, y: y2 - 0.74, z: EPAIS + 0.46 + 9 * Math.abs(1 - colle), rz: 0.045 * sens, rx: 0.8 * (1 - colle), o: f >= t - 4 ? 1 : 0});
     });
     film.pose(page, {y: mix(milieu, yr, Math.max(0, tour * 2 - 1)), ry: Math.PI * (tour - 1), o: tour < 0.5 ? 0 : 1});
     marques.forEach((m, j) => (m.scale.x = Math.max(1e-3, avance(f, fusion + 20 + j * 6, ARRIVEE))));
-    titres.joue(f, mix(sommet * monte + 0.15 + 0.45 * (1 - avance(f, tranche - 14, CAMERA, 12)), yr + hr / 2, tour));
+    titres.joue(f, mix(sommet * monte + 0.15 + 0.45 * (1 - avance(f, tranche + 8, CAMERA, 12)), yr + hr / 2, tour));
   };
 
   const h = sommet + titres.haut(0);
@@ -101,7 +104,7 @@ export const questions = (film: Film, i: number) => {
   camera.va(demande.fin * 30, {azimut: -3});
   camera.va(fusion - 6, {azimut: 7});
   const h2 = yr + hr / 2 + titres.haut(3);
-  camera.va(fusion + 18, {y: h2 / 2 + 0.6, azimut: -7, zoom: 1.02});
+  camera.va(fusion + 18, {y: h2 / 2 + 0.9, azimut: -7, zoom: 1.02});
   camera.va(a - 6, {azimut: 3});
   film.son('tourne', fusion + 10, 0.5);
   film.relais = {c: page, y: yr, l: LARGE, h: hr};

@@ -3,7 +3,7 @@ import {ARRIVEE, avance, bosse, CAMERA, CHUTE, ressort, SORTIE} from '../mouveme
 import type {Geste} from '.';
 
 /** La barre oblique du « ≠ » : elle reste à l'écran et devient la bulle de la scène suivante. */
-export const BARRE = {l: 3.4, h: 0.62, angle: 1.05, y: 0};
+export const BARRE = {l: 2.9, h: 0.62, angle: 1.05, y: 0};
 
 /** Un « ≠ » en relief. Sa barre se lève, puis frappe quand la voix dit « pas » : le choc fait reculer le chatbot et avancer l'agent. */
 export const different: Geste = (film, {plan, de, a, mots, lignes}) => {

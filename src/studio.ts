@@ -15,6 +15,7 @@ export type Vue = {
   net?: number; // distance de mise au point, celle de la cible par défaut
   ouverture?: number; // diamètre de l'objectif, 0 = tout est net
   gris?: number; // 1 = noir et blanc
+  soleil?: number; // de combien de degrés la lampe principale a tourné
 };
 
 export type Ambiance = {
@@ -222,9 +223,9 @@ export const creerStudio = (canvas: HTMLCanvasElement, a: Ambiance, echelle = 1)
 
   const enCours = {seuil: 0.5}; // change à chaque prise : un objet à demi transparent n'est montré que dans la moitié d'entre elles
   const vers = new T.Vector3();
-  const eclairer = (i: number, n: number, miroir: number) => {
+  const eclairer = (i: number, n: number, miroir: number, soleil = 0) => {
     const [jx, jy] = disque((i * 5 + 2) % n, n);
-    vers.set(-0.5 + 0.16 * jx, 0.95 + 0.1 * jy, 0.75 - 0.12 * jx).normalize();
+    vers.set(-0.5 + 0.16 * jx, 0.95 + 0.1 * jy, 0.75 - 0.12 * jx).normalize().applyAxisAngle(camera.up, T.MathUtils.degToRad(soleil));
     const pose = (d: T.DirectionalLight) => {
       d.target.position.set(centre.x, centre.y * miroir, centre.z);
       d.position.set(centre.x + vers.x * 45, (centre.y + vers.y * 45) * miroir, centre.z + vers.z * 45);
@@ -291,7 +292,7 @@ export const creerStudio = (canvas: HTMLCanvasElement, a: Ambiance, echelle = 1)
         monde.scale.y = -1;
         monde.rotation.set(ix, 0, iz);
         monde.position.set(0, -centre.z * Math.sin(ix) * -1 - centre.x * Math.sin(iz), 0);
-        eclairer(i, n, -1);
+        eclairer(i, n, -1, v.soleil);
         scene.environmentRotation.set(0, 0, Math.PI);
         sol.visible = false;
         r.setRenderTarget(miroir);
@@ -306,7 +307,7 @@ export const creerStudio = (canvas: HTMLCanvasElement, a: Ambiance, echelle = 1)
         scene.environmentRotation.set(0, 0, 0);
         sol.visible = true;
       }
-      eclairer(i, n, 1);
+      eclairer(i, n, 1, v.soleil);
       r.shadowMap.needsUpdate = true;
       r.setRenderTarget(prise);
       r.setClearColor(fond, 1);
@@ -341,6 +342,9 @@ export const creerStudio = (canvas: HTMLCanvasElement, a: Ambiance, echelle = 1)
       .replace('#include <common>', '#include <common>\nuniform vec3 dessus, tranche; varying float vFace;')
       .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(tranche, dessus, vFace);');
   };
+  /** Une copie de la matière des lettres, pour changer la couleur d'un seul objet. `eteinte` : la couleur d'une lettre qui attend son tour. */
+  const lettreAPart = () => Object.assign(lettre.clone(), {onBeforeCompile: lettre.onBeforeCompile});
+  const eteinte = new T.Color(a.tranche).lerp(new T.Color(a.fond), 0.45);
   let fil: T.Material = new T.MeshPhysicalMaterial({color: a.fil, roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.04, envMapIntensity: 1});
   if (a.lueur) {
     fil = new T.MeshBasicMaterial({color: '#ffffff', vertexColors: true});
@@ -355,6 +359,6 @@ export const creerStudio = (canvas: HTMLCanvasElement, a: Ambiance, echelle = 1)
   const mat = (color: string, options: T.MeshStandardMaterialParameters = {}) => new T.MeshStandardMaterial({color, roughness: 0.5, envMapIntensity: 0.5, ...options});
   // `sombre` : le texte écrit sur la couleur du fil.
   const matieres = {lettre, fil, plaque: mat(a.plaque, {roughness: 0.45, envMapIntensity: 0.6}), encre: new T.MeshBasicMaterial({color: a.encre}), sombre: new T.MeshBasicMaterial({color: '#0b1a40'})};
-  return {monde, image, lumineux, camera, r, ambiance: a, matieres, mat, prise: enCours};
+  return {monde, image, lumineux, camera, r, ambiance: a, matieres, mat, lettreAPart, eteinte, prise: enCours};
 };
 export type Studio = ReturnType<typeof creerStudio>;

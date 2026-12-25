@@ -25,7 +25,7 @@ OREILLE = 'travail/modeles/wav2vec2-french-phonemizer'
 MODELE = 'scripts/voix.wav'  # trois secondes d'une voix inventée : toutes les vidéos gardent son timbre et son ton
 MODELE_DIT = "Écris un message à mon client. L'IA doit deviner tout le reste."
 F = 48000  # échantillons par seconde
-GRAINES = [61, 62, 63]  # trois lectures au plus : on relit tant qu'une phrase est mal dite ou trop longue
+GRAINES = [61, 62, 63, 64]  # quatre lectures au plus : on relit tant qu'une phrase est mal dite ou trop longue
 FAUX = 3  # sons différents de ceux attendus : jusque-là, c'est la façon de parler (« dis c'que tu veux »)
 RETARD = 0.043  # secondes : l'oreille entend un son un peu après son début (médiane sur 293 mots dont le moment est connu)
 POLI = 'highpass=f=70,acompressor=threshold=0.09:ratio=2.5:attack=5:release=90:makeup=2.9,alimiter=limit=0.7:level=0:latency=1'  # une voix égale, qui passe devant les bruitages
@@ -169,21 +169,22 @@ def decoupe(x, phrases, oreille, numeros):
 def main(numero):
     js = f"import('./contenu/video-{numero}.ts').then((m) => console.log(JSON.stringify(m.default.voix)))"
     lignes = json.loads(subprocess.run(['node', '-e', js], capture_output=True, text=True, check=True).stdout)
-    phrases = [t for _, t in lignes]
+    phrases = [ligne[1] for ligne in lignes]
     oreille, numeros = Wav2Vec2ForCTC.from_pretrained(OREILLE).eval(), json.load(open(f'{OREILLE}/vocab.json', encoding='utf8'))
-    place = [b - a - 0.1 for (a, _), (b, _) in zip(lignes, [*lignes[1:], (99, '')])]
+    place = [b[0] - a[0] - 0.1 for a, b in zip(lignes, [*lignes[1:], [99]])]
 
     choix = [None] * len(lignes)
     for graine in GRAINES:
         for k, (x, places, faux, entendu) in enumerate(decoupe(lecture(' '.join(phrases), graine), phrases, oreille, numeros)):
             x, coupe = parole(x)
-            essai = (len(x) / F > place[k], faux, graine, x, places - coupe, entendu)
-            choix[k] = min(choix[k] or essai, essai, key=lambda c: c[:3])
-        if not any(trop_long or faux > FAUX for trop_long, faux, *_ in choix):
+            autre = len(lignes[k]) > 2 and lignes[k][2] != graine  # la vidéo demande une lecture précise pour cette phrase
+            essai = (autre, len(x) / F > place[k], faux, graine, x, places - coupe, entendu)
+            choix[k] = min(choix[k] or essai, essai, key=lambda c: c[:4])
+        if not any(autre or trop_long or faux > FAUX for autre, trop_long, faux, *_ in choix):
             break
 
     piste, mots = np.zeros(0, dtype=np.float32), []
-    for (debut, texte), (trop_long, _, graine, x, places, entendu), p in zip(lignes, choix, place):
+    for (debut, texte, *_), (_, trop_long, _, graine, x, places, entendu), p in zip(lignes, choix, place):
         if trop_long:
             raise SystemExit(f'« {texte} » dure {len(x) / F:.1f} s, pour {p:.1f} s de place')
         ici = apres_pause(x, moments(texte, phonemes(texte), places))

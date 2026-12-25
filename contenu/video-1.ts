@@ -28,16 +28,16 @@ export default {
       fin: 19,
       titre: 'Même IA,\nautre réponse',
       // Extraits des vraies réponses, gardées dans tests-prompts/video-1.md. Coupées, jamais retouchées.
-      avant: {nom: 'Demande vague', texte: '[…] en voici un prêt à adapter :\nObjet : Meilleurs vœux pour 2027 […]', dit: 'même'},
+      avant: {nom: 'Demande vague', texte: '[…] Objet : Meilleurs vœux\npour 2027 […]', dit: 'même'},
       apres: {
         nom: 'Demande précise',
-        texte: "Bonjour,\nVotre commande a 2 jours de retard, […]\nPouvez-vous patienter jusqu'à vendredi ?",
+        texte: '[…] Votre commande\na 2 jours de retard, […]',
         dit: 'plus',
         fort: '2 jours de retard',
       },
       mention: 'Exemple inventé',
     },
-    {type: 'fin', debut: 19, fin: 23, titre: 'Mets pause', texte: prompt, note: 'Exemple inventé'},
+    {type: 'fin', debut: 19, fin: 23, titre: 'Mets pause', texte: prompt, note: 'Remplace par ton cas.', mention: 'Exemple inventé'},
   ],
   // La voix off : quand chaque phrase commence, et ce qu'elle dit. scripts/voix.py l'enregistre.
   voix: [
@@ -51,5 +51,5 @@ export default {
   ],
   prompt,
   legende: "L'IA ne lit pas dans tes pensées. Donne-lui ces 4 lignes.",
-  couverture: 0,
+  couverture: 1.47,
 } satisfies Contenu;
