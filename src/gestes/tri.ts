@@ -162,7 +162,7 @@ export const tri = (film: Film, i: number) => {
   cam(range + 24, 2.9 + HAUT + titres.haut(2) + 0.6, {azimut: 12, elevation: 6, zoom: 0.97, ouverture: 0.7});
   camera.va(reponses + 30, {azimut: 27, elevation: 9, zoom: 0.94}); // de côté, pour voir la pile s'ouvrir
   camera.va(reste - 26, {azimut: 16, elevation: 6, zoom: 0.98});
-  cam(reste + 2, SOL + 5 * RANG + titres.haut(3) + 0.7, {azimut: -11, elevation: 4, zoom: 0.98, ouverture: 0.7});
+  cam(reste + 2, SOL + 5 * RANG + titres.haut(3) + 1.3, {azimut: -11, elevation: 4, zoom: 0.98, ouverture: 0.7});
   camera.va(besoin, {azimut: 7});
   camera.va(tu - 18, {azimut: 9});
   cam(tu + 4, 5.4 + HAUT + titres.haut(4), {azimut: 6, elevation: 5, zoom: 0.97});

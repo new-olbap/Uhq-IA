@@ -47,5 +47,5 @@ ${prompt}
 L'IA te donne une page. Ouvre-la, puis enregistre ton écran. Ce sera plus simple que cette vidéo, mais les règles sont les mêmes.
 
 #motiondesign #prompt #ia #intelligenceartificielle #animation`,
-  couverture: 1.63,
+  couverture: 1.57,
 } satisfies Contenu;

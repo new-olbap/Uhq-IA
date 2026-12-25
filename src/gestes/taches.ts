@@ -73,6 +73,8 @@ export const taches = (film: Film, i: number) => {
   const caseVide = (k: number) => SOL + H2 + 0.45 + (2 - k) * PAS + H / 2;
   const vides = fait.map(() => creerPlaque(s, g, 8.2, H, {rayon: 0.45, epaisseur: 0.2, matiere: s.mat('#' + new T.Color(s.ambiance.fond).lerp(new T.Color(s.ambiance.tranche), 0.35).getHexString(), {roughness: 0.5})}));
 
+  vides[0].fond.receiveShadow = false; // l'ombre du titre la salirait
+
   fil.vif(agent - 20, 1);
   const X = ROUTE[3];
   const bouton = creerBouton(film, g, plans[3].bouton!, {x: X, y: 1.75, z: 1.6}, [toi - 3, valide, a - 20]);

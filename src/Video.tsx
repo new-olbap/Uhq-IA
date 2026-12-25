@@ -29,7 +29,7 @@ export const Video = ({contenu, echelle, prises}: Reglages & {contenu: Contenu})
   return (
     <AbsoluteFill>
       <canvas ref={toile} style={{width: '100%', height: '100%'}} />
-      {plan?.mention && <div style={{position: 'absolute', left: 84, top: 212, font: '30px Inter', color: '#fff', opacity: 0.8}}>{plan.mention}</div>}
+      {plan?.mention && <div style={{position: 'absolute', left: 84, top: 202, font: '36px Inter', color: '#fff', opacity: 0.85}}>{plan.mention}</div>}
       <Audio src={staticFile(`voix/video-${contenu.numero}.wav`)} />
       {film?.bruits.map((b, i) => <Son key={i} {...b} />)}
     </AbsoluteFill>
