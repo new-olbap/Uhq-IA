@@ -1,6 +1,6 @@
 # Trois voix d'homme à choisir
 
-Trois voix inventées par ordinateur : aucune ne vient d'un enregistrement d'une vraie personne. Chaque fichier sert de modèle au moteur VoxCPM2 (licence Apache 2.0), qui dit ensuite tous les textes avec cette voix. Une fois le choix fait, seule la voix retenue reste.
+Trois voix créées à partir d'une description écrite, sans partir de l'enregistrement de quelqu'un. Chaque fichier sert de modèle au moteur VoxCPM2 (licence Apache 2.0), qui dit ensuite tous les textes avec cette voix. Une fois le choix fait, seule la voix retenue reste.
 
 | Fichier | Ce qu'il dit | D'où il vient |
 |---|---|---|
