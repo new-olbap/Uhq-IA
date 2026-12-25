@@ -1,1 +1,16 @@
 L'IA ne lit pas dans tes pensées. Donne-lui ces 4 lignes.
+
+Un prompt, c'est ce que tu demandes à l'IA. S'il est vague, elle devine le reste. Alors dis-lui à qui tu parles, ce que tu veux obtenir, sur quel ton, et avec quelle limite.
+
+À copier, puis à adapter à ton cas :
+
+Écris un message à mon client.
+Client : sa commande a 2 jours de retard.
+But : qu'il patiente jusqu'à vendredi.
+Ton : simple et honnête.
+Limite : 4 phrases, aucune promesse
+que je ne t'ai pas donnée.
+
+Tu l'essaies sur quel message en premier ?
+
+#prompt #ia #intelligenceartificielle #entrepreneur
