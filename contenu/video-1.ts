@@ -37,7 +37,7 @@ export default {
       },
       mention: 'Exemple inventé',
     },
-    {type: 'fin', debut: 19, fin: 23, titre: 'Mets pause', texte: prompt, note: 'Remplace par ton cas.', mention: 'Exemple inventé'},
+    {type: 'fin', debut: 19, fin: 23, fil: 'cadre', titre: 'Mets pause', texte: prompt, note: 'Remplace par ton cas.', mention: 'Exemple inventé'},
   ],
   // La voix off : quand chaque phrase commence, et ce qu'elle dit. scripts/voix.py l'enregistre.
   voix: [

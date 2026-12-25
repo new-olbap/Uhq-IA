@@ -1,7 +1,7 @@
 // Le film : le plateau commun à toutes les scènes, et l'ordre dans lequel elles jouent.
 import * as T from 'three';
 import {creerFil, type Plaque, type Pose, pose} from './acteurs';
-import {AMBIANCES} from './ambiances';
+import {AMBIANCE} from './ambiance';
 import {chargePolice, type Police} from './formes';
 import {piste} from './mouvement';
 import {creerStudio, type Studio, type Vue} from './studio';
@@ -73,7 +73,7 @@ const creerFilm = (s: Studio, contenu: Contenu, voix: Mot[], police: {titre: Pol
 };
 export type Film = ReturnType<typeof creerFilm>;
 
-export const monter = async (canvas: HTMLCanvasElement, contenu: Contenu, ambiance: keyof typeof AMBIANCES, echelle: number, fichier: (chemin: string) => string) => {
+export const monter = async (canvas: HTMLCanvasElement, contenu: Contenu, echelle: number, fichier: (chemin: string) => string) => {
   const [voix, titre, corps, logo] = await Promise.all([
     fetch(fichier(`voix/video-${contenu.numero}.json`)).then((r) => r.json() as Promise<Mot[]>),
     chargePolice(fichier('polices/SpaceGrotesk-Bold.ttf')),
@@ -82,7 +82,7 @@ export const monter = async (canvas: HTMLCanvasElement, contenu: Contenu, ambian
   ]);
   logo.colorSpace = T.SRGBColorSpace;
   logo.anisotropy = 8;
-  const s = creerStudio(canvas, AMBIANCES[ambiance], echelle);
+  const s = creerStudio(canvas, AMBIANCE, echelle);
   const film = creerFilm(s, contenu, voix, {titre, corps}, logo);
   for (let i = 0; i < contenu.plans.length; ) i += PLANS[contenu.plans[i].type](film, i);
   film.fil.tendre();

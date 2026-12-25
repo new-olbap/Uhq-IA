@@ -117,6 +117,8 @@ export const questions = (film: Film, i: number) => {
   fil.va(tranche + 4, k + 2, k + 6, 0.2);
   fil.va(tranche + 20, k + 6.6, k + 8.6, 0.31);
   fil.va(a - 8, k + 8.4, k + 10.6);
+  fil.vif(cartes[0].t - 10, 0);
+  fil.vif(a - 14, 1);
   film.son('tranche', tranche - 3, 0.5);
   film.son('tranche', tranche + 3, 0.5);
   return plans.length;

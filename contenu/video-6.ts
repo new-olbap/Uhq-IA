@@ -9,15 +9,22 @@ Fond bleu, texte blanc, une couleur vive.
 Chaque phrase reste lisible 1 seconde.
 Mes phrases : [une idée par ligne]`;
 
+// Le début du prompt, en grand : il se lit d'un coup d'œil, et ses lettres font le reste de la vidéo.
+const debut = `Crée une page
+animée en 3D […]
+chaque mot monte
+et passe de flou
+à net. […]`;
+
 export default {
   numero: 6,
   plans: [
-    {type: 'prompt', geste: 'voyage', debut: 0, fin: 3, texte: prompt, titre: "Cette vidéo\nvient d'un prompt"},
+    {type: 'prompt', geste: 'voyage', debut: 0, fin: 3, texte: debut, titre: "Cette vidéo\nvient d'un prompt"},
     {type: 'phrase', geste: 'voyage', debut: 3, fin: 7, texte: '1 idée\npar phrase', motFort: '1 idée'},
     {type: 'phrase', geste: 'voyage', debut: 7, fin: 11, texte: '1 seul\nmouvement\ndu début à la fin', motFort: 'mouvement', ecart: {ecart: 1}},
     {type: 'phrase', geste: 'voyage', debut: 11, fin: 15, texte: 'Chaque mot\narrive quand\ntu le dis', motFort: 'tu le dis'},
     {type: 'comparaison', geste: 'voyage', debut: 15, fin: 18, diapos: ['Sans ces règles,', 'c’est un\ndiaporama.']},
-    {type: 'fin', debut: 18, fin: 23, titre: 'Mets pause', texte: prompt, note: 'Change la dernière ligne,\nenvoie tout à ton IA, ouvre la page\net enregistre ton écran.'},
+    {type: 'fin', debut: 18, fin: 23, fil: 'entoure', titre: 'Mets pause', texte: prompt, note: 'Change la dernière ligne,\nenvoie tout à ton IA, ouvre la page\net enregistre ton écran.'},
   ],
   // La voix off : quand chaque phrase commence, et ce qu'elle dit. scripts/voix.py l'enregistre.
   voix: [

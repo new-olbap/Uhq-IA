@@ -45,9 +45,9 @@ export const voyage = (film: Film, i: number) => {
     });
   });
 
-  // Le prompt sur sa plaque : une lettre, un objet.
+  // Le début du prompt, en grand, sur sa plaque : une lettre, un objet.
   const texte = p0.texte.split('\n');
-  const page = mesurer(police.corps, texte);
+  const page = mesurer(police.corps, texte, 0.8);
   const recul = new T.Group();
   g.add(recul);
   const plaque = creerPlaque(s, recul, 9, page.h, {rayon: 0.55, epaisseur: 0.45});
@@ -57,12 +57,12 @@ export const voyage = (film: Film, i: number) => {
   const [encre, envolee] = [s.ambiance.encre, s.ambiance.lettre].map((color) => new T.MeshBasicMaterial({color, side: T.DoubleSide}));
   const formes = new Map([...new Set(texte.join('').replaceAll(' ', ''))].map((c) => [c, aPlat(police.corps, [c], page.taille).geo]));
   const imprimees = texte.flatMap((ligne, r) =>
-    [...ligne].flatMap((c, n) => {
-      if (c === ' ') return [];
+    // Trois exemplaires de chacune, l'un sur l'autre : de quoi remplir l'image quand elles s'envolent.
+    [...ligne].flatMap((c, n) => Array.from({length: c === ' ' ? 0 : 3}, () => {
       const o = new T.Mesh(formes.get(c), encre);
       g.add(o);
-      return [{c, o, prise: false, x: page.x + largeur(police.corps, ligne.slice(0, n + 1), page.taille, -0.02) - largeur(police.corps, c, page.taille, -0.02), y: BAS + page.h / 2 + page.y(r)}];
-    })
+      return {c, o, prise: false, x: page.x + largeur(police.corps, ligne.slice(0, n + 1), page.taille, -0.02) - largeur(police.corps, c, page.taille, -0.02), y: BAS + page.h / 2 + page.y(r)};
+    }))
   );
 
   // Le fil, d'un seul tenant : il détache les lettres, entoure le « 1 », passe au-dessus de chaque ligne, puis devient la corde que la voix fait vibrer.
@@ -91,7 +91,7 @@ export const voyage = (film: Film, i: number) => {
   voie.va(deux + 4, {tete: noue + 4 * vitesse}); // à partir d'ici, toujours à la même vitesse
   voie.va(trois, {queue: coude, tete: total});
   voie.va(trois + 30, {tete: total + 30 * vitesse});
-  const bille = new T.Mesh(new T.SphereGeometry(0.62, 48, 32), s.ambiance.lueur ? s.mat(s.ambiance.fil, {emissive: s.ambiance.fil}) : s.matieres.fil);
+  const bille = new T.Mesh(new T.SphereGeometry(0.62, 48, 32), s.matieres.fil);
   bille.castShadow = true;
   g.add(bille);
   // Chaque mot part de l'endroit où il est et fait courir une onde le long de la corde.
@@ -146,7 +146,9 @@ export const voyage = (film: Film, i: number) => {
       // Une explosion au ralenti : les lettres remplissent l'image jusqu'à ce que le « 1 » arrive.
       const t = avance(f, passes[n], {duree: 50, courbe: (u) => 1 - (1 - u) ** 2.4});
       o.material = t > 0.04 ? envolee : encre;
-      film.pose(o, {x: x * (1 + 1.2 * t) + 4 * alea(n) * t, y: y + (1.4 * (y - BAS - page.h / 2) + 5 * alea(n + 300) + 1) * t, z: 0.014 + (2 + 17 * Math.abs(alea(n + 600))) * t, rx: 4 * alea(n + 900) * t, ry: 3 * alea(n + 1200) * t, rz: 2 * alea(n + 1500) * t, e: 1 + 2.6 * t, o: prise && t ? 0 : 3.4 * (1 - t)});
+      // En attendant, elles frémissent : une vague les soulève à tour de rôle.
+      const fremit = (1 - t) * Math.max(0, Math.sin(f / 4 - 0.7 * x - 0.5 * y)) ** 6;
+      film.pose(o, {x: x * (1 + 1.2 * t) + 4 * alea(n) * t, y: y + (1.4 * (y - BAS - page.h / 2) + 5 * alea(n + 300) + 1) * t, z: 0.014 + 0.45 * fremit + (2 + 17 * Math.abs(alea(n + 600))) * t, rx: 4 * alea(n + 900) * t - 0.5 * fremit, ry: 3 * alea(n + 1200) * t, rz: 2 * alea(n + 1500) * t, e: 1 + 1.8 * t, o: prise && t ? 0 : 3.4 * (1 - t)});
     });
     const piece = 2 * Math.PI * avance(f, un + 70, CAMERA, 24); // le « 1 » fait un tour sur lui-même, comme une pièce
     lettres.forEach(({objet, matiere, premier, source, dits, etapes}) => {

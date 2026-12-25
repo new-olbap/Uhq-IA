@@ -1,5 +1,5 @@
 // node scripts/rendre.mjs <numéro> : fabrique livraison/video-<numéro>, soit la vidéo, la couverture, le prompt et la légende.
-// Avec des réglages en plus, un essai dans travail/ : node scripts/rendre.mjs 1 '{"ambiance":"nuit","echelle":0.4,"prises":8}' [de-à]
+// Avec des réglages en plus, un essai dans travail/ : node scripts/rendre.mjs 1 '{"echelle":0.4,"prises":8}' [de-à]
 import {execFileSync} from 'node:child_process';
 import {mkdirSync, writeFileSync} from 'node:fs';
 
@@ -8,7 +8,7 @@ if (!/^\d+$/.test(numero ?? '')) throw new Error("Usage : node scripts/rendre.mj
 const {default: contenu} = await import(`../contenu/video-${numero}.ts`);
 
 const dossier = reglages ? 'travail' : `livraison/video-${numero}`;
-const nom = reglages ? `essai-${numero}-${JSON.parse(reglages).ambiance ?? 'citron'}` : 'video';
+const nom = reglages ? `essai-${numero}` : 'video';
 const brut = `travail/brut-${numero}-${nom}.mov`;
 mkdirSync(dossier, {recursive: true});
 mkdirSync('travail', {recursive: true});

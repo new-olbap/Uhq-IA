@@ -2,7 +2,7 @@
 import * as T from 'three';
 import {aPlat, encombrement, largeur, plaque, relief, tisser, type Police} from './formes';
 import {ecart, lisse, longueur, troncon, type P} from './fil';
-import {piste} from './mouvement';
+import {mix, piste} from './mouvement';
 import type {Studio} from './studio';
 
 export type Pose = {x?: number; y?: number; z?: number; rx?: number; ry?: number; rz?: number; e?: number; o?: number};
@@ -48,8 +48,9 @@ export const creerTexte = (dans: T.Object3D, police: Police, lignes: string[], t
   return Object.assign(g, {ecrit: (t: number) => geo.setDrawRange(0, fins[Math.round(t * fins.length) - 1] ?? 0)});
 };
 
-export const PAS = 1.5;
-export type Page = {taille: number; rangs: number; mots: {x: number; y: number}[]};
+const PAS = 1.5;
+/** `h` : la hauteur du texte. Pour chaque mot, sa place depuis le coin en haut à gauche, et sa taille `e`. */
+export type Page = {h: number; mots: {x: number; y: number; e: number}[]};
 /** Place des mots dans une largeur, à la plus grande taille qui tient. Si `coupe`, une ligne du texte peut prendre deux rangs de longueurs proches. */
 export const mettreEnPage = (police: Police, texte: string, l: number, h: number, max: number, coupe = true): Page => {
   const large = (mots: string[]) => largeur(police, mots.join(' '), 1, -0.02);
@@ -61,11 +62,12 @@ export const mettreEnPage = (police: Police, texte: string, l: number, h: number
   });
   // On coupe zéro, une, deux lignes… en commençant par les plus longues, et on garde la page la plus grosse, à peu de rangs si possible.
   const ordre = lignes.map((_, i) => i).sort((a, b) => large(lignes[b].un[0]) - large(lignes[a].un[0]));
-  return (coupe ? ordre.concat(-1) : [0]).map((_, n): Page => {
+  return (coupe ? ordre.concat(-1) : [0]).map((_, n) => {
     const rangs = lignes.flatMap((x, i) => (ordre.indexOf(i) < n ? x.deux : x.un));
-    const taille = Math.min(max, l / Math.max(...rangs.map(large)), h / (rangs.length * PAS));
-    return {taille, rangs: rangs.length, mots: rangs.flatMap((r, i) => r.map((_, k) => ({x: k ? largeur(police, `${r.slice(0, k).join(' ')} `, taille, -0.02) : 0, y: -i * PAS * taille})))};
-  }).sort((a, b) => b.taille * 0.95 ** b.rangs - a.taille * 0.95 ** a.rangs)[0];
+    const e = Math.min(max, l / Math.max(...rangs.map(large)), h / (rangs.length * PAS));
+    const mots = rangs.flatMap((r, i) => r.map((_, k) => ({x: k ? largeur(police, `${r.slice(0, k).join(' ')} `, e, -0.02) : 0, y: -(0.73 + i * PAS) * e, e})));
+    return {h: ((rangs.length - 1) * PAS + 0.8) * e, mots, note: e * 0.95 ** rangs.length};
+  }).sort((a, b) => b.note - a.note)[0];
 };
 
 /** Du texte dont chaque mot est un objet : il s'écrit lettre à lettre et passe d'une mise en page à l'autre. */
@@ -82,20 +84,20 @@ export const creerMots = (dans: T.Object3D, police: Police, texte: string, matie
   return {
     lettres: avant,
     mots,
-    /** Montre les `n` premières lettres, entre les pages `a` et `b` (t de 0 à 1), le premier rang au point (x, y). Rend la place du curseur. */
+    /** Montre les `n` premières lettres, entre les pages `a` et `b` (t de 0 à 1), leur coin en haut à gauche au point (x, y). Rend la place du curseur. */
     place: (n: number, a: Page, b: Page, t: number, x: number, y: number) => {
-      const taille = a.taille + (b.taille - a.taille) * t;
-      let curseur = {x, y, taille};
+      let curseur = {x, y: y + b.mots[0].y, e: b.mots[0].e};
       mots.forEach(({g, mot, fins, avant: d}, i) => {
         const vues = Math.min(mot.length, Math.round(n - d));
         g.visible = vues > 0;
         if (!g.visible) return;
         g.geometry.setDrawRange(0, fins[vues - 1]);
         const [p, q] = [a.mots[i] ?? b.mots[i], b.mots[i]];
+        const e = mix(p.e, q.e, t);
         // Le mot qui s'écrit est soulevé, puis il se pose sur la plaque.
-        g.position.set(x + p.x + (q.x - p.x) * t, y + p.y + (q.y - p.y) * t, 0.012 + 0.4 * Math.sin(Math.PI * t) + 0.16 * Math.max(0, 1 - (n - d) / (mot.length + 5)));
-        g.scale.setScalar(taille);
-        curseur = {x: g.position.x + largeur(police, mot.slice(0, vues), taille, -0.02), y: g.position.y, taille};
+        g.position.set(x + mix(p.x, q.x, t), y + mix(p.y, q.y, t), 0.012 + 0.4 * Math.sin(Math.PI * t) + 0.16 * Math.max(0, 1 - (n - d) / (mot.length + 5)));
+        g.scale.setScalar(e);
+        curseur = {x: g.position.x + largeur(police, mot.slice(0, vues), e, -0.02), y: g.position.y, e};
       });
       return curseur;
     },
@@ -155,30 +157,18 @@ export const creerMain = (s: Studio, dans: T.Object3D) => {
   return g;
 };
 
-/** Un tube plein, dans la matière du fil. Rend de quoi le retracer. */
-const creerTube = (s: Studio, dans: T.Object3D) => {
+/** Un tube plein. Rend de quoi le retracer. */
+const creerTube = (dans: T.Object3D, matiere: T.Material) => {
   const geo = new T.BufferGeometry();
-  const g = new T.Mesh(geo, s.matieres.fil);
-  g.castShadow = !s.ambiance.lueur;
-  g.receiveShadow = true;
+  const g = new T.Mesh(geo, matiere);
+  g.castShadow = true; // il n'en reçoit pas : celles des lettres y feraient des taches
   dans.add(g);
-  const [c1, c2] = [s.ambiance.fil, s.ambiance.filBout ?? s.ambiance.fil].map((c) => new T.Color(c));
-  const trace = (pts: T.Vector3[], rayon: number) => {
-    tisser(geo, pts, rayon);
-    if (!s.ambiance.lueur) return;
-    const long = geo.getAttribute('long') as T.BufferAttribute;
-    if (geo.getAttribute('color')?.count !== long.count) geo.setAttribute('color', new T.BufferAttribute(new Float32Array(long.count * 3), 3));
-    const couleurs = geo.getAttribute('color') as T.BufferAttribute;
-    const c = new T.Color();
-    for (let i = 0; i < long.count; i++) c.lerpColors(c1, c2, long.getX(i)).multiplyScalar(s.ambiance.lueur).toArray(couleurs.array, i * 3);
-    couleurs.needsUpdate = true;
-  };
-  return {g, trace, teinte: (t: number) => new T.Color().lerpColors(c1, c2, t)};
+  return {g, trace: (pts: T.Vector3[], rayon: number) => tisser(geo, pts, rayon)};
 };
 
 /** Un trait fin qui se dessine le long de `pts` : on montre le morceau entre `de` et `a`, de 0 à 1. */
-export const creerTrait = (s: Studio, dans: T.Object3D, pts: P[], rayon: number) => {
-  const {g, trace} = creerTube(s, dans);
+export const creerTrait = (s: Studio, dans: T.Object3D, pts: P[], rayon: number, matiere: T.Material = s.matieres.fil) => {
+  const {g, trace} = creerTube(dans, matiere);
   const total = longueur(pts);
   return (de: number, a: number) => {
     g.visible = a - de > 0.005;
@@ -191,7 +181,11 @@ const FINESSE = 20;
 export const grains = (l: number, rayon = 0.31) => Math.max(24, Math.min(500, Math.ceil(l / (rayon * 0.5))));
 /** Le fil : un seul chemin pour toute la vidéo, dont on montre le morceau entre la queue et la tête. */
 export const creerFil = (s: Studio) => {
-  const {g, trace, teinte} = creerTube(s, s.monde);
+  const matiere = s.matieres.fil.clone();
+  const {g, trace} = creerTube(s.monde, matiere);
+  const [calme, vive] = [s.ambiance.tranche, s.ambiance.fil].map((c) => new T.Color(c));
+  const eclat = piste({v: 1});
+  eclat.va(-30);
   const jalons: P[] = [];
   const etapes: [number, number, number, number?][] = [];
   const longueurs = piste({queue: 0, tete: 0, rayon: 0.31});
@@ -215,16 +209,18 @@ export const creerFil = (s: Studio) => {
     },
     /** Des images `de` à `a`, le fil quitte son chemin et passe par les points que rend `ou` (aucun : on ne le voit pas). */
     libre: (de: number, a: number, ou: (f: number) => P[]) => void libres.push([de, a, ou]),
+    /** Un seul élément vif par écran : à l'image `f`, le fil passe sa couleur à ce qu'il faut regarder (0), ou la reprend (1). */
+    vif: (f: number, v: 0 | 1) => {
+      eclat.va(f);
+      eclat.va(f + 12, {v});
+    },
     joue: (f: number) => {
       const {queue, tete, rayon} = longueurs.a(f);
       const libre = libres.find(([de, a]) => f >= de && f < a);
       const pts = (libre ? libre[2](f) : tete - queue > 0.02 ? troncon(chemin, queue, tete, grains(tete - queue, rayon)) : []).map((p) => new T.Vector3(...p));
-      const n = pts.length;
-      g.visible = n > 0;
-      if (!g.visible) return;
-      trace(pts, rayon);
-      s.lumineux.points = pts;
-      s.lumineux.couleurs = pts.map((_, i) => teinte(i / (n - 1)));
+      g.visible = pts.length > 0;
+      if (g.visible) trace(pts, rayon);
+      matiere.color.lerpColors(calme, vive, eclat.a(f).v);
     },
   };
 };

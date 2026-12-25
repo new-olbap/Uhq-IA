@@ -83,6 +83,8 @@ export const comparaison = (film: Film, i: number) => {
   film.son('pose', t2, 0.6);
   film.secoue(t2, 0.6);
   film.son('trait', t2 + 22, 0.3);
+  fil.vif(t2 + 8, 0);
+  fil.vif(a - 8, 1);
 
   const k = fil.par([ox - 6.6, 6, oz - 3], [ox - 5.6, 1.6, oz + 1.6], [ox - 2, 0.34, oz + 2.4], [ox + 3.4, 0.34, oz + 2], [ox + 5.8, 2, oz + 0.2], [ox + 6.2, 6, oz - 3], [ox + 3, 9.6, oz - 7]);
   fil.va(de + 18, k - 1.6, k + 2);

@@ -27,7 +27,7 @@ export default {
       apres: {nom: 'Avec skill', texte: '[…] une retouche gratuite\nsous 7 jours […]', dit: 'avec', fort: 'retouche gratuite'},
       mention: 'Exemple inventé',
     },
-    {type: 'fin', debut: 20, fin: 25, titre: 'Mets pause', texte: prompt, note: 'Envoie ça à ton IA, puis ajoute\nle skill dans ses réglages.'},
+    {type: 'fin', debut: 20, fin: 25, fil: 'trombone', titre: 'Mets pause', texte: prompt, note: 'Envoie ça à ton IA, puis ajoute\nle skill dans ses réglages.'},
   ],
   // La voix off : quand chaque phrase commence, et ce qu'elle dit. scripts/voix.py l'enregistre.
   voix: [

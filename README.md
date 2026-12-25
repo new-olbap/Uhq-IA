@@ -31,12 +31,12 @@ apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri
 Pour un essai rapide des trois premières secondes, en petit, dans `travail/` :
 
 ```bash
-node scripts/rendre.mjs 1 '{"ambiance":"citron","echelle":0.4,"prises":8}' 0-89
+node scripts/rendre.mjs 1 '{"echelle":0.4,"prises":8}' 0-89
 ```
 
 ## Changer les couleurs
 
-Elles sont toutes dans `src/ambiances.ts` : `citron` (bleu et citron vert), `menthe` et `nuit`. Celle des vidéos est choisie en haut de `src/index.tsx`. Si le fond n'est plus bleu, change aussi la ligne « Fond bleu » dans le prompt de `contenu/video-6.ts`.
+Elles sont toutes dans `src/ambiance.ts`. Si le fond n'est plus bleu, change aussi la ligne « Fond bleu » dans le prompt de `contenu/video-6.ts`.
 
 ## La voix off
 

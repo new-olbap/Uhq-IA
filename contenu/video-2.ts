@@ -64,7 +64,7 @@ Vélo visible et essayable à [ville / quartier]. Remise en main propre de préf
       },
       mention: 'Exemple inventé',
     },
-    {type: 'fin', debut: 15, fin: 19, titre: 'Enregistre', texte: prompt},
+    {type: 'fin', debut: 15, fin: 19, fil: 'signet', titre: 'Enregistre', texte: prompt},
   ],
   // La voix off : quand chaque phrase commence, et ce qu'elle dit. scripts/voix.py l'enregistre.
   voix: [

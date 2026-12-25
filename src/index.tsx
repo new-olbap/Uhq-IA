@@ -8,7 +8,7 @@ import video6 from '../contenu/video-6';
 import {type Reglages, Video} from './Video';
 
 const videos = [video1, video2, video3, video4, video5, video6];
-const reglages: Reglages = {ambiance: 'citron', echelle: 1, prises: 16};
+const reglages: Reglages = {echelle: 1, prises: 16};
 
 registerRoot(() =>
   videos.map((contenu) => (

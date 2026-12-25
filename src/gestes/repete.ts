@@ -60,6 +60,7 @@ export const repete = (film: Film, i: number) => {
 
   const k = fil.par([ox - 8, 9, oz - 7], [ox - 6.4, 4, oz - 2], [ox - 4.6, 0.34, oz + 1.8], [ox + 1, 0.34, oz + 2.4], [ox + 5.6, 0.6, oz + 1], [ox + 6.8, 4, oz - 2], [ox + 6, 10, oz - 4], [ox + 1, 14, oz - 6]);
   fil.va(premier, k - 1, k + 2.4);
+  fil.vif(bulles[1].t - 8, 0);
   fil.va(dernier, k + 0.8, k + 4.2);
   fil.va(a - 4, k + 2, k + 5.6);
   return 1;

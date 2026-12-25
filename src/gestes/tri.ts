@@ -60,7 +60,7 @@ export const tri = (film: Film, i: number) => {
       // De plus en plus vite, du bas vers le haut.
       const tombe = -14 + 92 * (ordre.indexOf(j) / 39) ** 0.65;
       if (tombe > 0 && ordre.indexOf(j) % 2) film.son('carte', tombe, 0.16 + 0.004 * ordre.indexOf(j), j % 4);
-      const tourne = {pareil: trente + 3 + 2 * (r + c), pub: rien0 - 3 + 3 * rang, toi: rien + 14 + 2 * rang}[genre];
+      const tourne = {pareil: trente + 3 + 2 * (r + c), pub: rien0 - 3 + 3 * rang, toi: Infinity}[genre];
       return {objet, centre, papier, couleur, genre, rang, tombe, tourne, x: (c - 2) * DX, y: SOL + H / 2 + (RANGS - 1 - r) * DY, j};
     });
   // 30 + 5 + 5 = 40, le compte annoncé.
@@ -69,11 +69,12 @@ export const tri = (film: Film, i: number) => {
   const texte = largeur(police.corps, reponse, 0.66, -0.02);
   const prete = creerPlaque(s, g, texte + 1, 1.5, {rayon: 0.5, epaisseur: 0.35, matiere: s.mat(encre === '#ffffff' ? tranche : encre, {roughness: 0.4})});
   creerTexte(prete, police.corps, [reponse], 0.66, new T.MeshBasicMaterial({color: '#ffffff'}), -texte / 2, -0.24);
-  const lit = creerTrait(s, prete, [[-texte / 2, -0.47, 0.06], [texte / 2, -0.47, 0.06]], 0.05);
+  const lit = creerTrait(s, prete, [[-texte / 2, -0.47, 0.06], [texte / 2, -0.47, 0.06]], 0.05, s.matieres.plaque);
   // Le compteur : une réponse prête, puis 30.
   const fois = Array.from({length: 30}, (_, k) => creerMot(s, g, police.titre, `×${k + 1}`, 1.2));
   const compter = {duree: 62, courbe: (w: number) => 1 - (1 - w) ** 1.6}; // vite, puis de moins en moins
   const compte = (f: number) => Math.round(mix(1, 30, avance(f, reponses, compter)));
+  fil.vif(reste - 30, 0);
   const bouton = creerBouton(film, g, valider, {x: 0, y: 1.6, z: 1.6}, [tu - 2, valide, cest - 14]);
 
   // Où est la pile : devant, puis en retrait pendant qu'on parle des 5, puis au-dessus du bouton.
@@ -112,6 +113,7 @@ export const tri = (film: Film, i: number) => {
         // Ils attendent au-dessus, puis viennent un par un devant toi.
         const [t, u] = [avance(f, range - 4 + 2 * rang, CAMERA, 22), avance(f, reste - 12 - (4 - rang) * 5, CAMERA, 13)];
         const part = avance(f, tu - 20 + rang, SORTIE, 12);
+        [papier.color, couleur.color].forEach((c, k) => c.lerpColors(neutre[k], TEINTES.toi[k], u)); // ils s'allument quand la voix en parle
         const [l, h] = [mix(L, LISTE, u), mix(H, RANG - 0.2, u)];
         (objet as ReturnType<typeof creerPlaque>).taille(l, h);
         centre.scale.setScalar(mix(1, 2.7, u));

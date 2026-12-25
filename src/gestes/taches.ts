@@ -73,6 +73,7 @@ export const taches = (film: Film, i: number) => {
   const caseVide = (k: number) => SOL + H2 + 0.45 + (2 - k) * PAS + H / 2;
   const vides = fait.map(() => creerPlaque(s, g, 8.2, H, {rayon: 0.45, epaisseur: 0.2, matiere: s.mat('#' + new T.Color(s.ambiance.fond).lerp(new T.Color(s.ambiance.tranche), 0.35).getHexString(), {roughness: 0.5})}));
 
+  fil.vif(agent - 20, 1);
   const X = ROUTE[3];
   const bouton = creerBouton(film, g, plans[3].bouton!, {x: X, y: 1.75, z: 1.6}, [toi - 3, valide, a - 20]);
 
@@ -108,7 +109,8 @@ export const taches = (film: Film, i: number) => {
       });
       coche.scale.setScalar(1 - 0.4 * u);
       coche.position.set(l / 2 - 1.55 * (1 - 0.4 * u), -0.4 * (1 - 0.4 * u), 0.012);
-      (c.fond.material as T.MeshStandardMaterial).color.copy(v > 0.5 ? citron : blanc);
+      // L'agent lui donne sa couleur le temps de la retourner : faite, elle redevient calme.
+      (c.fond.material as T.MeshStandardMaterial).color.lerpColors(blanc, citron, v > 0.5 ? 1 - avance(f, vers + 4, CAMERA, 14) : 0);
       film.pose(c, {
         x: mix(mix(f < tombe[k] - 9 ? 0 : TAS[k][0], ROUTE[k], route), x - 15 * quitte, u),
         y: mix(mix(y, SOL + H2 / 2 + (k === 3 ? monte : 0), route), caseVide(k), u) + 3.4 * Math.sin(Math.PI * route) + 5 * (k === 3 ? envoi : 0),

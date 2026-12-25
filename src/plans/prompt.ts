@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {creerMot, creerMots, creerPlaque, creerTrait, mettreEnPage, PAS} from '../acteurs';
+import {creerMot, creerMots, creerPlaque, creerTrait, mettreEnPage} from '../acteurs';
 import {arc, type P} from '../fil';
 import type {Film} from '../film';
 import {largeur, plaque} from '../formes';
@@ -24,15 +24,22 @@ export const prompt = (film: Film, i: number) => {
 
   const titres = creerTitres(film, g, plans.flatMap((p) => (p.titre ? [{texte: p.titre, d: p.debut * 30, sort: p.fin * 30 === a ? a + 6 : p.fin * 30 - 3}] : [])));
 
-  // À chaque plan, le texte s'allonge et trouve une nouvelle mise en page. La dernière est celle du prompt entier.
+  // Chaque nouvelle ligne s'écrit en grand, puis va se ranger, petite et pâle, à sa place dans le prompt entier.
   const compte = (t: string) => t.replace(/[ \n]/g, '').length;
   const deja = plans[0].deja ?? '';
   const textes = plans.map((p) => p.texte);
+  const entier = mettreEnPage(police.corps, textes.join('\n'), LARGE - 1, 6, 0.95, false);
+  const pageDe = (k: number) => {
+    if (!k) return mettreEnPage(police.corps, [deja, textes[0]].join('\n').trim(), LARGE - 1, 6, 0.95, !deja);
+    const rangees = entier.mots.slice(0, textes.slice(0, k).join('\n').split(/[ \n]/).length);
+    const neuve = mettreEnPage(police.corps, textes[k], LARGE - 1, 3.9, 0.8);
+    const y0 = rangees.at(-1)!.y - 0.55;
+    return {h: neuve.h - y0, mots: [...rangees, ...neuve.mots.map((m) => ({...m, y: m.y + y0}))]};
+  };
   let titre = 0;
   const frappes = plans.map((p, k) => {
     const [d, fin] = [p.debut * 30, p.fin * 30];
-    const texte = [...(deja ? [deja] : []), ...textes.slice(0, k + 1)].join('\n');
-    const page = mettreEnPage(police.corps, texte, LARGE - 1, 6, 0.95, !deja && k < 3);
+    const page = pageDe(k);
     const n = compte(p.texte);
     // La première demande s'écrit au rythme de la voix qui la lit, les suivantes plus vite.
     const etapes: [number, number][] = [];
@@ -42,7 +49,7 @@ export const prompt = (film: Film, i: number) => {
       const lus = p.texte.split(/[ \n]/).map((mot) => ({mot, t: (dit = film.quand(mot, dit))}));
       lus.forEach(({mot, t}, j) => etapes.push([t, lues], [Math.min(t + 12, lus[j + 1]?.t ?? Infinity), (lues += mot.length)]));
     }
-    return {p, d, fin, page, h: 2 * MARGE + ((page.rangs - 1) * PAS + 0.8) * page.taille, etapes, t0: etapes[0][0], t1: etapes.at(-1)![0], n, haut: p.titre ? titres.haut(titre++) : 0};
+    return {p, d, fin, page, h: 2 * MARGE + page.h, etapes, t0: etapes[0][0], t1: etapes.at(-1)![0], n, haut: p.titre ? titres.haut(titre++) : 0};
   });
   const ecrites = (f: number, etapes: [number, number][]) => {
     const j = etapes.findIndex(([t]) => t > f);
@@ -65,14 +72,14 @@ export const prompt = (film: Film, i: number) => {
     const n = frappes.reduce((x, t) => x + ecrites(f, t.etapes), compte(deja));
     const [p, q] = [frappes[Math.max(0, k - 1)], frappes[k]];
     const t = k ? avance(f, q.d - 1, CAMERA, 16) : 1;
-    const c = mots.place(n, p.page, q.page, t, -LARGE / 2 + 0.5, h / 2 - MARGE - 0.73 * mix(p.page.taille, q.page.taille, t));
+    const c = mots.place(n, p.page, q.page, t, -LARGE / 2 + 0.5, h / 2 - MARGE);
     const rallume = deja ? 0 : avance(f, frappes.at(-1)!.t1, ARRIVEE); // le prompt est complet
     encres.forEach((x, j) => {
       const rang = k + encres.length - frappes.length - j; // depuis combien de lignes elle est écrite
       x.lerpColors(encre, pale, (1 - rallume) * (rang > 1 ? 1 : rang === 1 ? t : 0));
     });
-    curseur.position.set(c.x + 0.1 * c.taille + 0.05, c.y + 0.36 * c.taille, 0.06);
-    curseur.scale.setScalar(c.taille);
+    curseur.position.set(c.x + 0.1 * c.e + 0.05, c.y + 0.36 * c.e, 0.06);
+    curseur.scale.setScalar(c.e);
     curseur.visible = (f >= q.t0 - 4 && f < q.t1 + 2) || Math.floor(f / 15) % 2 === 0;
     cercle?.(f);
 
@@ -106,7 +113,7 @@ export const prompt = (film: Film, i: number) => {
     texte.split(/[ \n]/).forEach(() => (mots.mots[mis++].g.material = matiere));
     return matiere.color;
   });
-  const curseur = new T.Mesh(plaque(0.13, 1.15, 0.06, 0.1), s.mat(s.ambiance.fil, {roughness: 0.3, emissive: s.ambiance.fil, emissiveIntensity: 0.3}));
+  const curseur = new T.Mesh(plaque(0.1, 1.15, 0.05, 0.1), s.matieres.encre);
   carte.add(curseur);
 
   const fort = plans[0].entoure;
@@ -115,16 +122,19 @@ export const prompt = (film: Film, i: number) => {
     const {page, h} = frappes[0];
     const n = mots.mots.findIndex((_, k) => mots.mots.slice(k, k + fort.split(' ').length).map((m) => m.mot).join(' ') === fort);
     const dernier = n + fort.split(' ').length - 1;
-    const [x0, x1] = [page.mots[n].x, page.mots[dernier].x + largeur(police.corps, mots.mots[dernier].mot, page.taille, -0.02)];
-    const y = h / 2 - MARGE - 0.73 * page.taille + page.mots[n].y + 0.3 * page.taille;
+    const {x: x0, y: pied, e} = page.mots[n];
+    const x1 = page.mots[dernier].x + largeur(police.corps, mots.mots[dernier].mot, e, -0.02);
+    const y = h / 2 - MARGE + pied + 0.3 * e;
     // Un ovale un peu carré, pour ne pas toucher les lettres.
     const tour = arc([0, 0, 0], 1, 1, 100, -290).map(([u, v]): P => {
       const [c, w] = [u, v].map((q) => Math.sign(q) * Math.abs(q) ** 0.55);
-      return [-LARGE / 2 + 0.5 + (x0 + x1) / 2 + c * ((x1 - x0) / 2 + 0.3), y + w * 0.76 * page.taille, 0.14];
+      return [-LARGE / 2 + 0.5 + (x0 + x1) / 2 + c * ((x1 - x0) / 2 + 0.3), y + w * 0.76 * e, 0.14];
     });
     const trait = creerTrait(s, carte, tour, 0.075);
     const t = film.quand(fort.split(' ').at(-1)!, de);
     film.son('trait', t + 10, 0.35);
+    fil.vif(t - 4, 0);
+    fil.vif(a - 14, 1);
     return (f: number) => trait(0, avance(f, t, ARRIVEE, 20));
   })() : undefined;
 
@@ -143,7 +153,7 @@ export const prompt = (film: Film, i: number) => {
   film.secoue(a + 6, 0.8);
 
   // La caméra commence tout près de la frappe, s'écarte assez pour garder ce qui est écrit dans le cadre, puis revient de face.
-  const rang = (combien: number) => Math.max(0, ...frappes[0].page.mots.slice(0, combien).map(({x}, k) => x + largeur(police.corps, mots.mots[k].mot, frappes[0].page.taille, -0.02)));
+  const rang = (combien: number) => Math.max(0, ...frappes[0].page.mots.slice(0, combien).map(({x, e}, k) => x + largeur(police.corps, mots.mots[k].mot, e, -0.02)));
   const cadre = (l: number) => ({zoom: 8.7 / l, x: ox - 4 + l / 2});
   frappes.forEach((t, k) => {
     const cote = k % 2 ? 1 : -1;

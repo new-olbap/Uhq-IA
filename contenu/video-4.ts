@@ -9,7 +9,7 @@ export default {
     {type: 'pile', geste: 'taches', debut: 7, fin: 12, titre: "L'agent,\nlui, avance"},
     {type: 'pile', geste: 'taches', debut: 12, fin: 16, titre: "Il s'arrête.\nTu valides.", bouton: 'Valider'},
     {type: 'phrase', geste: 'barre', debut: 16, fin: 20, texte: 'Quelle IA\nchoisir ?', motFort: 'choisir ?'},
-    {type: 'fin', debut: 20, fin: 24, titre: 'Quelle tâche\ntu ne veux plus\njamais refaire ?', note: 'Dis-moi ta tâche en commentaire.'},
+    {type: 'fin', debut: 20, fin: 24, fil: 'bulle', titre: 'Quelle tâche\ntu ne veux plus\njamais refaire ?', note: 'Dis-moi ta tâche en commentaire.'},
   ],
   // La voix off : quand chaque phrase commence, ce qu'elle dit, et la lecture la plus naturelle. scripts/voix.py l'enregistre.
   voix: [

@@ -1,9 +1,11 @@
 import * as T from 'three';
+import {creerPlaque} from '../acteurs';
 import {arc, type P} from '../fil';
-import {avance, CAMERA, CHUTE, mix, ressort} from '../mouvement';
+import {plaque} from '../formes';
+import {ARRIVEE, avance, CAMERA, CHUTE, mix, ressort} from '../mouvement';
 import type {Geste} from '.';
 
-/** Le fil encercle les mots forts, puis les emporte : ils restent à l'écran pendant que le décor défile, et tombent dans le champ du plan suivant. */
+/** Le fil encercle les mots forts. Derrière, une allée de champs de saisie se lève : la même ligne s'écrit dans chacun. Puis les mots la traversent et tombent dans le champ du plan suivant. */
 export const boucle: Geste = (film, {de, a, mots, lignes}) => {
   const {x: ox, z: oz} = film.ici;
   const forts = mots.filter((m) => m.fort);
@@ -45,6 +47,32 @@ export const boucle: Geste = (film, {de, a, mots, lignes}) => {
     };
   });
 
+  const {s} = film;
+  const teinte = (t: number) => s.mat('#' + new T.Color(s.ambiance.fond).lerp(new T.Color(s.ambiance.tranche), t).getHexString(), {roughness: 0.5});
+  const [champ, vieille] = [teinte(0.28), teinte(0.6)];
+  const leve = film.quand('prompts', de) + 4;
+  const g = film.acte(de - 1, a + 24, (f) => {
+    allee.forEach(({c, neuve, cote}, k) => {
+      const rang = Math.floor(k / 2);
+      const v = ressort(f, leve + 2 * k, 18, 0.5);
+      film.pose(c, {x: cote * 8, y: mix(-3, 2.6, v), z: -8 - 7 * rang, ry: -0.6 * cote, rx: 0.8 * (1 - v), o: f >= leve + 2 * k ? 1 : 0});
+      neuve.scale.x = Math.max(1e-3, avance(f, tire - 4 + 2.5 * k, ARRIVEE));
+    });
+  });
+  g.position.copy(film.ici);
+  const allee = Array.from({length: 10}, (_, k) => {
+    const c = creerPlaque(s, g, 6.4, 4.4, {rayon: 0.6, epaisseur: 0.45, matiere: champ});
+    const barre = (l: number, y: number, matiere: T.Material) => {
+      const b = new T.Mesh(plaque(l, 0.5, 0.25, 0.06).translate(l / 2, 0, 0), matiere);
+      b.position.set(-2.6, y, 0.05);
+      c.add(b);
+      return b;
+    };
+    [4.6, 3.2].forEach((l, j) => barre(l - (k % 3) * 0.4, 1.1 - j, vieille));
+    film.son('carte', leve + 2 * k, 0.16, k % 4);
+    return {c, neuve: barre(5.2, -1, s.matieres.plaque), cote: k % 2 ? 1 : -1};
+  });
+
   const haut = lignes[0].haut;
   film.camera.va(de - 1, {x: ox, y: haut / 2, z: oz, zoom: 0.96, azimut: 15, elevation: 7, roulis: -2.5, ouverture: 1});
   film.camera.va(a - 45, {azimut: 3, roulis: 0, zoom: 1, elevation: 5});
@@ -52,7 +80,7 @@ export const boucle: Geste = (film, {de, a, mots, lignes}) => {
 
   // Il arrive et repart par la droite, entre les lignes : rien ne passe devant les autres mots, ni devant ceux qui volent.
   const tour = arc([ox + cx, milieu, oz + 0.1], rx, ry, 52, 340, 12);
-  const k = film.fil.par([ox + 30, 22, oz - 40], [ox + 10, milieu + 3.4, oz - 5], [ox + 6.4, milieu + 1.5, oz - 1], ...tour, [ox + cx + rx + 2.2, milieu - 0.1, oz - 0.6] as P, [ox + 10, haut + 1, oz - 6], [ox + 13, 7, oz - 16], [ox + 13, 5, oz - 26], [ox + 11, 6, oz - 38]);
+  const k = film.fil.par([ox + 30, 22, oz - 40], [ox + 10, milieu + 3.4, oz - 5], [ox + 6.4, milieu + 1.5, oz - 1], ...tour, [ox + cx + rx + 2.2, milieu - 0.1, oz - 0.6] as P, [ox + 10, haut + 1, oz - 6], [ox + 12, 9, oz - 16], [ox + 11, 8, oz - 26], [ox + 10, 7, oz - 38]);
   film.fil.va(de - 1, k + 0.6, k + 2.6, 0.2);
   film.fil.va(serre + 14, k + 1.4, k + 15.2, 0.2);
   film.fil.va(tire, k + 2.6, k + 16, 0.2);

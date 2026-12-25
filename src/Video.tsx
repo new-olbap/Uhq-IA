@@ -2,7 +2,6 @@ import {loadFont} from '@remotion/fonts';
 import {Audio} from '@remotion/media';
 import {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {AbsoluteFill, cancelRender, continueRender, delayRender, staticFile, useCurrentFrame} from 'remotion';
-import type {AMBIANCES} from './ambiances';
 import {monter} from './film';
 import {Son} from './sons';
 import type {Contenu} from './types';
@@ -10,15 +9,15 @@ import type {Contenu} from './types';
 loadFont({family: 'Inter', url: staticFile('polices/Inter-Medium.otf')}).catch(cancelRender);
 
 /** `echelle` et `prises` baissent la qualité pour un aperçu rapide. */
-export type Reglages = {ambiance: keyof typeof AMBIANCES; echelle: number; prises: number};
+export type Reglages = {echelle: number; prises: number};
 
-export const Video = ({contenu, ambiance, echelle, prises}: Reglages & {contenu: Contenu}) => {
+export const Video = ({contenu, echelle, prises}: Reglages & {contenu: Contenu}) => {
   const f = useCurrentFrame();
   const toile = useRef<HTMLCanvasElement>(null);
   const [film, setFilm] = useState<Awaited<ReturnType<typeof monter>>>();
   const [attente] = useState(() => delayRender('Montage du décor'));
   useEffect(() => {
-    monter(toile.current!, contenu, ambiance, echelle, staticFile).then(setFilm).catch(cancelRender);
+    monter(toile.current!, contenu, echelle, staticFile).then(setFilm).catch(cancelRender);
   }, []);
   useLayoutEffect(() => film?.dessine(f, prises), [film, f]);
   // Après le premier dessin, pour ne jamais capturer un écran vide.

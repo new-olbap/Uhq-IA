@@ -13,7 +13,7 @@ export default {
     {...pile, debut: 12, fin: 17, titre: '5 ont besoin\nde toi'},
     {...pile, debut: 17, fin: 19, titre: 'Tu relis,\ntu valides'},
     {...pile, debut: 19, fin: 21, titre: "C'est parti"},
-    {type: 'fin', debut: 21, fin: 25, titre: 'Ta tâche\nla plus\nrépétitive ?', note: 'Écris-moi.', mention: 'Démonstration'},
+    {type: 'fin', debut: 21, fin: 25, fil: 'enveloppe', titre: 'Ta tâche\nla plus\nrépétitive ?', note: 'Écris-moi.', mention: 'Démonstration'},
   ],
   // La voix off : quand chaque phrase commence, et ce qu'elle dit. scripts/voix.py l'enregistre.
   voix: [

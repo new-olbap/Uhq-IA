@@ -41,6 +41,7 @@ export const different: Geste = (film, {plan, de, a, mots, lignes}) => {
   camera.va(a - 20, {azimut: -15, elevation: 5});
 
   const k = fil.par([ox - 26, 18, oz - 40], [ox - 8, haut + 3, oz - 8], [ox - 6, haut + 1.6, oz - 1.6], [ox + 0.5, haut + 1.2, oz - 0.4], [ox + 6.4, haut + 0.4, oz - 1.6], [ox + 7, 3, oz - 2], [ox + 5.2, 0.34, oz + 1.8], [ox, 0.34, oz + 2.4], [ox - 5.4, 0.34, oz + 1.8], [ox - 9, 2, oz + 1], [ox - 14, 7, oz + 2]);
+  fil.vif(-14, 0); // le signe est vif, le fil attend son tour
   fil.va(de - 1, k + 1, k + 3.4);
   fil.va(pas, k + 1.8, k + 5.4);
   fil.va(a - 14, k + 5.2, k + 9);

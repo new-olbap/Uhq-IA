@@ -39,12 +39,13 @@ export const fiche = (film: Film, i: number) => {
     return {marque, texte};
   });
 
-  // La couverture tourne autour de son bord gauche. Elle a la couleur du fil.
+  // La couverture tourne autour de son bord gauche. Elle a la couleur du fil, et du papier au dos : ouverte, elle laisse la page se lire.
   const pivot = new T.Group();
   pivot.position.set(-LARGE / 2, 0, EPAIS + 0.12);
   page.add(pivot);
   const couverture = creerPlaque(s, pivot, LARGE, h, {rayon: 0.5, epaisseur: EPAIS, matiere: s.mat(s.ambiance.fil, {roughness: 0.35})});
   couverture.position.x = LARGE / 2;
+  creerPlaque(s, couverture, LARGE - 0.06, h - 0.06, {rayon: 0.47, epaisseur: 0.04}).position.z = 0.02 - EPAIS;
   const nom = p.nom!.split('\n');
   const tn = Math.min(0.9, 7.9 / Math.max(...nom.map((l) => largeur(police.titre, l, 1, -0.02))));
   creerTexte(couverture, police.corps, ['Skill'], 0.46, s.matieres.sombre, -4, h / 2 - 1);
@@ -99,6 +100,7 @@ export const fiche = (film: Film, i: number) => {
   fil.va(d2, k + 1.4, k + 4.4);
   fil.va(ouvre, k + 2, k + 5.2);
   fil.va(a - 6, k + 3.4, k + 7);
+  fil.vif(a - 14, 1);
   film.relais = {c: demande, y: SOL + h + 0.25 + hd / 2, l: LARGE, h: hd};
   return 2;
 };

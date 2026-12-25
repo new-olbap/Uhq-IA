@@ -1,3 +1,5 @@
+import type {SIGNATURES} from './plans/signatures';
+
 /** Un mot de la voix et la seconde où il commence. */
 export type Mot = {mot: string; t: number};
 
@@ -95,6 +97,7 @@ export type PlanFin = Commun & {
   titre: string;
   texte?: string; // le prompt entier, fixe et net
   note?: string; // une précision sous le prompt
+  fil: keyof typeof SIGNATURES; // ce que le fil dessine pour finir
 };
 
 export type Plan = PlanPhrase | PlanPrompt | PlanComparaison | PlanDiaporama | PlanPile | PlanFiche | PlanFin;
