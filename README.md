@@ -40,14 +40,22 @@ Elles sont toutes dans `src/ambiances.ts` : `citron` (bleu et citron vert), `men
 
 ## La voix off
 
-`scripts/voix.py` dit les phrases de `contenu/video-N.ts` et relève le moment de chaque mot. Les images suivent ces moments. La voix est une voix de synthèse, celle du modèle Kokoro : licence Apache 2.0, usage professionnel compris.
+`scripts/voix.py` dit les phrases de `contenu/video-N.ts` et relève le moment de chaque mot. Les images suivent ces moments. C'est une voix d'homme de synthèse : `scripts/voix.wav` en donne trois secondes, et le modèle VoxCPM2 dit tous les textes avec elle (licence Apache 2.0, usage professionnel compris). Un second modèle écoute le résultat : il cale les mots et fait relire une phrase mal dite.
+
+Cette voix n'est l'enregistrement de personne. Elle vient d'une description donnée à VoxCPM2 : « Energetic young French male content creator, clear friendly voice, natural intonation, a bit of enthusiasm ».
+
+Il faut Python 3.12, 5 Go de disque et 11 Go de mémoire libres. Une lecture prend environ 3 minutes.
 
 ```bash
-python3 -m venv travail/venv && travail/venv/bin/pip install onnxruntime==1.29.0 sherpa-onnx==2.0.4 numpy==2.5.3 misaki==0.7.4 espeakng-loader==0.2.4 phonemizer-fork==3.3.2
+python3 -m venv travail/venv && travail/venv/bin/pip install voxcpm==2.0.3 torch==2.9.1 torchaudio==2.9.1 transformers==4.57.3 misaki==0.9.4 phonemizer-fork==3.3.2 espeakng-loader==0.2.4
 ```
 
 ```bash
-mkdir -p travail/modeles && for m in tts-models/kokoro-multi-lang-v1_0 asr-models/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8; do curl -L "https://github.com/k2-fsa/sherpa-onnx/releases/download/$m.tar.bz2" | tar -xj -C travail/modeles; done
+for m in openbmb/VoxCPM2 Cnam-LMSSC/wav2vec2-french-phonemizer; do d="travail/modeles/$(basename "$m" | tr A-Z a-z)"; travail/venv/bin/hf download "$m" --local-dir "$d"; done
+```
+
+```bash
+sed -i.bak 's/bfloat16/float32/' travail/modeles/voxcpm2/config.json
 ```
 
 ```bash

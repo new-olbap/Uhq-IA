@@ -14,10 +14,15 @@ export default {
   // La voix off : quand chaque phrase commence, et ce qu'elle dit. scripts/voix.py l'enregistre.
   voix: [
     [0.05, "Un agent IA, c'est pas un chatbot."],
-    [3.1, "Le chatbot te répond. Et après, c'est toi qui fais tout."],
-    [7.1, "L'agent, lui, avance : il lit, il trie, il prépare."],
+    [3.1, 'Le chatbot te répond.'],
+    [5.05, "Et après, c'est toi qui fais tout."],
+    [7.1, "L'agent, lui, avance :"],
+    [8.85, 'il lit,'],
+    [9.65, 'il trie,'],
+    [10.45, 'il prépare.'],
     [12.1, "Et il s'arrête avant d'envoyer. C'est toi qui valides."],
-    [16.1, "Donc la vraie question, c'est pas quelle IA choisir."],
+    [16.1, 'Donc la vraie question,'],
+    [17.45, "c'est pas quelle IA choisir."],
     [20.1, "C'est quelle tâche tu veux plus jamais refaire."],
   ],
   legende: 'Dis-moi ta tâche en commentaire, je te dis franchement si un agent peut la faire.',

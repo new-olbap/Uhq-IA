@@ -42,7 +42,7 @@ Vélo visible et essayable à [ville / quartier]. Remise en main propre de préf
       type: 'pile',
       geste: 'questions',
       debut: 8.7,
-      fin: 11.5,
+      fin: 11,
       titre: "L'IA\nte demande",
       questions: [
         {titre: '1. Le vélo', texte: 'quel type…, marque, modèle, taille… ?', reponse: 'VTT, taille M.'},
@@ -50,7 +50,7 @@ Vélo visible et essayable à [ville / quartier]. Remise en main propre de préf
         {titre: '3. La vente', texte: 'quel prix…, dans quelle ville… ?', reponse: '150 €, à Lyon.'},
       ],
     },
-    {type: 'pile', geste: 'questions', debut: 11.5, fin: 13, titre: 'Tu réponds\nen 3 mots', mention: 'Exemple inventé'},
+    {type: 'pile', geste: 'questions', debut: 11, fin: 13, titre: 'Tu réponds\nen 3 mots', mention: 'Exemple inventé'},
     {
       type: 'pile',
       geste: 'questions',
@@ -71,7 +71,8 @@ Vélo visible et essayable à [ville / quartier]. Remise en main propre de préf
     [0.05, 'Ajoute cette phrase à tous tes prompts.'],
     [3.1, 'Avant de répondre, pose-moi les questions qui te manquent.'],
     [7.1, "Au lieu d'inventer, l'IA te demande ce qu'elle ne sait pas."],
-    [11.6, 'Tu réponds en trois mots. Le résultat te ressemble.'],
+    [11.05, 'Tu réponds en trois mots.'], // tôt, pour laisser le temps de lire les réponses
+    [12.9, 'Le résultat te ressemble.'],
     [15.2, 'Enregistre, et essaie sur ton prochain prompt.'],
   ],
   prompt,

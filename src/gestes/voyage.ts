@@ -21,10 +21,10 @@ export const voyage = (film: Film, i: number) => {
   const diapos = (reste[3] as unknown as PlanDiaporama).diapos;
   const [tire, un, deux, trois] = [film.quand('prompt', 0), ...phrases.map((p) => film.quand(['Un', 'Deux', 'Trois'][phrases.indexOf(p)], p.debut * 30))];
   const enleve = film.quand('Enlève', trois);
-  const [ces, devient, repart] = [film.quand('ces', enleve), film.quand('devient', enleve), reste[3].fin * 30 - 14];
+  const [ces, diapo2, repart] = [film.quand('ces', enleve), film.quand('un', enleve), reste[3].fin * 30 - 14];
 
   // Tout se fige et perd ses couleurs, comme un diaporama : trois images fixes, coupées net. Puis ça repart.
-  film.temps = (f) => (f < enleve || f >= repart ? f : [enleve, ces, devient].findLast((c) => f >= c)!);
+  film.temps = (f) => (f < enleve || f >= repart ? f : [enleve, ces, diapo2].findLast((c) => f >= c)!);
   film.gris = (f) => (f < enleve ? 0 : 1 - avance(f, repart, CAMERA, 12));
 
   const g = film.acte(-1, ces, (f) => joue(f));
@@ -165,7 +165,7 @@ export const voyage = (film: Film, i: number) => {
   const [L, H, Y] = [9, 5.06, 4.6];
   const ecran = film.acte(ces, repart + 40, (f) => {
     film.pose(diapo, {y: Y, z: 1.4 * bosse(f, repart, 14), rz: -0.05 * bosse(f, repart, 14)});
-    vues.forEach((v, k) => (v.visible = k === (f < devient ? 0 : 1)));
+    vues.forEach((v, k) => (v.visible = k === (f < diapo2 ? 0 : 1)));
   });
   const diapo = creerPlaque(s, ecran, L, H, {rayon: 0.12, epaisseur: 0.45});
   const vues = diapos.map((d) => {
@@ -198,7 +198,7 @@ export const voyage = (film: Film, i: number) => {
   film.son('trait', un + 20, 0.35);
   film.son('houle', deux + 6, 0.4);
   film.son('maree', trois + 4, 0.3);
-  for (const c of [enleve, ces, devient]) film.son('clic', c, 0.8);
+  for (const c of [enleve, ces, diapo2]) film.son('clic', c, 0.8);
   film.son('aspire', repart + 6, 0.45);
   return 5;
 };

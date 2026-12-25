@@ -18,10 +18,14 @@ export default {
   // La voix off : quand chaque phrase commence, et ce qu'elle dit. scripts/voix.py l'enregistre.
   voix: [
     [0.05, "Quarante messages ce matin. T'en lis combien ?"],
-    [3.1, 'Trente demandent la même chose. Cinq ne servent à rien.'],
-    [7.1, "L'agent les range, et prépare les réponses qui se ressemblent."],
-    [12.1, 'Il en reste cinq. Ceux-là, ils ont besoin de toi.'],
-    [17.1, "Tu relis, tu valides, c'est parti."],
+    [3.1, 'Trente demandent la même chose.'],
+    [5.15, 'Cinq ne servent à rien.'],
+    [7.1, "L'agent les range,"],
+    [8.75, 'et prépare les réponses qui se ressemblent.'],
+    [12.1, 'Il en reste cinq.'],
+    [13.8, 'Ceux-là, ils ont besoin de toi.'],
+    [17.1, 'Tu relis, tu valides,'],
+    [18.95, "c'est parti."],
     [21.2, "Ta tâche la plus répétitive, c'est quoi ? Écris-moi."],
   ],
   legende: 'Je crée des agents IA sur mesure. Raconte-moi la tâche qui te saoule.',

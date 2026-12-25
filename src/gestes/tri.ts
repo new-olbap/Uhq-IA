@@ -28,7 +28,7 @@ export const tri = (film: Film, i: number) => {
   const rien = film.quand('rien', rien0);
   const g = film.acte(-1, a + 10, (f) => joue(f));
   const debuts = [trente, rien0, agent, reste, tu, cest];
-  const titres = creerTitres(film, g, plans.slice(1).map((p, k) => ({texte: p.titre, d: debuts[k] - 3, sort: (debuts[k + 1] ?? a) - 5})));
+  const titres = creerTitres(film, g, plans.slice(1).map((p, k) => ({texte: p.titre, d: debuts[k] - 3, sort: (debuts[k + 1] ?? a) - (k === 4 ? 9 : 5)}))); // « C'est parti » tombe jusqu'au sol : « Tu relis » lui laisse le passage
 
   // Le premier titre, énorme, devant le mur qui se remplit.
   const rangs = justifier(police.titre, plans[0].titre.split('\n'), 8.2, {max: 3.9, ecart: 0.42}).map((r, k) => ({...r, dit: film.quand(['Quarante', 'messages', 'ce'][k], 0)}));

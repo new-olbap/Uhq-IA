@@ -22,8 +22,8 @@ La durée est la place prévue pour la phrase. Si tu vas plus vite ou plus lente
 |---|---|
 | 3 s | Ajoute cette phrase à tous tes prompts. |
 | 4 s | Avant de répondre, pose-moi les questions qui te manquent. |
-| 4,5 s | Au lieu d'inventer, l'IA te demande ce qu'elle ne sait pas. |
-| 3,5 s | Tu réponds en trois mots. Le résultat te ressemble. |
+| 4 s | Au lieu d'inventer, l'IA te demande ce qu'elle ne sait pas. |
+| 4 s | Tu réponds en trois mots. Le résultat te ressemble. |
 | 4 s | Enregistre, et essaie sur ton prochain prompt. |
 
 ## Vidéo 3 : Arrête de tout réexpliquer (25 s)

@@ -132,7 +132,7 @@ export const taches = (film: Film, i: number) => {
   fait.forEach((t, k) => camera.va(t, {x: ox + ROUTE[k], y: t3 / 2 + 0.8 + 0.8 * k, zoom: 1 - 0.01 * k, azimut: k === 1 ? 8 : -8}));
   camera.va(stop, {x: ox + X, y: t3 / 2 + 0.8, zoom: 1.02, azimut: 5});
   camera.va(toi, {azimut: 8});
-  camera.va(toi + 14, {y: t3 / 2 + 1.9, zoom: 1, elevation: 6});
+  camera.va(Math.min(toi + 14, valide - 3), {y: t3 / 2 + 1.9, zoom: 1, elevation: 6}); // « C'est toi qui valides » peut être dit très vite
   camera.va(valide, {azimut: -2, zoom: 1.1});
   camera.va(valide + 14, {azimut: -8, zoom: 1.02});
   camera.va(a - 10, {azimut: -4});

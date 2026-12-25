@@ -9,7 +9,7 @@ Voilà ce que je suis pour fabriquer chaque vidéo. Corrige directement dans ce 
 | Couleurs | Fond bleu électrique, texte blanc, une seule couleur vive : le citron vert |
 | Décor | Un studio en 3D : sol brillant avec reflets, lumière douce, arrière-plan flou |
 | Mouvement | Un fil citron traverse chaque vidéo et relie les plans. La caméra bouge toujours un peu |
-| Voix | Voix de synthèse. Elle va changer : une voix d'homme, plus naturelle |
+| Voix | Voix de synthèse : la voix d'homme C, celle que tu as choisie |
 | Sons | Un bruitage discret sur chaque mouvement important. Pas de musique, tu l'ajoutes dans TikTok |
 | Fin | Le prompt à copier, ou une question, avec ton logo |
 
@@ -55,8 +55,8 @@ que je ne t'ai pas donnée.
 | 2.1 | 0–3 | « Ajoute cette phrase à tous tes prompts ». Le fil citron fait une boucle autour de « cette phrase » | « Ajoute cette phrase à tous tes prompts. » |
 | 2.2 | 3–7 | Une carte arrive avec « Écris une annonce pour vendre mon vélo. » en gris. En dessous s'écrit : « Avant de répondre, pose-moi les questions qui te manquent. » Un trait citron entoure « pose-moi les questions » | « Avant de répondre, pose-moi les questions qui te manquent. » |
 | 2.3 | 7–8,7 | Titre « Au lieu d'une longue réponse » : une vraie longue réponse pleine de trous, écrite en tout petit | « Au lieu d'inventer, |
-| 2.4 | 8,7–11,5 | Titre « L'IA te demande ». La longue réponse se retourne et devient trois cartes : « 1. Le vélo : quel type…, marque, modèle, taille… ? », « 2. Son état : les réparations ou l'entretien récents… ? », « 3. La vente : quel prix…, dans quelle ville… ? » | l'IA te demande ce qu'elle ne sait pas. » |
-| 2.5 | 11,5–13 | Titre « Tu réponds en 3 mots ». Trois réponses citron se collent aux cartes : « VTT, taille M. », « Bon état, freins neufs. », « 150 €, à Lyon. » | « Tu réponds en trois mots. |
+| 2.4 | 8,7–11 | Titre « L'IA te demande ». La longue réponse se retourne et devient trois cartes : « 1. Le vélo : quel type…, marque, modèle, taille… ? », « 2. Son état : les réparations ou l'entretien récents… ? », « 3. La vente : quel prix…, dans quelle ville… ? » | l'IA te demande ce qu'elle ne sait pas. » |
+| 2.5 | 11–13 | Titre « Tu réponds en 3 mots ». Trois réponses citron se collent aux cartes : « VTT, taille M. », « Bon état, freins neufs. », « 150 €, à Lyon. » | « Tu réponds en trois mots. |
 | 2.6 | 13–15 | Titre « Le résultat te ressemble ». Les cartes fusionnent en une annonce : « VTT taille M, freins neufs – 150 € » puis « Bonjour, Je vends mon VTT, taille M, en bon état. Les freins sont neufs. Prix : 150 € Vélo à récupérer à Lyon. […] » | Le résultat te ressemble. » |
 | 2.7 | 15–19 | « Enregistre », le prompt entier, fixe, ton logo | « Enregistre, et essaie sur ton prochain prompt. » |
 
