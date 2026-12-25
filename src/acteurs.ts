@@ -175,7 +175,7 @@ export const creerTrait = (s: Studio, dans: T.Object3D, pts: P[], rayon: number,
   const total = longueur(pts);
   return (de: number, a: number) => {
     g.visible = a - de > 0.005;
-    if (g.visible) trace(troncon(pts, de * total, a * total, 120).map((p) => new T.Vector3(...p)), rayon);
+    if (g.visible) trace(troncon(pts, de * total, a * total, grains((a - de) * total, rayon)).map((p) => new T.Vector3(...p)), rayon);
   };
 };
 

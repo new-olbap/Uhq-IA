@@ -1,5 +1,5 @@
 // Le dernier geste du fil : un dessin par vidéo, qui montre quoi faire. Les places sont comptées depuis le bas du centre de l'écran de fin.
-import {arc, lisse, longueur, troncon, type P} from '../fil';
+import {arc, lisse, longueur, ovale, troncon, type P} from '../fil';
 import {largeur, type Police} from '../formes';
 
 /** `bas` et `haut` : ceux de la plaque, ou de la question s'il n'y a pas de prompt. `ligne` : le pied d'une ligne du prompt. */
@@ -62,12 +62,7 @@ const entoure = ({police, lignes, taille, ligne}: Lieux): Dessin => {
   const n = lignes.findLastIndex((l) => l.includes('['));
   const l = largeur(police, lignes[n], taille, -0.02);
   const y = ligne(n) + 0.3 * taille;
-  // Un ovale un peu carré, pour ne pas toucher les lettres.
-  const ovale = arc([0, 0, 0.12], 1, 1, 60, 415).map(([u, v, z]): P => {
-    const [a, b] = [u, v].map((q) => Math.sign(q) * Math.abs(q) ** 0.35);
-    return [-4 + l / 2 + a * (l / 2 + 0.22), y + 0.8 * b * taille, z];
-  });
-  return {boucle: true, rayon: 0.065, arrive: [[2.4, 0.3, 2.5], [5.2, 1, 2.2], [5, y - 0.2, 1], [l - 2.7, y + 0.6 * taille, 0.3]], trace: tour(ovale)};
+  return {boucle: true, rayon: 0.065, arrive: [[2.4, 0.3, 2.5], [5.2, 1, 2.2], [5, y - 0.2, 1], [l - 2.7, y + 0.6 * taille, 0.3]], trace: tour(ovale([-4 + l / 2, y, 0.12], l / 2 + 0.22, 0.8 * taille, 60, 415))};
 };
 
 export const SIGNATURES = {cadre, signet, trombone, bulle, enveloppe, entoure};

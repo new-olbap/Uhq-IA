@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {creerMot, creerMots, creerPlaque, creerTrait, mettreEnPage} from '../acteurs';
-import {arc, type P} from '../fil';
+import {arc, lisse, ovale, type P} from '../fil';
 import type {Film} from '../film';
 import {largeur, plaque} from '../formes';
 import {ARRIVEE, avance, CAMERA, CHUTE, mix, piste, ressort, SORTIE} from '../mouvement';
@@ -125,12 +125,7 @@ export const prompt = (film: Film, i: number) => {
     const {x: x0, y: pied, e} = page.mots[n];
     const x1 = page.mots[dernier].x + largeur(police.corps, mots.mots[dernier].mot, e, -0.02);
     const y = h / 2 - MARGE + pied + 0.3 * e;
-    // Un ovale un peu carré, pour ne pas toucher les lettres.
-    const tour = arc([0, 0, 0], 1, 1, 100, -290).map(([u, v]): P => {
-      const [c, w] = [u, v].map((q) => Math.sign(q) * Math.abs(q) ** 0.55);
-      return [-LARGE / 2 + 0.5 + (x0 + x1) / 2 + c * ((x1 - x0) / 2 + 0.3), y + w * 0.76 * e, 0.14];
-    });
-    const trait = creerTrait(s, carte, tour, 0.075);
+    const trait = creerTrait(s, carte, lisse(ovale([-LARGE / 2 + 0.5 + (x0 + x1) / 2, y, 0.14], (x1 - x0) / 2 + 0.3, 0.76 * e, 100, -290), 4), 0.075);
     const t = film.quand(fort.split(' ').at(-1)!, de);
     film.son('trait', t + 10, 0.35);
     fil.vif(t - 4, 0);

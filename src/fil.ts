@@ -30,6 +30,13 @@ export const arc = ([x, y, z]: P, rx: number, ry: number, de: number, a: number,
     return [x + rx * Math.cos(w), y + ry * Math.sin(w), z];
   });
 
+/** Un ovale un peu carré : il entoure des mots sans toucher les lettres. */
+export const ovale = ([x, y, z]: P, rx: number, ry: number, de: number, a: number): P[] =>
+  arc([0, 0, z], 1, 1, de, a).map(([u, v]): P => {
+    const [c, w] = [u, v].map((q) => Math.sign(q) * Math.abs(q) ** 0.35);
+    return [x + c * rx, y + w * ry, z];
+  });
+
 /** La distance depuis le départ, en chaque point. */
 const cumul = (pts: P[]) => {
   const s = [0];
