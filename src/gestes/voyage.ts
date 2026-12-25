@@ -142,13 +142,15 @@ export const voyage = (film: Film, i: number) => {
     recul.visible = part < 1;
     titre.forEach(({r, m, dit: d}) => film.pose(m, {x: -4.1, y: BAS + page.h + 0.35 + r.y, z: -0.2 + 0.7 * bosse(f, d - 2, 16)}));
 
+    const objectif = film.vue(f).distance;
     imprimees.forEach(({o, prise, x, y}, n) => {
       // Une explosion au ralenti : les lettres remplissent l'image jusqu'à ce que le « 1 » arrive.
       const t = avance(f, passes[n], {duree: 50, courbe: (u) => 1 - (1 - u) ** 2.4});
       o.material = t > 0.04 ? envolee : encre;
       // En attendant, elles frémissent : une vague les soulève à tour de rôle.
       const fremit = (1 - t) * Math.max(0, Math.sin(f / 4 - 0.7 * x - 0.5 * y)) ** 6;
-      film.pose(o, {x: x * (1 + 1.2 * t) + 4 * alea(n) * t, y: y + (1.4 * (y - BAS - page.h / 2) + 5 * alea(n + 300) + 1) * t, z: 0.014 + 0.45 * fremit + (2 + 17 * Math.abs(alea(n + 600))) * t, rx: 4 * alea(n + 900) * t - 0.5 * fremit, ry: 3 * alea(n + 1200) * t, rz: 2 * alea(n + 1500) * t, e: 1 + 1.8 * t, o: prise && t ? 0 : 3.4 * (1 - t)});
+      const z = 0.014 + 0.45 * fremit + (2 + 17 * Math.abs(alea(n + 600))) * t;
+      film.pose(o, {x: x * (1 + 1.2 * t) + 4 * alea(n) * t, y: y + (1.4 * (y - BAS - page.h / 2) + 5 * alea(n + 300) + 1) * t, z, rx: 4 * alea(n + 900) * t - 0.5 * fremit, ry: 3 * alea(n + 1200) * t, rz: 2 * alea(n + 1500) * t, e: 1 + 1.8 * t, o: prise && t ? 0 : Math.min(3.4 * (1 - t), (objectif - z) / 5)}); // trop près de l'objectif, une lettre voilerait l'image
     });
     const piece = 2 * Math.PI * avance(f, un + 70, CAMERA, 24); // le « 1 » fait un tour sur lui-même, comme une pièce
     lettres.forEach(({objet, matiere, premier, source, dits, etapes}) => {
@@ -188,7 +190,7 @@ export const voyage = (film: Film, i: number) => {
   film.relais = {c: diapo, y: Y, l: L, h: H};
 
   const milieu = (k: number) => (SOLS[k] + lignes[k][0].haut + (k === 1 ? 0.8 : 0)) / 2 + 0.2;
-  camera.va(-1, {y: 5, zoom: 0.93, azimut: -17, elevation: 7, roulis: -2, ouverture: 0.6});
+  camera.va(-1, {y: 6, zoom: 0.93, azimut: -17, elevation: 7, roulis: -2, ouverture: 0.6});
   camera.va(tire - 6, {azimut: -3, zoom: 1, elevation: 4, roulis: 0});
   camera.va(tire + 16, {azimut: 9, zoom: 0.94});
   camera.va(un + 1, {x: cx, y: cy, azimut: 13, zoom: 2.5, ouverture: 0.8}); // « Un. » : d'abord lui tout seul, en grand
