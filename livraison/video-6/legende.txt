@@ -1,1 +1,17 @@
 Change le texte, garde les règles. Montre-moi ce que ça donne.
+
+Cette vidéo a commencé par un prompt : une demande écrite à une IA. Mes 3 règles : une seule idée par phrase, un seul mouvement du début à la fin, et chaque mot arrive quand tu le dis.
+
+À copier, avec tes phrases à la dernière ligne :
+
+Crée une page animée en 3D, 1080 × 1920.
+Un seul mouvement : chaque mot monte
+et passe de flou à net.
+Une forme de chaque plan devient le suivant.
+Fond bleu, texte blanc, une couleur vive.
+Chaque phrase reste lisible 1 seconde.
+Mes phrases : [une idée par ligne]
+
+L'IA te donne une page. Ouvre-la, puis enregistre ton écran. Ce sera plus simple que cette vidéo, mais les règles sont les mêmes.
+
+#motiondesign #prompt #ia #intelligenceartificielle #animation
