@@ -21,7 +21,7 @@ export const repete = (film: Film, i: number) => {
   g.position.copy(film.ici);
   const titres = creerTitres(film, g, [{texte: p.titre, d: film.quand('tu', de) - 2, sort: a}]);
 
-  const pale = new T.MeshBasicMaterial({color: new T.Color(s.ambiance.encre).lerp(new T.Color(s.ambiance.plaque), 0.4)});
+  const pale = new T.MeshBasicMaterial({color: new T.Color(s.ambiance.encre).lerp(new T.Color(s.ambiance.plaque), 0.25)});
   const lignes = p.bulle.split('\n');
   let depuis = de;
   const bulles = p.arrivees.map((mot, j) => {
@@ -33,7 +33,7 @@ export const repete = (film: Film, i: number) => {
     const marque = j ? creerMarque(s, c, police.corps, lignes[j - 1], lignes[j - 1], TAILLE, -3.8, y - (j - 1) * TAILLE * 1.5) : undefined;
     creerTexte(c, police.corps, lignes, TAILLE, s.matieres.encre, -3.8, y).position.z = 0.03;
     const nom = `Discussion ${j + 1}`;
-    creerTexte(c, police.corps, [nom], 0.34, pale, 3.8 - largeur(police.corps, nom, 0.34, -0.02), y);
+    creerTexte(c, police.corps, [nom], TAILLE, pale, 3.8 - largeur(police.corps, nom, TAILLE, -0.02), y);
     film.son('carte', t, 0.5, j);
     film.secoue(t, 0.35 + 0.15 * j);
     return {c, t, marque, sens: j % 2 ? -1 : 1};
