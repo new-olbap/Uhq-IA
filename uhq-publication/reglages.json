@@ -1,0 +1,22 @@
+{
+  "pause": false,
+  "mode_test": true,
+  "automatique": false,
+
+  "compte": "uhq.ia",
+  "jours": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],
+  "heure": "18:30",
+  "heure_limite": "18:00",
+  "fuseau": "Europe/Paris",
+  "max_en_attente": 9,
+  "stock_bas": 2,
+
+  "legende_max": 200,
+  "hashtags": ["#ia", "#prompt", "#agentia", "#motiondesign"],
+
+  "etiquette_ia": true,
+  "etiquette_promo_ma_marque": true,
+
+  "ia_active": false,
+  "ia_modele": "claude-opus-5-6"
+}

@@ -1,0 +1,9 @@
+.env
+__pycache__/
+uhq-publication/a-poster/
+uhq-publication/programme/
+uhq-publication/publie/
+uhq-publication/a-corriger/
+uhq-publication/journal.csv
+uhq-publication/*.tmp
+uhq-publication/.verrou
