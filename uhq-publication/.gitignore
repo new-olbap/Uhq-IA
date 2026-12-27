@@ -1,0 +1,7 @@
+.env
+/a-poster/
+/programme/
+/publie/
+/a-corriger/
+journal*.csv
+*.tmp

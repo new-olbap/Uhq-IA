@@ -1,0 +1,13 @@
+{
+  "pause": false,
+  "mode": "test",
+  "jours": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],
+  "heures": ["18:30"],
+  "delai_minutes": 30,
+  "fuseau": "Europe/Paris",
+  "en_attente_max": 9,
+  "stock_bas": 2,
+  "legende_max": 200,
+  "hashtags": ["#ia", "#prompt", "#agentia", "#motiondesign"],
+  "regard_ia": false
+}
