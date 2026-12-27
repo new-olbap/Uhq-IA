@@ -33,6 +33,7 @@ class FauxBuffer:
     def __init__(self):
         self.posts, self.envois, self.creations, self.requetes = [], 0, 0, 0
         self.compte, self.panne, self.refus, self.alterer = "uhq.ia", None, None, {}
+        self.type_instagram, self.cible = "business", ("tiktok", "instagram")  # cible : réseaux touchés par la panne ou le refus
 
     def http(self, url, corps, entetes, essais=3):
         if url == agent.ENVOI:
@@ -47,26 +48,30 @@ class FauxBuffer:
         if "account{" in q:
             return {"account": {"organizations": [{"id": "org"}]}}
         if "channels(" in q:
-            return {"channels": [{"id": "canal", "name": self.compte, "service": "tiktok", "isDisconnected": False,
-                                  "isLocked": False, "isQueuePaused": False}]}
+            return {"channels": [{"id": service, "name": self.compte, "service": service, "type": self.type_instagram,
+                                  "isDisconnected": False, "isLocked": False, "isQueuePaused": False}
+                                 for service in ("instagram", "tiktok", "youtube")]}
         if "posts(" in q:
             debut = agent.lire_date(v["i"]["filter"]["dueAt"]["start"])
-            return {"posts": {"edges": [{"node": p} for p in self.posts if agent.lire_date(p["dueAt"]) >= debut],
+            return {"posts": {"edges": [{"node": p} for p in self.posts if agent.lire_date(p["dueAt"]) >= debut
+                                        and p["channel"]["service"] in v["i"]["filter"]["channelIds"]],
                               "pageInfo": {"hasNextPage": False}}}
         if "createPost(" in q:
             i = v["i"]
-            if self.panne == "avant":
+            service = i["channelId"]
+            meta, touche = i["metadata"][service], service in self.cible
+            if touche and self.panne == "avant":
                 raise agent.Reseau("coupure")
-            if self.refus:
+            if touche and self.refus:
                 return {"createPost": {"__typename": self.refus, "message": "non"}}
             self.creations += 1
             post = {"id": f"post{self.creations}", "status": "scheduled", "dueAt": i["dueAt"], "text": i["text"],
-                    "externalLink": None, "error": None, "channel": {"name": self.compte, "service": "tiktok"},
-                    "metadata": i["metadata"]["tiktok"]} | self.alterer
+                    "externalLink": None, "error": None, "channel": {"name": self.compte, "service": service},
+                    "metadata": meta} | self.alterer
             self.posts.append(post)
-            if self.panne == "apres":
+            if touche and self.panne == "apres":
                 raise agent.Reseau("coupure")
-            if self.panne == "plantage":
+            if touche and self.panne == "plantage":
                 raise KeyboardInterrupt
             return {"createPost": {"__typename": "PostActionSuccess", "post": {"id": post["id"]}}}
         if "post(" in q:
@@ -148,7 +153,7 @@ class Controles(Base):
                 agent.controler_video(VIDEOS / f"{video}.mp4")
 
     def test_legendes(self):
-        for texte in ("", "Salut [À COMPLÉTER]", "a" * 2201, "🙂" * 1101):
+        for texte in ("", "Salut [À COMPLÉTER]", "a" * 2201, "🙂" * 1101, "Salut #a #b #c #d #e #f"):
             with self.assertRaises(agent.Refus):
                 agent.controler_legende(texte)
 
@@ -165,16 +170,22 @@ class Envoi(Base):
         self.assertEqual(self.passage(), 0, self.alertes)
         self.assertEqual(self.buffer.posts[0]["dueAt"], "2026-12-28T17:30:00.000Z")
         self.assertEqual(self.buffer.posts[0]["metadata"], {"isAiGenerated": True, "isBrandOrganic": True})
+        self.assertEqual(self.buffer.posts[1]["metadata"], {"isAiGenerated": True, "type": "reel", "shouldShareToFeed": True})
+        self.assertEqual([p["channel"]["service"] for p in self.buffer.posts], ["tiktok", "instagram"])
+        self.assertEqual(self.buffer.envois, 1, "le fichier n'est envoyé qu'une fois")
         self.assertEqual(self.dans("programme"), ["01-bonne"])
         self.heure += timedelta(hours=9)
         self.passage()
         self.assertEqual(self.etats(), ["programmé"])
         self.buffer.posts[0] |= {"status": "sent", "externalLink": "https://tiktok/1"}
         self.passage()
+        self.assertEqual(self.etats(), ["programmé"], "Instagram n'est pas encore sorti")
+        self.buffer.posts[1] |= {"status": "sent", "externalLink": "https://instagram/1"}
+        self.passage()
         self.assertEqual(self.dans("publie"), ["01-bonne"])
         self.assertIn("Il te reste 0 vidéo.", self.alertes)
         self.passage("etat")
-        self.assertIn("https://tiktok/1", self.sortie.getvalue())
+        self.assertIn("https://tiktok/1 https://instagram/1", self.sortie.getvalue())
         requetes = self.buffer.requetes
         self.passage()
         self.assertEqual(self.buffer.requetes, requetes, "un passage sans travail ne coûte aucune requête")
@@ -185,21 +196,22 @@ class Envoi(Base):
             with (d / "video.mp4").open("ab") as f:  # octets libres en fin de MP4 : empreintes différentes
                 f.write(b"\0\0\0\x0cfree" + i.to_bytes(4, "big"))
         self.passage()
-        self.assertEqual([p["dueAt"][:10] for p in self.buffer.posts],
+        self.assertEqual([p["dueAt"][:10] for p in self.buffer.posts[::2]],
                          [f"2026-12-{j}" for j in (28, 29, 30, 31)] + [f"2027-01-0{j}" for j in range(1, 6)])
         self.assertEqual(self.dans("a-poster"), ["09"])
         self.heure += timedelta(hours=9)
-        self.buffer.posts[0] |= {"status": "sent", "externalLink": "https://tiktok/1"}
+        for p in self.buffer.posts[:2]:
+            p |= {"status": "sent", "externalLink": "https://lien/1"}
         self.passage()
         self.assertEqual(self.buffer.posts[-1]["dueAt"][:10], "2027-01-06")
-        self.assertEqual(len(self.buffer.posts), 10)
+        self.assertEqual(len(self.buffer.posts), 20)
 
     def test_doublon(self):
         self.deposer("01")
         self.passage()
         self.deposer("01-bis")
         self.passage()
-        self.assertEqual(self.buffer.creations, 1)
+        self.assertEqual(self.buffer.creations, 2)
         self.assertEqual(self.dans("a-corriger"), ["01-bis"])
         self.assertIn("Doublon", (self.racine / "a-corriger/01-bis/raison.txt").read_text(encoding="utf-8"))
 
@@ -214,7 +226,7 @@ class Envoi(Base):
         self.deposer("01")
         self.buffer.panne = "apres"
         self.passage()
-        self.assertEqual((self.buffer.creations, self.etats()), (1, ["programmé"]))
+        self.assertEqual((self.buffer.creations, self.etats()), (2, ["programmé"]))
 
     def test_plantage_pendant_envoi(self):
         self.deposer("01")
@@ -224,7 +236,7 @@ class Envoi(Base):
         self.assertEqual((self.etats(), self.dans("a-poster")), (["envoi en cours"], ["01"]))
         self.buffer.panne = None
         self.passage()
-        self.assertEqual((self.buffer.creations, self.etats(), self.dans("programme")), (1, ["programmé"], ["01"]))
+        self.assertEqual((self.buffer.creations, self.etats(), self.dans("programme")), (2, ["programmé"], ["01"]))
 
     def test_coupure_avant_creation(self):
         self.deposer("01")
@@ -233,7 +245,7 @@ class Envoi(Base):
         self.assertEqual((self.buffer.creations, self.etats()[0]), (0, "envoi en cours"))
         self.buffer.panne = None
         self.passage()
-        self.assertEqual((self.buffer.creations, self.etats()[0]), (1, "programmé"))
+        self.assertEqual((self.buffer.creations, self.etats()[0]), (2, "programmé"))
 
     def test_pause(self):
         self.deposer("01")
@@ -242,7 +254,7 @@ class Envoi(Base):
         self.assertEqual((self.buffer.envois, self.dans("a-poster")), (0, ["01"]))
         self.passage("reprendre")
         self.passage()
-        self.assertEqual(self.buffer.creations, 1)
+        self.assertEqual(self.buffer.creations, 2)
         self.passage("pause")
         self.assertIn("lundi 28/12/2026 à 18:30", self.sortie.getvalue())
 
@@ -276,10 +288,53 @@ class Envoi(Base):
         self.deposer("01")
         self.passage()
         self.heure += timedelta(hours=9)
-        self.buffer.posts[0] |= {"status": "error", "error": {"message": "TikTok refuse"}}
+        for p in self.buffer.posts:
+            p |= {"status": "error", "error": {"message": "TikTok refuse"}}
         self.passage()
         self.assertEqual((self.dans("a-corriger"), self.etats()), (["01"], ["échec"]))
         self.assertIn("TikTok refuse", self.alertes[0])
+
+    def test_un_reseau_refuse(self):
+        """TikTok est programmé, Instagram refuse : jamais de deuxième envoi sur TikTok."""
+        for refus in ("InvalidInputError", "LimitReachedError"):
+            with self.subTest(refus):
+                self.buffer.posts.clear()
+                self.buffer.refus, self.buffer.cible = refus, ("instagram",)
+                d = self.deposer(refus)
+                with (d / "video.mp4").open("ab") as f:
+                    f.write(b"\0\0\0\x0cfree" + refus[:4].encode())
+                self.passage()
+                self.passage()
+                self.assertEqual([p["channel"]["service"] for p in self.buffer.posts], ["tiktok"])
+                self.assertIn(refus, self.dans("programme"))
+                self.assertIn("à la main sur Instagram", self.alertes[-1])
+
+    def test_coupure_entre_les_deux_reseaux(self):
+        self.deposer("01")
+        self.buffer.panne, self.buffer.cible = "avant", ("instagram",)
+        self.passage()
+        self.assertEqual((self.buffer.creations, self.etats()[0]), (1, "envoi en cours"))
+        self.buffer.panne = None
+        self.passage()
+        self.assertEqual([p["channel"]["service"] for p in self.buffer.posts], ["tiktok", "instagram"])
+        self.assertEqual((self.etats()[0], self.dans("programme")), ("programmé", ["01"]))
+
+    def test_un_reseau_echoue_a_la_sortie(self):
+        self.deposer("01")
+        self.passage()
+        self.heure += timedelta(hours=9)
+        self.buffer.posts[0] |= {"status": "sent", "externalLink": "https://tiktok/1"}
+        self.buffer.posts[1] |= {"status": "error", "error": {"message": "refus"}}
+        self.passage()
+        self.assertEqual((self.dans("publie"), self.dans("a-corriger"), self.etats()[0]), (["01"], [], "publié"))
+        self.assertIn("Instagram : publication échouée (refus)", self.alertes[0])
+
+    def test_instagram_personnel(self):
+        self.deposer("01")
+        self.buffer.type_instagram = "profile"
+        self.assertEqual(self.passage(), 1)
+        self.assertEqual(self.buffer.envois, 0)
+        self.assertIn("compte professionnel", self.alertes[0])
 
 
 class PartieIA(Base):
@@ -326,7 +381,7 @@ class PartieIA(Base):
         with mock.patch("builtins.input", return_value="oui"):
             self.passage("accord", "01")
         self.assertIn("Logo visible", self.sortie.getvalue())
-        self.assertEqual((self.buffer.creations, self.etats()), (1, ["programmé"]))
+        self.assertEqual((self.buffer.creations, self.etats()), (2, ["programmé"]))
 
     def test_automatique_coupe(self):
         agent.regler(automatique=False)

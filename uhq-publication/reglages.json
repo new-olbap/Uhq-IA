@@ -3,7 +3,7 @@
   "mode_test": true,
   "automatique": false,
 
-  "compte": "uhq.ia",
+  "comptes": {"tiktok": "uhq.ia", "instagram": "uhq.ia"},
   "jours": ["lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche"],
   "heure": "18:30",
   "heure_limite": "18:00",
