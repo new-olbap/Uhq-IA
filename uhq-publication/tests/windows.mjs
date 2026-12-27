@@ -85,11 +85,17 @@ describe('sur un vrai Windows', {skip: !process.env.GITHUB_ACTIONS && 'seulement
 
 	test('le vrai double-clic, comme dans l’Explorateur', async () => {
 		const enPause = () => JSON.parse(fs.readFileSync(dedans('reglages.json'), 'utf8')).pause;
+		powershell('1'); // le premier démarrage de PowerShell est long
+		const debut = Date.now(), chrono = (quoi) => console.log(`CHRONO ${quoi} : ${Date.now() - debut} ms`);
 		powershell('Start-Process -FilePath $env:FICHIER', {FICHIER: dedans('pause.cmd')});
+		chrono('ouvert');
 		for (let i = 0; i < 100 && !enPause(); i++) await patienter(100);
+		chrono('pause écrite');
 		assert.equal(enPause(), true);
 		powershell(`Get-CimInstance Win32_Process -Filter "Name='cmd.exe'" | Where-Object CommandLine -like '*pause.cmd*' | ForEach-Object { Stop-Process $_.ProcessId }`);
+		chrono('fenêtre fermée');
 		doubleClic(dedans('reprendre.cmd'));
+		chrono('repris');
 	});
 
 	test('dans OneDrive, ou ouvert depuis le zip : c’est expliqué, rien n’est téléchargé', () => {
@@ -197,7 +203,7 @@ describe('sur un vrai Windows', {skip: !process.env.GITHUB_ACTIONS && 'seulement
 		powershell(`$c = New-SelfSignedCertificate -DnsName localhost -CertStoreLocation Cert:\\LocalMachine\\My -KeyExportPolicy Exportable
 			[IO.File]::WriteAllBytes($env:PFX, $c.Export('Pfx', 'essai'))
 			$s = [Security.Cryptography.X509Certificates.X509Store]::new('Root', 'LocalMachine'); $s.Open('ReadWrite'); $s.Add([Security.Cryptography.X509Certificates.X509Certificate2]::new($c.RawData)); $s.Close()`, {PFX: pfx});
-		const s = https.createServer({pfx: fs.readFileSync(pfx), passphrase: 'essai'}, (_, res) => res.end('ok')).listen(0);
+		const s = https.createServer({pfx: fs.readFileSync(pfx), passphrase: 'essai'}, (_, res) => res.end('ok')).listen(0, 'localhost'); // ouvert à tout le réseau, le pare-feu poserait une question
 		await once(s, 'listening');
 		const demander = async (...options) => {
 			const p = spawn(process.execPath, [...options, '-e', `fetch('https://localhost:${s.address().port}').then((r) => r.text()).then(console.log, (e) => console.log(e.cause.code))`]);
@@ -210,7 +216,7 @@ describe('sur un vrai Windows', {skip: !process.env.GITHUB_ACTIONS && 'seulement
 
 	test('un dossier, le Bloc-notes et une page web s’ouvrent', async () => {
 		let page;
-		const s = http.createServer((req, res) => { page ??= req.url; res.end('ok'); }).listen(0);
+		const s = http.createServer((req, res) => { page ??= req.url; res.end('ok'); }).listen(0, 'localhost');
 		await once(s, 'listening');
 		const systeme = creerSysteme(ICI);
 		const ouvrir = async (cible) => { systeme.ouvrir(cible); return cible; };
