@@ -1,13 +1,18 @@
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {beforeEach, describe, test} from 'node:test';
 import {fileURLToPath} from 'node:url';
 import {contenu, deposer, fabriquer, installer, lancer, neuf} from './outils.mjs';
 
-const ici = neuf();
-fs.writeFileSync(path.join(ici, 'claude'), `#!/bin/sh\nexec "${process.execPath}" "${fileURLToPath(new URL('faux-claude.mjs', import.meta.url))}" "$@"\n`, {mode: 0o755});
-Object.assign(process.env, {FAUX_CLAUDE: ici, PATH: `${ici}:${process.env.PATH}`, ANTHROPIC_API_KEY: 'fausse-cle'});
+const ici = neuf(), faux = fileURLToPath(new URL('faux-claude.mjs', import.meta.url));
+if (process.platform === 'win32') { // sous Windows, Node ne lance qu'un vrai .exe : celui-ci passe la main à faux-claude.mjs
+	const code = `using System; using System.Diagnostics; class P {static int Main() {var c = Environment.CommandLine; var fin = c[0] == '"' ? c.IndexOf('"', 1) + 1 : c.IndexOf(' ');
+		var p = Process.Start(new ProcessStartInfo(@"${process.execPath}", "\\"${faux.replaceAll('\\', '/')}\\"" + c.Substring(fin)) {UseShellExecute = false}); p.WaitForExit(); return p.ExitCode;}}`;
+	execFileSync('powershell.exe', ['-NoProfile', '-Command', 'Add-Type -TypeDefinition $env:CODE -OutputAssembly $env:EXE -OutputType ConsoleApplication'], {env: {...process.env, CODE: code, EXE: path.join(ici, 'claude.exe')}});
+} else fs.writeFileSync(path.join(ici, 'claude'), `#!/bin/sh\nexec "${process.execPath}" "${faux}" "$@"\n`, {mode: 0o755});
+Object.assign(process.env, {FAUX_CLAUDE: ici, PATH: [ici, process.env.PATH].join(path.delimiter), ANTHROPIC_API_KEY: 'fausse-cle'});
 
 const repondre = (reponse) => fs.writeFileSync(path.join(ici, 'reponse.json'), JSON.stringify(reponse));
 const appels = () => (fs.existsSync(path.join(ici, 'appels.jsonl')) ? fs.readFileSync(path.join(ici, 'appels.jsonl'), 'utf8').trim().split('\n').map((l) => JSON.parse(l)) : []);

@@ -3,6 +3,9 @@
 /programme/
 /publie/
 /a-corriger/
+/videos-pretes/
+/outils/
 journal*.csv
-*.tmp
+dernier-passage.txt
 probleme-buffer.txt
+*.tmp

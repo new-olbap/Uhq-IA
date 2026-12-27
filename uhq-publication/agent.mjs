@@ -1,4 +1,4 @@
-// Agent de publication de @uhq.ia. Mode d'emploi : LISEZMOI.md
+// Agent de publication de @uhq.ia. Mode d'emploi : LISEZMOI.txt
 import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import fs from 'node:fs';
@@ -10,16 +10,17 @@ import {parseEnv} from 'node:util';
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const MINUTE = 60_000;
 const HEURE = 60 * MINUTE;
-const COMPTE = 'uhq.ia'; // l'agent n'agit sur aucun autre compte, ce n'est donc pas un réglage
-const PROBLEME = 'probleme-buffer.txt'; // tant qu'il a moins de 3 h, l'agent laisse Buffer tranquille
+export const COMPTE = 'uhq.ia'; // l'agent n'agit sur aucun autre compte, ce n'est donc pas un réglage
+export const PROBLEME = 'probleme-buffer.txt'; // tant qu'il a moins de 3 h, l'agent laisse Buffer tranquille
+const DERNIER = 'dernier-passage.txt';
 
 // ffmpeg est dans le dossier « outils », et Claude Code là où son installateur le met.
 process.env.PATH = [path.join(import.meta.dirname, 'outils'), path.join(os.homedir(), '.local', 'bin'), process.env.PATH].join(path.delimiter);
 
 /** Un arrêt prévu, avec une phrase claire pour l'utilisateur. */
-class Blocage extends Error {}
+export class Blocage extends Error {}
 /** Un arrêt normal, par exemple une pause : rien à signaler. */
-class Arret extends Error {}
+export class Arret extends Error {}
 
 /** Sous Windows, l'antivirus ou l'aperçu tient parfois un fichier un instant : je réessaie pendant 2 secondes. */
 function renommer(de, vers, essais = 20) {
@@ -39,7 +40,7 @@ function ecrire(fichier, texte) {
 }
 
 /** Le Bloc-notes et Word n'enregistrent pas toujours en UTF-8 : sans ça, les accents seraient perdus. */
-function lireTexte(fichier) {
+export function lireTexte(fichier) {
 	if (!fs.existsSync(fichier)) return '';
 	const octets = fs.readFileSync(fichier), lire = (codage) => new TextDecoder(codage, {fatal: true}).decode(octets);
 	let texte;
@@ -75,7 +76,7 @@ function comprendre(texte) {
 	}
 }
 
-function lireReglages(racine) {
+export function lireReglages(racine) {
 	const r = comprendre(fs.readFileSync(path.join(racine, 'reglages.json'), 'utf8'));
 	for (const [nom, [correct, exemple]] of Object.entries(REGLES)) {
 		if (!correct(r[nom])) throw new Blocage(`Dans reglages.json, corrige « ${nom} ». Il faut : ${exemple}.`);
@@ -83,18 +84,18 @@ function lireReglages(racine) {
 	return r;
 }
 
-function mettreEnPause(racine, pause) {
+/** Change une seule ligne de reglages.json, sans toucher au reste. */
+export function regler(racine, nom, valeur) {
 	const fichier = path.join(racine, 'reglages.json');
-	const texte = fs.readFileSync(fichier, 'utf8');
-	const nouveau = texte.replace(/("pause"\s*:\s*)\w+/, `$1${pause}`);
-	if (comprendre(nouveau).pause !== pause) throw new Blocage('Il manque la ligne « "pause": false, » dans reglages.json.');
+	const nouveau = fs.readFileSync(fichier, 'utf8').replace(new RegExp(`("${nom}"\\s*:\\s*)("[^"]*"|\\w+)`), (_, debut) => debut + JSON.stringify(valeur));
+	if (comprendre(nouveau)[nom] !== valeur) throw new Blocage(`Il manque la ligne « "${nom}": ${JSON.stringify(valeur)}, » dans reglages.json.`);
 	ecrire(fichier, nouveau);
 }
 
 /* ---------- Le calendrier ---------- */
 
 /** « 2026-12-28 18:30 », à l'heure du fuseau. */
-const enLocal = (date, fuseau) => new Date(date).toLocaleString('sv-SE', {timeZone: fuseau}).slice(0, 16);
+export const enLocal = (date, fuseau) => new Date(date).toLocaleString('sv-SE', {timeZone: fuseau}).slice(0, 16);
 
 /** L'inverse : l'instant exact. Deux tours, sinon l'heure est fausse la nuit du changement d'heure. */
 function enInstant(texte, fuseau) {
@@ -253,7 +254,7 @@ function corriger(texte, fautes) {
 
 const COLONNES = {date: 'date', nom: 'nom', empreinte: 'empreinte', id: 'identifiant Buffer', prevue: 'date prévue', etat: 'état', lien: 'lien', erreur: 'erreur'};
 const CHAMPS = Object.keys(COLONNES);
-const ENVOYEE = ['envoi en cours', 'programme', 'publie'];
+export const ENVOYEE = ['envoi en cours', 'programme', 'publie'];
 
 const nomDuJournal = (test) => (test ? 'journal-test.csv' : 'journal.csv');
 
@@ -404,7 +405,8 @@ function verrouiller(racine) {
 	});
 }
 
-export async function passage({racine, buffer, horloge = () => new Date(), attendre = (ms) => new Promise((ok) => setTimeout(ok, ms)), dire = console.log, prevenir = dire}) {
+/** « confirmer », donné par le guide, montre chaque vidéo avant l'envoi : elle ne part que s'il répond vrai. */
+export async function passage({racine, buffer, horloge = () => new Date(), attendre = (ms) => new Promise((ok) => setTimeout(ok, ms)), dire = console.log, prevenir = dire, confirmer}) {
 	const dedans = (...morceaux) => path.join(racine, ...morceaux);
 	let r = {fuseau: 'Europe/Paris'}, test, verrou, journal, canal, gele, posts = [], sorties = 0;
 
@@ -433,7 +435,7 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 
 	/** Buffer limite les demandes (1 000 par mois en gratuit) : quand il bloque, je le laisse tranquille 3 h. */
 	function freiner(raison) {
-		const texte = `${raison} Je réessaie toutes les 3 heures. C'est réglé ? Lance : node agent.mjs reprendre`;
+		const texte = `${raison} Je réessaie toutes les 3 heures. C'est réglé ? Double-clique sur reprendre.`;
 		ecrire(dedans(PROBLEME), `${texte}\n`);
 		fs.utimesSync(dedans(PROBLEME), horloge(), horloge());
 		return texte;
@@ -571,8 +573,8 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 			: !post.etiquettes ? "n'a pas les deux étiquettes TikTok (IA et contenu promotionnel)"
 			: posts.filter((p) => p.etat === 'attente' && Math.abs(p.date - post.date) < MINUTE).length > 1 ? 'est programmée deux fois à la même heure' : '';
 		if (souci) {
-			mettreEnPause(racine, true);
-			throw new Blocage(`Chez Buffer, « ${ligne.nom} » ${souci}. Je me suis mis en pause. Corrige-la dans Buffer, puis lance : node agent.mjs reprendre`);
+			regler(racine, 'pause', true);
+			throw new Blocage(`Chez Buffer, « ${ligne.nom} » ${souci}. Je me suis mis en pause. Corrige-la dans Buffer, puis double-clique sur reprendre.`);
 		}
 		noter(ligne, {nom: ranger(ligne.nom, 'a-poster', 'programme') ?? ligne.nom});
 	}
@@ -581,10 +583,14 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 		await essayer(lireBuffer); // le bon compte ? quels jours sont déjà pris ?
 		await suivre();
 		if (plein()) return freiner(`Buffer a déjà ${enAttente()} publications en attente.`);
-		const video = await essayer(() => buffer.deposer(canal, dedans('a-poster', ligne.nom, 'video.mp4')));
+		const fichier = dedans('a-poster', ligne.nom, 'video.mp4');
+		const creneau = () => prochainCreneau(r, horloge(), occupes()), annonce = creneau();
+		if (confirmer && !(await confirmer({nom: ligne.nom, video: fichier, texte, quand: enToutesLettres(annonce, r.fuseau), couverture, remarque}))) return refuser(ligne, 'a-poster', ['Tu as répondu non.']);
+		const video = await essayer(() => buffer.deposer(canal, fichier));
 		verifierPause();
 
-		const date = prochainCreneau(r, horloge(), occupes());
+		const date = creneau();
+		if (confirmer && +date !== +annonce) throw new Arret(`Il est maintenant trop tard pour ${enToutesLettres(annonce, r.fuseau)}. Rien n'est programmé : relance demarrer.`);
 		noter(ligne, {id: '', lien: '', prevue: enLocal(date, r.fuseau), etat: 'envoi en cours', erreur: remarque});
 		const id = await buffer.programmer(canal, {video, texte, date, couverture}).catch(async (e) => {
 			// Réponse perdue : la publication existe peut-être déjà. Je la cherche, et je ne renvoie jamais dans le même passage.
@@ -623,8 +629,8 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 	function autoriser(ligne, texte) {
 		const dossier = dedans('a-poster', ligne.nom), ici = (f) => path.join(dossier, f);
 		const accord = fs.readdirSync(dossier).find((f) => /^accord/i.test(f));
-		// Un accord vaut pour la vidéo regardée, pas pour une autre mise à sa place.
-		if (accord && [undefined, ligne.empreinte].includes(lireTexte(ici(accord)).match(/[0-9a-f]{64}/)?.[0])) {
+		// Un accord vaut pour la vidéo regardée, pas pour une autre mise à sa place. Le guide, lui, pose la question juste avant l'envoi.
+		if (confirmer || (accord && [undefined, ligne.empreinte].includes(lireTexte(ici(accord)).match(/[0-9a-f]{64}/)?.[0]))) {
 			if (!texte) attend(ligne, 'Il manque la légende : écris-la dans legende.txt.');
 			return texte;
 		}
@@ -657,7 +663,7 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 				aFaire = RELIRE;
 			}
 		}
-		aFaire += ', puis donne ton accord : renomme attend-ton-accord.txt en accord.txt.';
+		aFaire += ', puis donne ton accord : double-clique sur demarrer.';
 		if (!demande.startsWith(aFaire) || !demande.includes(ligne.empreinte)) fs.writeFileSync(ici('attend-ton-accord.txt'), `${aFaire}\n\nVidéo concernée : ${ligne.empreinte}\n`);
 		attend(ligne, aFaire);
 	}
@@ -707,7 +713,7 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 		if (!verrou) return dire('Un autre passage est déjà en cours.');
 		journal = lireJournal(dedans('journal.csv')); // avant les réglages : il dit si l'alerte a déjà été donnée aujourd'hui
 		r = lireReglages(racine);
-		if (r.pause !== false) return dire('En pause : je ne fais rien. Pour repartir : node agent.mjs reprendre');
+		if (r.pause !== false) return dire('En pause : je ne fais rien. Pour repartir, double-clique sur reprendre.');
 		test = r.mode === 'test';
 		for (const d of ['a-poster', 'programme', 'publie', 'a-corriger']) fs.mkdirSync(dedans(d), {recursive: true});
 		gele = Math.abs(horloge() - (fs.statSync(dedans(PROBLEME), {throwIfNoEntry: false})?.mtimeMs ?? 0)) < 170 * MINUTE; // un peu moins de 3 h, pour ne pas rater le troisième passage
@@ -747,6 +753,40 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 	}
 }
 
+/* ---------- Windows ---------- */
+
+export const TACHE = 'Agent UHQ IA';
+export const windows = (programme, args, options) => spawnSync(path.join(process.env.SystemRoot ?? '', 'System32', programme), args, {windowsHide: true, encoding: 'utf8', ...options});
+export const automatique = () => windows('schtasks.exe', ['/Query', '/TN', TACHE]).status === 0;
+
+/** Une notification de Windows. Le texte passe par une variable : il ne peut pas être pris pour du code. */
+const notifier = (texte) => windows('WindowsPowerShell/v1.0/powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `
+	$ErrorActionPreference = 'Stop'
+	$cle = 'HKCU:\\Software\\Classes\\AppUserModelId\\UHQ.IA'
+	New-Item $cle -Force | Out-Null
+	Set-ItemProperty $cle DisplayName '${TACHE}'
+	Set-ItemProperty $cle IconUri $env:LOGO
+	[void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
+	$xml = [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime]::new()
+	$xml.LoadXml("<toast activationType='protocol' launch='$([Security.SecurityElement]::Escape($env:LIEN))'><visual><binding template='ToastGeneric'><text>$([Security.SecurityElement]::Escape($env:TEXTE))</text></binding></visual></toast>")
+	[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('UHQ.IA').Show([Windows.UI.Notifications.ToastNotification]::new($xml))`], {
+	env: {...process.env, TEXTE: texte, LIEN: texte.match(/https:\/\/\S+/)?.[0] ?? '', LOGO: path.join(import.meta.dirname, 'logo.png')}, timeout: MINUTE,
+}).status === 0;
+
+/** Le passage de chaque heure, sans fenêtre : tout est écrit dans un fichier, et l'important passe en notification. */
+function passageCache(options) {
+	const fichier = path.join(options.racine, DERNIER);
+	fs.writeFileSync(fichier, `Passage du ${enToutesLettres(new Date(), 'Europe/Paris')}\n`);
+	const dire = (texte) => {
+		console.log(texte);
+		fs.appendFileSync(fichier, `${texte}\n`);
+	};
+	return passage({...options, dire, prevenir: (texte) => {
+		dire(texte);
+		if (!notifier(texte)) dire("(La notification n'a pas pu s'afficher.)");
+	}});
+}
+
 /* ---------- Les trois commandes ---------- */
 
 const enListe = (titre, lignes) => `${titre} : ${lignes.length}${lignes.map((l) => `\n  ${l}`).join('')}`;
@@ -763,6 +803,9 @@ export function etat({racine, dire = console.log}) {
 	if (test) dire("MODE TEST : rien n'est envoyé. Voici ce que j'aurais fait.");
 	const probleme = lireTexte(path.join(racine, PROBLEME));
 	if (probleme) dire(`PROBLÈME : ${probleme}`);
+	dire(automatique() ? 'Automatique : activé, un passage toutes les heures.' : 'Automatique : pas encore activé. Double-clique sur demarrer.');
+	const [dernier] = lireTexte(path.join(racine, DERNIER)).split('\n');
+	if (dernier) dire(dernier.replace('Passage du', 'Dernier passage :'));
 	dire(enListe('Programmées', programmees.map((l) => `${date(l)}  ${l.nom}${l.etat === 'programme' ? '' : '  (envoi coupé, à vérifier chez Buffer)'}`)));
 	dire(enListe('Publiées', journal.filter((l) => l.etat === 'publie').map((l) => `${date(l)}  ${l.nom}  ${l.lien || '(lien pas encore reçu)'}`)));
 	dire(enListe('À corriger', sousDossiers(path.join(racine, 'a-corriger')).map((nom) => `${nom} : ${raison(nom)}`)));
@@ -770,8 +813,8 @@ export function etat({racine, dire = console.log}) {
 }
 
 export async function pause({racine, buffer, dire = console.log}) {
-	mettreEnPause(racine, true);
-	dire('En pause : plus aucun envoi. Pour repartir : node agent.mjs reprendre');
+	regler(racine, 'pause', true);
+	dire('En pause : plus aucun envoi. Pour repartir, double-clique sur reprendre.');
 	const r = lireReglages(racine), journal = lireJournal(path.join(racine, 'journal.csv'));
 	let attendues = journal.filter((l) => l.etat === 'programme').map((l) => ({date: enInstant(l.prevue, r.fuseau), nom: l.nom}));
 	if (r.mode === 'reel') {
@@ -788,15 +831,15 @@ export async function pause({racine, buffer, dire = console.log}) {
 }
 
 export function reprendre({racine, dire = console.log}) {
-	mettreEnPause(racine, false);
+	regler(racine, 'pause', false);
 	fs.rmSync(path.join(racine, PROBLEME), {force: true});
 	dire("L'agent a repris.");
 }
 
 if (path.basename(process.argv[1] ?? '') === 'agent.mjs') {
-	const commandes = {passage, etat, pause, reprendre}, mot = process.argv[2] ?? 'passage';
+	const commandes = {passage: passageCache, etat, pause, reprendre}, mot = process.argv[2];
 	try {
-		if (!Object.hasOwn(commandes, mot)) throw new Blocage('Je connais trois commandes : etat, pause, reprendre. Sans rien, je fais un passage.');
+		if (!Object.hasOwn(commandes, mot)) throw new Blocage('Je connais trois commandes : etat, pause, reprendre.');
 		await commandes[mot]({racine: import.meta.dirname, buffer: creerBuffer({racine: import.meta.dirname})});
 	} catch (e) {
 		console.log(e.message);

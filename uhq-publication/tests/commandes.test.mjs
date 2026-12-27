@@ -99,13 +99,22 @@ describe('les commandes', () => {
 			assert.equal(stderr, '');
 			return {status, stdout};
 		};
-		assert.match(taper('etat').stdout, /Programmées : 0/);
+		assert.match(taper('etat').stdout, /Automatique : pas encore activé.*demarrer\.\nProgrammées : 0/);
 		assert.match(taper('pause').stdout, /En pause/);
-		assert.match(taper().stdout, /En pause/);
+		assert.match(taper('passage').stdout, /En pause/);
+		assert.match(fs.readFileSync(path.join(racine, 'dernier-passage.txt'), 'utf8'), /^Passage du \S+ \d+ \S+ à \d\d:\d\d\nEn pause/);
+		assert.match(taper('etat').stdout, /Dernier passage : \S+ \d+ \S+ à \d\d:\d\d/);
 		assert.match(taper('reprendre').stdout, /repris/i);
 		const inconnue = taper('publie-tout');
 		assert.equal(inconnue.status, 1);
 		assert.match(inconnue.stdout, /etat, pause, reprendre/);
 		assert.deepEqual(contenu(racine, 'a-poster'), ['01-video']);
+	});
+
+	test('passage de chaque heure : une alerte est écrite dans dernier-passage.txt, même si la notification ne s’affiche pas', {skip: process.platform === 'win32'}, () => {
+		const racine = installer({heures: ['18h30']});
+		fs.copyFileSync(new URL('../agent.mjs', import.meta.url), path.join(racine, 'agent.mjs'));
+		spawnSync(process.execPath, [path.join(racine, 'agent.mjs'), 'passage']);
+		assert.match(fs.readFileSync(path.join(racine, 'dernier-passage.txt'), 'utf8'), /corrige « heures ».*\n.*notification/s);
 	});
 });

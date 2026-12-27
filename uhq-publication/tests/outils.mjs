@@ -93,6 +93,6 @@ export async function lancer(racine, {buffer = fauxBuffer(), quand = VENDREDI, .
 /** Un passage tué net, comme une coupure de courant, juste après l'étape demandée. Renvoie ce que Buffer a reçu. */
 export function couper(racine, moment) {
 	const mort = spawnSync(process.execPath, [fileURLToPath(new URL('coupure.mjs', import.meta.url)), racine, VENDREDI, moment], {encoding: 'utf8'});
-	assert.equal(mort.signal, 'SIGKILL', mort.stderr);
+	assert.deepEqual([mort.status === 0, mort.stderr], [false, ''], 'tué net, sans erreur du programme');
 	return JSON.parse(fs.readFileSync(path.join(racine, 'faux-buffer.json'), 'utf8')).map((p) => ({...p, date: new Date(p.date), creee: new Date(p.creee)}));
 }
