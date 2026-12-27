@@ -83,6 +83,15 @@ describe('sur un vrai Windows', {skip: !process.env.GITHUB_ACTIONS && 'seulement
 		assert.match(doubleClic(dedans('reprendre.cmd')), /a repris/);
 	});
 
+	test('le vrai double-clic, comme dans l’Explorateur', async () => {
+		const enPause = () => JSON.parse(fs.readFileSync(dedans('reglages.json'), 'utf8')).pause;
+		powershell('Start-Process -FilePath $env:FICHIER', {FICHIER: dedans('pause.cmd')});
+		for (let i = 0; i < 100 && !enPause(); i++) await patienter(100);
+		assert.equal(enPause(), true);
+		powershell(`Get-CimInstance Win32_Process -Filter "Name='cmd.exe'" | Where-Object CommandLine -like '*pause.cmd*' | ForEach-Object { Stop-Process $_.ProcessId }`);
+		doubleClic(dedans('reprendre.cmd'));
+	});
+
 	test('dans OneDrive, ou ouvert depuis le zip : c’est expliqué, rien n’est téléchargé', () => {
 		const zip = path.join(neuf(), 'demarrer.cmd'), nuage = path.join(neuf(), 'OneDrive', 'uhq & co');
 		fs.copyFileSync(dedans('demarrer.cmd'), zip);

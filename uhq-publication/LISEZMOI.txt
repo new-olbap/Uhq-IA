@@ -1,0 +1,81 @@
+AGENT DE PUBLICATION @uhq.ia
+
+Tu déposes une vidéo dans a-poster. L'agent la contrôle, choisit le prochain jour libre à 18 h 30 et la programme sur TikTok avec Buffer.
+
+
+COMMENCER
+
+Double-clique sur demarrer et suis les écrans, un par un.
+Tu peux fermer la fenêtre et revenir quand tu veux : il reprend là où tu en étais.
+
+
+LES QUATRE FICHIERS À DOUBLE-CLIQUER
+
+demarrer    Installe l'agent la première fois. Ensuite, il te montre les vidéos qui attendent et te demande « oui » ou « non ».
+etat        Montre ce qui est programmé, publié ou bloqué.
+pause       Plus aucun envoi. Les vidéos déjà chez Buffer sortiront quand même, sauf si tu les supprimes dans Buffer.
+reprendre   L'agent repart.
+
+
+DÉPOSER UNE VIDÉO
+
+Regarde-la en entier, puis mets un dossier par vidéo dans a-poster. Dans ce dossier :
+
+video.mp4        obligatoire
+legende.txt      le texte du post
+couverture.png   facultatif
+prompt.txt       facultatif
+
+La vidéo doit être verticale (1080 x 1920), durer de 5 à 60 secondes et peser 100 Mo au maximum, en H.264 avec un son AAC.
+
+La couverture : Buffer accepte seulement un moment de la vidéo, pas une image à part. L'agent cherche donc dans la vidéo l'image qui ressemble à couverture.png. S'il ne la trouve pas, TikTok montre la première image.
+
+Les étiquettes TikTok : chaque vidéo part avec « généré par l'IA » et « contenu promotionnel ».
+
+
+OÙ REGARDER
+
+a-poster       ce qui attend son tour, ou ton « oui »
+programme      ce qui est chez Buffer, avec une date
+publie         ce qui est en ligne
+a-corriger     ce qui est refusé : la raison est dans raison.txt
+journal.csv    une ligne par vidéo. Ferme-le après l'avoir lu : l'agent n'envoie rien tant qu'il est ouvert dans Excel.
+
+
+TON « OUI », OU L'IA
+
+Sans l'IA, chaque vidéo attend ton « oui » dans demarrer.
+Avec l'IA, Claude regarde 6 images de la vidéo. S'il a un doute, elle va dans a-corriger. Sinon, elle part toute seule. Il écrit aussi la légende si elle manque. L'activation est proposée à la fin de demarrer.
+
+
+SI BUFFER BLOQUE
+
+Compte déconnecté, limite atteinte, panne : l'agent te prévient, puis réessaie toutes les 3 heures. La raison est dans etat. Si tu as réglé le problème, double-clique sur reprendre.
+
+
+SI TU DÉPLACES LE DOSSIER
+
+Double-clique une fois sur demarrer dans le nouvel endroit. Ne le mets pas dans OneDrive : ta clé Buffer partirait sur internet.
+
+
+LES RÉGLAGES (reglages.json, avec le Bloc-notes)
+
+jours, heures           quand publier. Deux heures = deux vidéos par jour
+delai_minutes           30 : une vidéo déposée après 18 h passe au lendemain
+en_attente_max          9 : le nombre de vidéos en attente chez Buffer
+stock_bas               2 : en dessous, l'agent te prévient
+legende_max, hashtags   pour les légendes écrites par l'IA
+regard_ia               true ou false : l'IA qui regarde les vidéos
+mode                    "reel", ou "test" pour essayer sans rien envoyer
+
+
+SÉCURITÉ
+
+Ta clé Buffer est dans le fichier .env, sur ton ordinateur. Ne la montre à personne. Si quelqu'un l'a vue, supprime-la dans Buffer et crées-en une autre.
+L'agent agit seulement sur @uhq.ia, et s'arrête si Buffer montre un autre compte.
+Il ne supprime jamais une vidéo et ne la publie jamais deux fois : il reconnaît le fichier, même renommé.
+
+
+TOUT ENLEVER
+
+Dans le menu Démarrer, ouvre « Planificateur de tâches » et supprime « Agent UHQ IA ». Puis mets le dossier à la corbeille.
