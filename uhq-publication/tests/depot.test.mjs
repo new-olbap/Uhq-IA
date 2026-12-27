@@ -10,7 +10,7 @@ describe('le dépôt', () => {
 	for (const [nom, legende, attendu] of [
 		['légende à compléter', 'Mon astuce [à completer] #ia', /À COMPLÉTER/],
 		['légende trop longue', 'a'.repeat(2201), /2201 caractères/],
-		['légende mal enregistrée', Buffer.from('L\xe9gende', 'latin1'), /UTF-8/],
+		['accents abîmés avant l’enregistrement', 'LÃ©gende #ia', /accents/],
 	]) {
 		test(`${nom} : a-corriger`, async () => {
 			const racine = installer();
@@ -26,6 +26,37 @@ describe('le dépôt', () => {
 		deposer(racine, '01-video', {legende: '\uFEFFPremière ligne\r\n\r\nDeuxième ligne #ia\r\n'});
 		const {buffer} = await lancer(racine);
 		assert.equal(buffer.posts[0].texte, 'Première ligne\n\nDeuxième ligne #ia');
+	});
+
+	for (const [nom, octets] of [['un vieux Bloc-notes', Buffer.from('L\x92\xe9t\xe9 #ia', 'latin1')], ['Word, en texte Unicode', Buffer.from('\uFEFFL’été #ia', 'utf16le')]]) {
+		test(`légende enregistrée par ${nom} : les accents sont bons`, async () => {
+			const racine = installer();
+			deposer(racine, '01-video', {legende: octets});
+			const {buffer} = await lancer(racine);
+			assert.equal(buffer.posts[0]?.texte, 'L’été #ia');
+		});
+	}
+
+	test('Windows cache les extensions : « video.mp4.mp4 » et « Légende.txt.txt » sont compris', async () => {
+		const racine = installer();
+		const ici = deposer(racine, '01-video');
+		fs.renameSync(path.join(ici, 'video.mp4'), path.join(ici, 'video.mp4.mp4'));
+		fs.renameSync(path.join(ici, 'legende.txt'), path.join(ici, 'Légende.txt.txt'));
+		const {buffer} = await lancer(racine);
+		assert.equal(buffer.posts.length, 1);
+		assert.deepEqual(contenu(racine, 'programme/01-video'), ['accord.txt', 'legende.txt', 'video.mp4']);
+	});
+
+	test('une seule vidéo sous un autre nom : c’est elle ; deux vidéos : je ne choisis pas à sa place', async () => {
+		const racine = installer();
+		const seule = deposer(racine, '01-seule'), deux = deposer(racine, '02-deux');
+		fs.renameSync(path.join(seule, 'video.mp4'), path.join(seule, 'Ma vidéo finale.MP4'));
+		fs.renameSync(path.join(deux, 'video.mp4'), path.join(deux, 'essai 1.mp4'));
+		fs.copyFileSync(path.join(deux, 'essai 1.mp4'), path.join(deux, 'essai 2.mp4'));
+		const {buffer, alertes} = await lancer(racine);
+		assert.equal(buffer.posts.length, 1);
+		assert.deepEqual(contenu(racine, 'programme'), ['01-seule']);
+		assert.match(alertes.join('\n'), /02-deux.*video\.mp4/);
 	});
 
 	test('sans l’IA, elle attend mon accord ; je suis prévenu une fois, puis elle part', async () => {
@@ -113,6 +144,29 @@ describe('les réglages et le journal', () => {
 			assert.match(alertes[0], attendu);
 		});
 	}
+
+	test('réglages mal écrits : je suis prévenu une fois par jour, pas toutes les heures', async () => {
+		const racine = installer();
+		fs.writeFileSync(path.join(racine, 'reglages.json'), '{');
+		const alertes = [];
+		for (const heure of ['08', '09', '10']) alertes.push(...(await lancer(racine, {quand: `2027-03-26T${heure}:00Z`})).alertes);
+		alertes.push(...(await lancer(racine, {quand: '2027-03-27T08:00Z'})).alertes);
+		assert.equal(alertes.length, 2, alertes.join('\n'));
+	});
+
+	test('fichiers tenus une seconde par l’antivirus : je réessaie, rien n’est signalé', async (t) => {
+		const racine = installer(), vrai = fs.renameSync, refus = {};
+		deposer(racine, '01-video');
+		t.mock.method(fs, 'renameSync', (de, vers) => {
+			refus[vers] = (refus[vers] ?? 0) + 1;
+			if (refus[vers] < 4) throw Object.assign(new Error('fichier occupé'), {code: ['EPERM', 'EBUSY', 'EACCES'][refus[vers] - 1]});
+			vrai(de, vers);
+		});
+		const {alertes, buffer} = await lancer(racine);
+		assert.equal(buffer.posts.length, 1);
+		assert.deepEqual(contenu(racine, 'programme'), ['01-video']);
+		assert.deepEqual(alertes, []);
+	});
 
 	test('journal enregistré par Excel, dates à la française : encore compris', async () => {
 		const racine = installer(), fichier = path.join(racine, 'journal.csv');

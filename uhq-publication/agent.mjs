@@ -13,18 +13,43 @@ const HEURE = 60 * MINUTE;
 const COMPTE = 'uhq.ia'; // l'agent n'agit sur aucun autre compte, ce n'est donc pas un réglage
 const PROBLEME = 'probleme-buffer.txt'; // tant qu'il a moins de 3 h, l'agent laisse Buffer tranquille
 
+// ffmpeg est dans le dossier « outils », et Claude Code là où son installateur le met.
+process.env.PATH = [path.join(import.meta.dirname, 'outils'), path.join(os.homedir(), '.local', 'bin'), process.env.PATH].join(path.delimiter);
+
 /** Un arrêt prévu, avec une phrase claire pour l'utilisateur. */
 class Blocage extends Error {}
 /** Un arrêt normal, par exemple une pause : rien à signaler. */
 class Arret extends Error {}
 
+/** Sous Windows, l'antivirus ou l'aperçu tient parfois un fichier un instant : je réessaie pendant 2 secondes. */
+function renommer(de, vers, essais = 20) {
+	try {
+		fs.renameSync(de, vers);
+	} catch (e) {
+		if (!essais || !['EPERM', 'EACCES', 'EBUSY'].includes(e.code)) throw e;
+		Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 100);
+		renommer(de, vers, essais - 1);
+	}
+}
+
 /** Écrit à côté puis renommé : une coupure de courant ne laisse jamais un fichier à moitié écrit. */
 function ecrire(fichier, texte) {
 	fs.writeFileSync(`${fichier}.tmp`, texte, {flush: true});
-	fs.renameSync(`${fichier}.tmp`, fichier);
+	renommer(`${fichier}.tmp`, fichier);
 }
 
-const lireTexte = (fichier) => (fs.existsSync(fichier) ? fs.readFileSync(fichier, 'utf8').replace(/^\uFEFF/, '').replaceAll('\r\n', '\n').trim() : '');
+/** Le Bloc-notes et Word n'enregistrent pas toujours en UTF-8 : sans ça, les accents seraient perdus. */
+function lireTexte(fichier) {
+	if (!fs.existsSync(fichier)) return '';
+	const octets = fs.readFileSync(fichier), lire = (codage) => new TextDecoder(codage, {fatal: true}).decode(octets);
+	let texte;
+	try {
+		texte = lire(octets[0] === 0xFF && octets[1] === 0xFE ? 'utf-16le' : 'utf-8');
+	} catch {
+		texte = lire('windows-1252');
+	}
+	return texte.replaceAll('\r\n', '\n').trim();
+}
 const enUneLigne = (texte) => texte.replace(/\s+/g, ' ').trim();
 const sousDossiers = (dossier) => (fs.existsSync(dossier) ? fs.readdirSync(dossier, {withFileTypes: true}).filter((d) => d.isDirectory()).map((d) => d.name) : []);
 
@@ -108,7 +133,7 @@ const ABIMEE = 'Le fichier est abîmé ou incomplet. Exporte la vidéo de nouvea
 
 /** Renvoie la liste des problèmes, vide si tout va bien. */
 export function controlerVideo(fichier) {
-	const sonde = outil('ffprobe', ['-v', 'error', '-of', 'json', '-show_entries', 'format=duration:stream=codec_type,codec_name,width,height', fichier]);
+	const sonde = outil('ffprobe', ['-v', 'error', '-of', 'json', '-show_entries', 'format=duration:stream=codec_type,codec_name,width,height:stream_side_data=rotation', fichier]);
 	const {streams = [], format = {}} = sonde.status === 0 ? JSON.parse(sonde.stdout) : {};
 	const image = streams.find((piste) => piste.codec_type === 'video');
 	const son = streams.find((piste) => piste.codec_type === 'audio');
@@ -116,7 +141,8 @@ export function controlerVideo(fichier) {
 	if (!image || !(duree > 0)) return [ABIMEE];
 
 	const problemes = [];
-	if (image.width !== 1080 || image.height !== 1920) problemes.push(`Elle fait ${image.width} × ${image.height}. Il faut une vidéo verticale de 1080 × 1920.`);
+	const [largeur, hauteur] = image.side_data_list?.some((d) => Math.abs(d.rotation) % 180 === 90) ? [image.height, image.width] : [image.width, image.height];
+	if (largeur !== 1080 || hauteur !== 1920) problemes.push(`Elle fait ${largeur} × ${hauteur}. Il faut une vidéo verticale de 1080 × 1920.`);
 	if (duree < 5 || duree > 60) problemes.push(`Elle dure ${secondes(duree)}. Il faut entre 5 et 60 secondes.`);
 	if (image.codec_name !== 'h264') problemes.push(`L'image est en ${image.codec_name}. Exporte la vidéo en H.264.`);
 	if (!son) problemes.push("Elle n'a pas de son.");
@@ -155,7 +181,7 @@ export function momentDeCouverture(video, image) {
 
 function controlerLegende(texte) {
 	const problemes = [];
-	if (texte.includes('\uFFFD')) problemes.push('Les accents de legende.txt sont illisibles. Enregistre le fichier en UTF-8.');
+	if (/[\uFFFDÃ]|â€/.test(texte)) problemes.push('Les accents de legende.txt sont abîmés. Écris la légende de nouveau dans le Bloc-notes.');
 	if (/\[\s*[àa]\s+compl[ée]ter/i.test(texte.normalize('NFC'))) problemes.push('La légende contient encore un mot [À COMPLÉTER].');
 	if (texte.length > 2200) problemes.push(`La légende fait ${texte.length} caractères. TikTok en accepte 2200.`);
 	return problemes;
@@ -369,12 +395,12 @@ async function empreinteDe(fichier) {
 	return h.digest('hex');
 }
 
-/** Un port local sert de verrou : le système le libère tout seul, même après une coupure de courant. */
+/** Un « tube nommé » sert de verrou : le système le libère tout seul, même après une coupure de courant. */
 function verrouiller(racine) {
-	const port = 20_000 + (createHash('sha256').update(path.resolve(racine)).digest().readUInt16BE() % 10_000);
+	const nom = `uhq-${createHash('sha256').update(fs.realpathSync.native(racine)).digest('hex')}`;
 	return new Promise((ok, echec) => {
 		const verrou = net.createServer().once('error', (e) => (e.code === 'EADDRINUSE' ? ok(null) : echec(e)));
-		verrou.listen(port, '127.0.0.1', () => ok(verrou));
+		verrou.listen(process.platform === 'win32' ? `\\\\.\\pipe\\${nom}` : `\0${nom}`, () => ok(verrou));
 	});
 }
 
@@ -431,7 +457,7 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 		let libre = nom;
 		for (let n = 2; fs.existsSync(dedans(vers, libre)); n++) libre = `${nom}-${n}`;
 		try {
-			fs.renameSync(dedans(de, nom), dedans(vers, libre));
+			renommer(dedans(de, nom), dedans(vers, libre));
 			return libre;
 		} catch {
 			alerter(`Je n'arrive pas à déplacer « ${nom} » vers ${vers}. Ferme la vidéo si elle est ouverte.`);
@@ -577,10 +603,19 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 	function bouge(dossier) {
 		try {
 			const fichiers = fs.readdirSync(dossier).map((f) => path.join(dossier, f));
-			for (const f of fichiers) if (f.endsWith('.mp4')) fs.closeSync(fs.openSync(f));
+			for (const f of fichiers) if (/\.mp4$/i.test(f)) fs.closeSync(fs.openSync(f));
 			return Math.abs(horloge() - Math.max(...fichiers.map((f) => fs.statSync(f).ctimeMs))) < MINUTE;
 		} catch {
 			return true;
+		}
+	}
+
+	/** Windows cache les extensions : en tapant « video.mp4 », on obtient « video.mp4.mp4 ». Et s'il n'y a qu'une vidéo, c'est elle. */
+	function corrigerNoms(dossier) {
+		const fichiers = fs.readdirSync(dossier), videos = fichiers.filter((f) => /\.mp4$/i.test(f));
+		for (const f of fichiers) {
+			const bon = videos.length === 1 && f === videos[0] ? 'video.mp4' : f.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/(\.\w+)\1$/, '$1');
+			if (['video.mp4', 'legende.txt', 'couverture.png', 'prompt.txt'].includes(bon) && !fs.existsSync(path.join(dossier, bon))) renommer(path.join(dossier, f), path.join(dossier, bon));
 		}
 	}
 
@@ -593,7 +628,7 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 			if (!texte) attend(ligne, 'Il manque la légende : écris-la dans legende.txt.');
 			return texte;
 		}
-		if (accord) fs.renameSync(ici(accord), ici('attend-ton-accord.txt'));
+		if (accord) renommer(ici(accord), ici('attend-ton-accord.txt'));
 
 		const RELIRE = "Relis la légende écrite par l'IA dans legende.txt";
 		const demande = lireTexte(ici('attend-ton-accord.txt'));
@@ -630,6 +665,7 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 	async function traiter(nom) {
 		const dossier = dedans('a-poster', nom), video = path.join(dossier, 'video.mp4');
 		if (bouge(dossier)) return dire(`${nom} : la copie n'est pas finie. Je la prendrai au prochain passage.`);
+		corrigerNoms(dossier);
 		if (!fs.lstatSync(video, {throwIfNoEntry: false})?.isFile()) return attend(ligneDe(nom, ''), 'Il manque le fichier video.mp4.');
 
 		const empreinte = await empreinteDe(video);
@@ -667,13 +703,13 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 	}
 
 	try {
+		verrou = await verrouiller(racine);
+		if (!verrou) return dire('Un autre passage est déjà en cours.');
+		journal = lireJournal(dedans('journal.csv')); // avant les réglages : il dit si l'alerte a déjà été donnée aujourd'hui
 		r = lireReglages(racine);
 		if (r.pause !== false) return dire('En pause : je ne fais rien. Pour repartir : node agent.mjs reprendre');
 		test = r.mode === 'test';
-		verrou = await verrouiller(racine);
-		if (!verrou) return dire('Un autre passage est déjà en cours.');
 		for (const d of ['a-poster', 'programme', 'publie', 'a-corriger']) fs.mkdirSync(dedans(d), {recursive: true});
-		journal = lireJournal(dedans('journal.csv'));
 		gele = Math.abs(horloge() - (fs.statSync(dedans(PROBLEME), {throwIfNoEntry: false})?.mtimeMs ?? 0)) < 170 * MINUTE; // un peu moins de 3 h, pour ne pas rater le troisième passage
 		if (!gele) fs.rmSync(dedans(PROBLEME), {force: true});
 

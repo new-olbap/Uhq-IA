@@ -43,6 +43,16 @@ describe('contrôles de la vidéo', () => {
 		assert.match(problemes[0], /100 Mo/);
 	});
 
+	test('vidéo filmée avec un téléphone : c’est le sens affiché qui compte', () => {
+		const tourner = (nom, taille) => {
+			const droite = fabriquer(path.join(dossier, `${nom}-droite.mp4`), {taille}), tournee = path.join(dossier, `${nom}-tournee.mp4`);
+			execFileSync('ffmpeg', ['-v', 'error', '-display_rotation', '90', '-i', droite, '-c', 'copy', tournee]);
+			return controlerVideo(tournee);
+		};
+		assert.deepEqual(tourner('telephone', '1920x1080'), []);
+		assert.match(tourner('couchee', '1080x1920').join(), /1920 × 1080.*verticale/);
+	});
+
 	test('un écran de fin fixe est accepté', () => {
 		const video = fabriquer(path.join(dossier, 'fin.mp4'), {filtre: 'tpad=stop_mode=clone:stop_duration=6', duree: 8, son: 'sine=frequency=440:d=14'});
 		assert.deepEqual(controlerVideo(video), []);

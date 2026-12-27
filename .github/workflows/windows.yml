@@ -7,77 +7,29 @@ on:
 permissions:
   contents: read
 jobs:
-  sonde:
+  tests:
     strategy:
       fail-fast: false
       matrix:
         os: [windows-latest, windows-11-arm]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
-      - name: Sonde
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: uhq-publication
+      - name: Outils
         continue-on-error: true
-        shell: pwsh
+        shell: cmd
+        working-directory: uhq-publication
         run: |
-          $lignes = [Collections.Generic.List[string]]::new()
-          function Note($t) { $lignes.Add("$t"); Write-Host $t }
-          Note ('OS : ' + (Get-CimInstance Win32_OperatingSystem).Caption + ' ' + [Environment]::OSVersion.Version + ' ' + $env:PROCESSOR_ARCHITECTURE)
-          Note ('session ' + [Diagnostics.Process]::GetCurrentProcess().SessionId + ', interactive ' + [Environment]::UserInteractive + ', culture ' + (Get-Culture).Name)
-          Add-Type -TypeDefinition @'
-          using System; using System.Text; using System.Collections.Generic; using System.Runtime.InteropServices;
-          public static class Fen {
-            delegate bool P(IntPtr h, IntPtr l);
-            [DllImport("user32.dll")] static extern bool EnumWindows(P p, IntPtr l);
-            [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
-            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetClassName(IntPtr h, StringBuilder s, int n);
-            [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int GetWindowText(IntPtr h, StringBuilder s, int n);
-            public static List<string> Visibles() {
-              var r = new List<string>();
-              EnumWindows((h, l) => { if (IsWindowVisible(h)) { var c = new StringBuilder(200); var t = new StringBuilder(200); GetClassName(h, c, 200); GetWindowText(h, t, 200); r.Add(c + "|" + t); } return true; }, IntPtr.Zero);
-              return r;
-            }
-          }
-          '@
-          $dossier = "$env:USERPROFILE\Été à Paris"
-          New-Item -ItemType Directory -Force $dossier | Out-Null
-          Set-Content "$dossier\essai.mjs" "import fs from 'node:fs'; console.log('bonjour'); setTimeout(() => fs.writeFileSync(process.argv[2], 'fini ' + process.stdout.isTTY + ' ' + process.cwd()), 4000);"
-          $node = (Get-Command node).Source
-          foreach ($cas in @(@('visible', $node, ''), @('cachee', 'conhost.exe', "--headless `"$node`" "))) {
-            $nom, $commande, $avant = $cas
-            $xml = @"
-          <?xml version="1.0" encoding="UTF-16"?>
-          <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
-            <Triggers><TimeTrigger><StartBoundary>2026-01-01T00:55:00</StartBoundary><Repetition><Interval>PT1H</Interval></Repetition></TimeTrigger></Triggers>
-            <Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><StartWhenAvailable>true</StartWhenAvailable><ExecutionTimeLimit>PT2H</ExecutionTimeLimit></Settings>
-            <Actions><Exec><Command>$commande</Command><Arguments>$avant"$dossier\essai.mjs" "$dossier\$nom.txt"</Arguments><WorkingDirectory>$dossier</WorkingDirectory></Exec></Actions>
-          </Task>
-          "@
-            [IO.File]::WriteAllText("$dossier\$nom.xml", $xml.Trim(), [Text.Encoding]::Unicode)
-            Note ("creer $nom : " + (schtasks.exe /Create /TN "Essai $nom" /XML "$dossier\$nom.xml" /F 2>&1))
-            $avantFen = [Fen]::Visibles()
-            Note ("lancer $nom : " + (schtasks.exe /Run /TN "Essai $nom" 2>&1))
-            $vues = @{}
-            for ($i = 0; $i -lt 32; $i++) { foreach ($f in [Fen]::Visibles()) { if ($avantFen -notcontains $f) { $vues[$f] = 1 } }; Start-Sleep -Milliseconds 250 }
-            Note ("fenetres $nom : " + ($vues.Keys -join ' ; '))
-            Note ("resultat $nom : " + (Get-Content "$dossier\$nom.txt" -ErrorAction SilentlyContinue))
-            $info = Get-ScheduledTask "Essai $nom"; $suite = $info | Get-ScheduledTaskInfo
-            Note ("tache $nom : " + $info.Principal.LogonType + ', ' + $info.Principal.RunLevel + ', prochain ' + $suite.NextRunTime.ToString('s') + ', code ' + $suite.LastTaskResult + ', manques ' + $suite.NumberOfMissedRuns)
-          }
-          $env:UHQ_MESSAGE = '« 01-prompt-vague » est en ligne & c''est <bien> : https://exemple.fr/1'
-          $toast = @'
-          $a = 'UHQ.IA'
-          $c = "HKCU:\Software\Classes\AppUserModelId\$a"
-          New-Item $c -Force | Out-Null
-          Set-ItemProperty $c DisplayName 'Agent UHQ IA'
-          [void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
-          [void][Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime]
-          $x = New-Object Windows.Data.Xml.Dom.XmlDocument
-          $x.LoadXml("<toast><visual><binding template='ToastGeneric'><text>$([Security.SecurityElement]::Escape($env:UHQ_MESSAGE))</text></binding></visual></toast>")
-          $n = [Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($a)
-          $n.Show((New-Object Windows.UI.Notifications.ToastNotification $x))
-          Start-Sleep 2
-          "reglage $($n.Setting), dans l'historique : $([Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory($a).Count)"
-          '@
-          Note ('notification : ' + (powershell.exe -NoProfile -NonInteractive -Command $toast 2>&1 | Out-String).Trim())
-          Note ('ports reserves : ' + ((netsh int ipv4 show excludedportrange protocol=tcp | Select-String '\d+\s+\d+') -join ' ; '))
-          Write-Host "::notice title=sonde ${{ matrix.os }}::$(($lignes -join "`n").Replace('%', '%25').Replace("`r", '').Replace("`n", '%0A'))"
+          mkdir outils
+          %SystemRoot%\System32\curl.exe -sfL -o outils\node.exe https://nodejs.org/dist/v26.15.1/win-x64/node.exe
+          %SystemRoot%\System32\curl.exe -sfL -o outils\f.zip https://github.com/GyanD/codexffmpeg/releases/download/8.1.1/ffmpeg-8.1.1-essentials_build.zip
+          %SystemRoot%\System32\tar.exe -xf outils\f.zip -C outils --strip-components 2 ffmpeg-8.1.1-essentials_build/bin/ffmpeg.exe ffmpeg-8.1.1-essentials_build/bin/ffprobe.exe
+          dir outils
+      - name: Tests
+        continue-on-error: true
+        shell: cmd
+        working-directory: uhq-publication
+        run: outils\node.exe --test --test-reporter=spec
