@@ -1,0 +1,43 @@
+// Provisoire : montre dans le journal de GitHub ce que l'on voit sur un vrai Windows.
+import {execFileSync, spawn} from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import {setTimeout as patienter} from 'node:timers/promises';
+import {CLE, fauxServeur} from './faux-serveur.mjs';
+import {deposer} from './outils.mjs';
+
+const ICI = path.join(import.meta.dirname, '..'), dedans = (...m) => path.join(ICI, ...m);
+const powershell = (code, env) => execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', code], {encoding: 'utf8', maxBuffer: 1e8, env: {...process.env, PSModulePath: undefined, ...env}}).trim();
+function capturer(nom) {
+	const image = powershell(`Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+		$e = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $b = New-Object Drawing.Bitmap $e.Width, $e.Height
+		[Drawing.Graphics]::FromImage($b).CopyFromScreen(0, 0, 0, 0, $b.Size)
+		$m = New-Object IO.MemoryStream; $b.Save($m, [Drawing.Imaging.ImageFormat]::Png); [Convert]::ToBase64String($m.ToArray())`);
+	console.log(`CAPTURE ${nom}`);
+	for (let i = 0; i < image.length; i += 4000) console.log(image.slice(i, i + 4000));
+	console.log('FIN');
+}
+const ouvrir = (programme, args) => powershell(args ? 'Start-Process -FilePath $env:P -ArgumentList $env:A' : 'Start-Process -FilePath $env:P', {P: programme, A: args});
+
+powershell('(New-Object -ComObject Shell.Application).MinimizeAll()');
+fs.writeFileSync(dedans('.env'), 'BUFFER_API_KEY=\r\n');
+ouvrir(dedans('demarrer.cmd')); // rien n'est tapé : aucune page ne s'ouvre
+await patienter(5000);
+capturer('1-demarrer');
+
+const serveur = await fauxServeur();
+fs.writeFileSync(dedans('.env'), `BUFFER_API_KEY=${CLE}\r\n`);
+deposer(ICI, '03-prompt-vague', {accord: false, legende: 'Ton prompt est trop vague ? Donne un rôle, un but et un format. Tu testes ce soir ? #ia #prompt #agentia'});
+ouvrir(process.execPath, `"${path.join(import.meta.dirname, 'essai-guide.mjs')}" "${ICI}" ${serveur.api} 0.1`);
+await patienter(15000);
+capturer('2-montrer');
+
+fs.writeFileSync(dedans('.env'), 'BUFFER_API_KEY=\r\n');
+ouvrir(dedans('etat.cmd'));
+await patienter(4000);
+capturer('3-etat');
+
+spawn(process.execPath, [dedans('agent.mjs'), 'passage'], {stdio: 'ignore'});
+await patienter(9000);
+capturer('4-notification');
+process.exit();

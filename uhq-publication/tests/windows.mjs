@@ -6,6 +6,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
 import path from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {setTimeout as patienter} from 'node:timers/promises';
 import {after, before, describe, test} from 'node:test';
 import {automatique} from '../agent.mjs';
@@ -43,7 +44,7 @@ async function taper(args, suite) {
 	const console_ = spawn('conhost.exe', ['--headless', '--width', '200', '--height', '60', process.execPath, ...args]);
 	let vu = '', lu = 0;
 	console_.stdout.on('data', (d) => { vu += d; });
-	const net = () => vu.replace(/\x1b\][^\x07]*\x07|\x1b\[[0-9;?]*[A-Za-z]/g, '');
+	const net = () => vu.replace(/\x1b\[\d+;\d+H/g, '\n').replace(/\x1b\][^\x07]*\x07|\x1b\[[0-9;?]*[A-Za-z]/g, '');
 	const fin = once(console_, 'close');
 	for (const [attendue, reponse] of suite) {
 		for (let i = 0; !attendue.test(net().slice(lu)); i++) {
@@ -135,6 +136,25 @@ describe('sur un vrai Windows', {skip: !process.env.GITHUB_ACTIONS && 'seulement
 		assert.deepEqual(vues.filter((f) => /console|terminal|cmd|node/i.test(f)), []);
 	});
 
+	test('activé une fois « en tant qu’administrateur » : un double-clic normal peut encore changer et lancer le passage', async () => {
+		const dossier = neuf(), sortie = path.join(dossier, 'sortie.txt');
+		fs.writeFileSync(path.join(dossier, 'essai.mjs'), `
+			import {spawnSync} from 'node:child_process';
+			import fs from 'node:fs';
+			import {creerSysteme} from '${pathToFileURL(dedans('guide.mjs'))}';
+			const systeme = creerSysteme(${JSON.stringify(ICI)});
+			let dit = spawnSync('fltmc.exe').status === 0 ? 'administrateur' : 'normal';
+			try { systeme.activer(); await systeme.essayerPassage(); } catch (e) { dit += ' : ' + e.message; }
+			fs.writeFileSync(${JSON.stringify(sortie)}, dit);
+			systeme.fermer();`);
+		const administrateur = creerSysteme(ICI);
+		administrateur.activer(); // GitHub donne les droits d'administrateur ; runas les enlève
+		administrateur.fermer();
+		console.log(spawnSync(`runas.exe /trustlevel:0x20000 "\\"${process.execPath}\\" \\"${path.join(dossier, 'essai.mjs')}\\""`, {shell: true, encoding: 'utf8'}).stdout);
+		for (let i = 0; i < 700 && !fs.existsSync(sortie); i++) await patienter(100);
+		assert.equal(fs.readFileSync(sortie, 'utf8'), 'normal');
+	});
+
 	test('la notification s’affiche, et un clic ouvre la vidéo', () => {
 		const racine = installer({heures: ['18h30']});
 		for (const f of ['agent.mjs', 'logo.png']) fs.copyFileSync(dedans(f), path.join(racine, f));
@@ -196,7 +216,8 @@ describe('sur un vrai Windows', {skip: !process.env.GITHUB_ACTIONS && 'seulement
 		await ouvrir(dedans('a-poster'));
 		await ouvrir(dedans('.env'));
 		await ouvrir(`http://127.0.0.1:${s.address().port}/@uhq.ia/video/1?lang=fr&a=b`);
-		await patienter(9000);
+		for (let i = 0; i < 400 && !page; i++) await patienter(100); // le premier démarrage du navigateur peut être long
+		await patienter(3000);
 		const vues = powershell(`Get-Process | Where-Object MainWindowTitle | ForEach-Object { "$($_.ProcessName)|$($_.MainWindowTitle)" }; (New-Object -ComObject Shell.Application).Windows() | ForEach-Object { $_.LocationName }`);
 		systeme.fermer();
 		s.closeAllConnections();
