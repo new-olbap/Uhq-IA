@@ -1,4 +1,5 @@
 # Essaie l'agent de publication sur un vrai Windows. Aucun secret, aucun envoi : Buffer est remplacé par un faux.
+# continue-on-error : tout est essayé même après un échec. Les résultats se lisent dans le journal de chaque étape.
 name: Agent sous Windows
 on:
   push:
@@ -28,16 +29,6 @@ jobs:
         continue-on-error: true
         shell: cmd
         run: call "%DOSSIER%\demarrer.cmd" <nul
-      - name: La toute première notification
-        continue-on-error: true
-        shell: pwsh
-        run: |
-          cd $env:DOSSIER
-          $f = "$env:DOSSIER\reglages.json"
-          $r = [IO.File]::ReadAllText($f)
-          [IO.File]::WriteAllText($f, $r.Replace('18:30', '18h30'))
-          & outils\node.exe agent.mjs passage
-          [IO.File]::WriteAllText($f, $r)
       - name: Tests
         continue-on-error: true
         shell: pwsh
@@ -46,11 +37,6 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: cd $env:DOSSIER; & outils\node.exe --test --test-reporter=spec tests\windows.mjs
-      - name: Captures
-        continue-on-error: true
-        shell: pwsh
-        run: cd $env:DOSSIER; & outils\node.exe tests\captures.mjs
-
       - name: Avec un compte sans droits d'administrateur
         continue-on-error: true
         shell: pwsh

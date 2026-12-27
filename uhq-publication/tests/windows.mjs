@@ -80,6 +80,18 @@ describe('sur un vrai Windows', {skip: !process.env.GITHUB_ACTIONS && 'seulement
 		assert.deepEqual(contenu(ICI, 'outils'), ['ffmpeg.exe', 'ffprobe.exe', 'node.exe']);
 	});
 
+	test('la toute première notification s’affiche, et un clic ouvre la vidéo', () => {
+		const racine = installer({heures: ['18h30']});
+		for (const f of ['agent.mjs', 'logo.png']) fs.copyFileSync(dedans(f), path.join(racine, f));
+		const debut = Date.now(), r = spawnSync(process.execPath, [path.join(racine, 'agent.mjs'), 'passage'], {encoding: 'utf8'});
+		console.log(`Première notification : ${Date.now() - debut} ms`);
+		assert.doesNotMatch(r.stdout, /pas pu s'afficher/);
+		assert.match(r.stdout, /corrige « heures »/);
+		const xml = powershell(`[void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]; [Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory('UHQ.IA') | ForEach-Object { $_.Content.GetXml() }`);
+		console.log(xml);
+		assert.match(xml, /launch="file:\/\/\/C:.*corrige « heures »/);
+	});
+
 	test('etat, pause et reprendre : un double-clic suffit, depuis n’importe où', () => {
 		assert.match(doubleClic(dedans('etat.cmd')), /Automatique : pas encore activé.*\nProgrammées : 0/s);
 		assert.match(doubleClic(dedans('pause.cmd')), /En pause : plus aucun envoi/);
@@ -89,17 +101,11 @@ describe('sur un vrai Windows', {skip: !process.env.GITHUB_ACTIONS && 'seulement
 
 	test('le vrai double-clic, comme dans l’Explorateur', async () => {
 		const enPause = () => JSON.parse(fs.readFileSync(dedans('reglages.json'), 'utf8')).pause;
-		powershell('1'); // le premier démarrage de PowerShell est long
-		const debut = Date.now(), chrono = (quoi) => console.log(`CHRONO ${quoi} : ${Date.now() - debut} ms`);
 		powershell('Start-Process -FilePath $env:FICHIER', {FICHIER: dedans('pause.cmd')});
-		chrono('ouvert');
 		for (let i = 0; i < 100 && !enPause(); i++) await patienter(100);
-		chrono('pause écrite');
 		assert.equal(enPause(), true);
 		powershell(`Get-CimInstance Win32_Process -Filter "Name='cmd.exe'" | Where-Object CommandLine -like '*pause.cmd*' | ForEach-Object { Stop-Process $_.ProcessId }`);
-		chrono('fenêtre fermée');
 		doubleClic(dedans('reprendre.cmd'));
-		chrono('repris');
 	});
 
 	test('dans OneDrive, ou ouvert depuis le zip : c’est expliqué, rien n’est téléchargé', () => {
@@ -164,17 +170,6 @@ describe('sur un vrai Windows', {skip: !process.env.GITHUB_ACTIONS && 'seulement
 		console.log(stdout, stderr);
 		for (let i = 0; i < 700 && !fs.existsSync(sortie); i++) await patienter(100);
 		assert.equal(fs.readFileSync(sortie, 'utf8'), 'normal');
-	});
-
-	test('la notification s’affiche, et un clic ouvre la vidéo', () => {
-		const racine = installer({heures: ['18h30']});
-		for (const f of ['agent.mjs', 'logo.png']) fs.copyFileSync(dedans(f), path.join(racine, f));
-		const r = spawnSync(process.execPath, [path.join(racine, 'agent.mjs'), 'passage'], {encoding: 'utf8'});
-		assert.doesNotMatch(r.stdout, /pas pu s'afficher/);
-		assert.match(r.stdout, /corrige « heures »/);
-		const xml = powershell(`[void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]; [Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory('UHQ.IA') | ForEach-Object { $_.Content.GetXml() }`);
-		console.log(xml);
-		assert.match(xml, /launch="file:\/\/\/C:.*corrige « heures »/);
 	});
 
 	test('journal ouvert dans Excel : je le dis, rien ne part ; fermé, ça repart', async () => {
