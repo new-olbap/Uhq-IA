@@ -28,6 +28,15 @@ jobs:
         continue-on-error: true
         shell: cmd
         run: call "%DOSSIER%\demarrer.cmd" <nul
+      - name: La toute première notification
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          cd $env:DOSSIER
+          $r = Get-Content -Raw reglages.json
+          Set-Content -NoNewline reglages.json ($r -replace '18:30', '18h30')
+          & outils\node.exe agent.mjs passage
+          Set-Content -NoNewline reglages.json $r
       - name: Tests
         continue-on-error: true
         shell: pwsh
