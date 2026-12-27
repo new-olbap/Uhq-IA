@@ -5,16 +5,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createInterface} from 'node:readline';
 import {setTimeout as patienter} from 'node:timers/promises';
-import {parseEnv, styleText} from 'node:util';
-import {Arret, automatique, Blocage, COMPTE, creerBuffer, enLocal, ENVOYEE, etat, lireJournal, lireReglages, lireTexte, passage, PROBLEME, regler, TACHE, windows} from './agent.mjs';
+import {styleText} from 'node:util';
+import {Arret, automatique, Blocage, COMPTE, creerBuffer, DERNIER, enLocal, ENVOYEE, etat, lireCle, lireJournal, lireReglages, passage, PROBLEME, regler, TACHE, windows} from './agent.mjs';
 
 const CANAUX = 'https://publish.buffer.com/settings/channels';
 const CLES = 'https://publish.buffer.com/settings/api';
-const ENV = `# La clé Buffer. Ne la montre à personne, même pas dans une discussion avec une IA.
+const RELIER = `- D'abord, dans ton navigateur, connecte-toi sur tiktok.com avec @${COMPTE}. Buffer prend le compte déjà ouvert, sans te demander lequel.
+- Ensuite, dans Buffer, clique sur « New », « Connect a New Channel », puis TikTok, et accepte.`;
+const ENV = `BUFFER_API_KEY=
+
+# Colle ta clé Buffer juste après le signe = de la première ligne, puis enregistre.
 # Elle se crée ici : ${CLES}
 # Droits à cocher : account:read, posts:read, posts:write, assets:write
-# Colle-la juste après le signe = de la ligne suivante, puis enregistre.
-BUFFER_API_KEY=
+# Ne la montre à personne, même pas dans une discussion avec une IA.
 `.replaceAll('\n', '\r\n');
 
 export async function guide({racine, buffer, systeme, horloge, attendre, dire = console.log}) {
@@ -41,7 +44,7 @@ export async function guide({racine, buffer, systeme, horloge, attendre, dire = 
 		systeme.effacer(); // un écran à la fois
 		titrer(titre);
 		dire(texte);
-		await demander("Appuie sur Entrée pour l'ouvrir.");
+		await demander('Appuie sur Entrée pour ouvrir.');
 		cibles.forEach(systeme.ouvrir);
 		await demander("Appuie sur Entrée quand c'est fait.");
 	}
@@ -50,8 +53,7 @@ export async function guide({racine, buffer, systeme, horloge, attendre, dire = 
 		await etape('1 sur 4 : ton compte Buffer', `Buffer publie sur TikTok à ta place, par la voie officielle. L'offre gratuite suffit.
 - Crée ton compte.
 - Si Buffer te propose un essai ou une offre payante, refuse.`, ['https://buffer.com/signup']);
-		await etape('2 sur 4 : relier TikTok', `- D'abord, dans ton navigateur, connecte-toi sur tiktok.com avec @${COMPTE}. Buffer prend le compte déjà ouvert, sans te demander lequel.
-- Ensuite, dans Buffer, clique sur « New », « Connect a New Channel », puis TikTok, et accepte.`, [CANAUX]);
+		await etape('2 sur 4 : relier TikTok', RELIER, [CANAUX]);
 		await etape('3 sur 4 : créer la clé', `La clé permet à l'agent de parler à Buffer.
 - Crée une nouvelle clé (« new API key »).
 - Coche quatre droits : account:read, posts:read, posts:write, assets:write.
@@ -69,7 +71,10 @@ export async function guide({racine, buffer, systeme, horloge, attendre, dire = 
 			} catch (e) {
 				dire(`\n${e.message}`);
 				if (/clé/.test(e.message)) systeme.ouvrir(ici('.env'));
-				else if (e.message.includes('@')) systeme.ouvrir(CANAUX);
+				else if (e.message.includes('@')) {
+					dire(RELIER);
+					systeme.ouvrir(CANAUX);
+				}
 				await demander("Corrige, puis appuie sur Entrée : j'essaie de nouveau.");
 			}
 		}
@@ -144,13 +149,14 @@ Prix : 0 € de plus avec un abonnement Claude, mais ça compte dans ses limites
 
 	try {
 		if (!fs.existsSync(ici('.env'))) fs.writeFileSync(ici('.env'), ENV);
-		if (!parseEnv(lireTexte(ici('.env'))).BUFFER_API_KEY) await relierBuffer();
+		if (!lireCle(racine)) await relierBuffer();
 		await verifierBuffer();
 		const premiere = !systeme.automatique();
 		if (premiere) await premiereVideo();
 		systeme.activer(); // à chaque fois : si le dossier a été déplacé, la tâche de Windows le retrouve
 		if (premiere) dire("\nL'automatique est activé : un passage toutes les heures, tant que l'ordinateur est allumé. Pour tout arrêter, double-clique sur pause.");
 		await passer(montrer);
+		await systeme.essayerPassage();
 		dire('');
 		etat({racine, dire});
 		await proposerIA();
@@ -191,6 +197,15 @@ export function creerSysteme(racine) {
 </Task>`, 'utf16le');
 			const {status, stderr} = windows('schtasks.exe', ['/Create', '/TN', TACHE, '/XML', xml, '/F']);
 			if (status !== 0) throw new Blocage(`Windows a refusé le passage automatique : ${stderr}`);
+		},
+		/** Un passage tout de suite, pour être sûr que Windows sait le lancer. */
+		async essayerPassage() {
+			const debut = Date.now();
+			windows('schtasks.exe', ['/Run', '/TN', TACHE]);
+			while (!(fs.statSync(path.join(racine, DERNIER), {throwIfNoEntry: false})?.mtimeMs >= debut)) {
+				if (Date.now() - debut > 60_000) throw new Blocage("Windows n'arrive pas à lancer le passage automatique. Montre ce message à Claude.");
+				await patienter(200);
+			}
 		},
 		claude(...mots) {
 			clavier.pause();

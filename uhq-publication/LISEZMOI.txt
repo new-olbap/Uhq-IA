@@ -66,7 +66,7 @@ en_attente_max          9 : le nombre de vidéos en attente chez Buffer
 stock_bas               2 : en dessous, l'agent te prévient
 legende_max, hashtags   pour les légendes écrites par l'IA
 regard_ia               true ou false : l'IA qui regarde les vidéos
-mode                    "reel", ou "test" pour essayer sans rien envoyer
+mode                    "reel". Avec "test", rien n'est envoyé (demarrer le remet sur "reel")
 
 
 SÉCURITÉ

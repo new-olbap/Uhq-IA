@@ -54,8 +54,7 @@ async function taper(args, suite) {
 		await patienter(300);
 		console_.stdin.write(`${typeof reponse === 'function' ? (await reponse()) ?? '' : reponse}\r`);
 	}
-	console_.stdin.end();
-	await fin;
+	await fin; // fermer le clavier avant la fin couperait la console
 	return net();
 }
 

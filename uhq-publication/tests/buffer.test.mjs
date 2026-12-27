@@ -133,6 +133,14 @@ describe('le vrai branchement à Buffer, contre un faux serveur', () => {
 		});
 	}
 
+	for (const [nom, env] of [['toute seule', CLE], ['une ligne trop bas', `BUFFER_API_KEY=\r\n${CLE}\r\n\r\n# un commentaire`], ['avant le nom', `${CLE}BUFFER_API_KEY=\r\n`], ['entre guillemets, avec des espaces', `BUFFER_API_KEY = "${CLE}" \r\n`]]) {
+		test(`clé collée ${nom} : elle est comprise`, async (t) => {
+			const {serveur, buffer} = await brancher(t, {}, env);
+			await buffer.canal('uhq.ia');
+			assert.equal(serveur.demandes[0].cle, `Bearer ${CLE}`);
+		});
+	}
+
 	test('clé oubliée, puis collée dans .env : elle part au passage suivant, sans rien relancer', async (t) => {
 		const {serveur, racine, buffer} = await brancher(t, {}, null);
 		deposer(racine, '01-video');

@@ -6,14 +6,13 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {parseEnv} from 'node:util';
 
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const MINUTE = 60_000;
 const HEURE = 60 * MINUTE;
 export const COMPTE = 'uhq.ia'; // l'agent n'agit sur aucun autre compte, ce n'est donc pas un réglage
 export const PROBLEME = 'probleme-buffer.txt'; // tant qu'il a moins de 3 h, l'agent laisse Buffer tranquille
-const DERNIER = 'dernier-passage.txt';
+export const DERNIER = 'dernier-passage.txt';
 
 // ffmpeg est dans le dossier « outils », et Claude Code là où son installateur le met.
 process.env.PATH = [path.join(import.meta.dirname, 'outils'), path.join(os.homedir(), '.local', 'bin'), process.env.PATH].join(path.delimiter);
@@ -284,6 +283,9 @@ function ecrireJournal(fichier, journal) {
 
 /* ---------- Buffer ---------- */
 
+/** La clé du fichier .env, même collée une ligne trop bas ou avant le signe =. */
+export const lireCle = (racine) => lireTexte(path.join(racine, '.env')).replace(/^#.*$/gm, '').replace(/BUFFER_API_KEY\s*=/, '').trim().replace(/^(["'])(.*)\1$/, '$2').trim();
+
 /** Le branchement à Buffer. Adresses, champs et limites : developers.buffer.com, lu le 27 décembre 2026. */
 export function creerBuffer({racine, api = 'https://api.buffer.com', depot = 'https://uploads.buffer.com'}) {
 	const CLE_REFUSEE = 'Buffer refuse ta clé. Crée-en une nouvelle dans Buffer, puis colle-la dans le fichier .env.';
@@ -292,7 +294,7 @@ export function creerBuffer({racine, api = 'https://api.buffer.com', depot = 'ht
 	const erreur = (message, sorte) => Object.assign(new Error(message), {[sorte]: true});
 
 	async function demander(url, entetes, corps, delai) {
-		const cle = parseEnv(lireTexte(path.join(racine, '.env'))).BUFFER_API_KEY ?? '';
+		const cle = lireCle(racine);
 		if (!/^[\x21-\x7E]{10,}$/.test(cle)) throw Object.assign(new Blocage('La clé Buffer manque, ou elle est mal collée. Ouvre le fichier .env et colle-la juste après « BUFFER_API_KEY= ».'), {injoignable: true});
 		let statut, texte;
 		try {

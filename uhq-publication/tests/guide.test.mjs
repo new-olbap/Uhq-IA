@@ -23,6 +23,7 @@ async function jouer(racine, suite, {buffer = fauxBuffer(), quand = VENDREDI, ta
 		effacer: () => {},
 		automatique: () => tache.active,
 		activer: () => { tache.active = true; tache.fois = (tache.fois ?? 0) + 1; },
+		essayerPassage: async () => { tache.essais = (tache.essais ?? 0) + 1; },
 		claude: (...mots) => { claude.appels = [...(claude.appels ?? []), mots.join(' ')]; return claude.repondre?.(mots.join(' ')) ?? true; },
 		installerClaude: () => { claude.appels = [...(claude.appels ?? []), 'installation']; claude.installe = true; },
 	};
@@ -86,6 +87,14 @@ describe('le guide', () => {
 		assert.doesNotMatch(dits, /1 sur 4/);
 	});
 
+	test('mauvais compte TikTok relié : le guide dit comment relier le bon', async () => {
+		let refus = 1;
+		const buffer = fauxBuffer({avant: (nom) => { if (nom === 'canal' && refus-- > 0) throw new Error('Je ne trouve pas le compte TikTok @uhq.ia dans Buffer, seulement @autre.'); }});
+		const {dits, ouverts} = await jouer(pret(), [ENTREE], {buffer});
+		assert.match(dits, /connecte-toi sur tiktok\.com avec @uhq\.ia/);
+		assert.equal(ouverts[0], 'channels');
+	});
+
 	test('fenêtre fermée ou réponse vide à la question : rien ne part ; seul « oui » compte', async () => {
 		const racine = pret();
 		deposer(racine, '01-video', {accord: false});
@@ -110,7 +119,7 @@ describe('le guide', () => {
 		const {racine, buffer} = await premierePubliee();
 		const {ouverts, tache, dits} = await jouer(racine, [[/Tape oui/, 'oui']], {buffer, quand: VENDREDI_SOIR});
 		assert.deepEqual(ouverts, ['1']);
-		assert.equal(tache.fois, 1);
+		assert.deepEqual([tache.fois, tache.essais], [1, 1]);
 		assert.match(dits, /pause/);
 	});
 
