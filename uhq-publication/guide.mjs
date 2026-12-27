@@ -6,7 +6,7 @@ import path from 'node:path';
 import {createInterface} from 'node:readline';
 import {setTimeout as patienter} from 'node:timers/promises';
 import {styleText} from 'node:util';
-import {Arret, automatique, Blocage, COMPTE, creerBuffer, DERNIER, enLocal, ENVOYEE, etat, lireCle, lireJournal, lireReglages, passage, PROBLEME, regler, TACHE, windows} from './agent.mjs';
+import {Arret, automatique, Blocage, COMPTE, creerBuffer, DERNIER, ecrireJournal, enLocal, ENVOYEE, etat, lireCle, lireJournal, lireReglages, passage, PROBLEME, regler, TACHE, windows} from './agent.mjs';
 
 const CANAUX = 'https://publish.buffer.com/settings/channels';
 const CLES = 'https://publish.buffer.com/settings/api';
@@ -51,8 +51,10 @@ export async function guide({racine, buffer, systeme, horloge, attendre, dire = 
 
 	async function relierBuffer() {
 		await etape('1 sur 4 : ton compte Buffer', `Buffer publie sur TikTok à ta place, par la voie officielle. L'offre gratuite suffit.
-- Crée ton compte.
-- Si Buffer te propose un essai ou une offre payante, refuse.`, ['https://buffer.com/signup']);
+- Crée ton compte. Si c'est déjà fait, appuie deux fois sur Entrée.
+- Si Buffer te propose un essai ou une offre payante, refuse.
+
+Tu peux fermer cette fenêtre et relancer demarrer quand tu veux.`, ['https://buffer.com/signup']);
 		await etape('2 sur 4 : relier TikTok', RELIER, [CANAUX]);
 		await etape('3 sur 4 : créer la clé', `La clé permet à l'agent de parler à Buffer.
 - Crée une nouvelle clé (« new API key »).
@@ -96,24 +98,29 @@ ${texte}${remarque && `\n\n${remarque}`}`);
 
 	/** L'automatique reste coupé tant que la première vidéo n'est pas vérifiée sur TikTok. */
 	async function premiereVideo() {
-		const trouver = () => lireJournal(ici('journal.csv')).find((l) => ENVOYEE.includes(l.etat));
-		const patience = () => { throw new Arret("Les autres attendent : on vérifie d'abord la première."); };
+		const JOURNAL = ici('journal.csv'), RATEE = 'Pas bonne sur TikTok : tu as répondu non.';
+		const trouver = (journal = lireJournal(JOURNAL)) => journal.find((l) => ENVOYEE.includes(l.etat) && l.erreur !== RATEE);
 		let ligne = trouver();
+		if (ligne?.etat === 'envoi en cours' || (ligne?.etat === 'programme' && ligne.prevue < enLocal(horloge?.() ?? new Date(), lireReglages(racine).fuseau))) {
+			await passer(() => { throw new Arret(''); }); // je regarde seulement où elle en est
+			ligne = trouver();
+		}
 		if (!ligne) {
-			const pretes = ici('videos-pretes');
-			fs.mkdirSync(ici('a-poster'), {recursive: true});
-			if (!fs.readdirSync(ici('a-poster')).length) {
+			const pretes = ici('videos-pretes'), depot = ici('a-poster');
+			fs.mkdirSync(depot, {recursive: true});
+			if (!fs.readdirSync(depot, {recursive: true, withFileTypes: true}).some((f) => f.isFile() && f.name !== 'desktop.ini')) {
 				await etape(`Buffer est relié à @${COMPTE}. Choisis ta première vidéo`, `Glisse un dossier de vidéo dans a-poster${fs.existsSync(pretes) ? ". Tes six vidéos sont dans videos-pretes : les deux dossiers vont s'ouvrir" : ''}.
-Une seule pour commencer. Rien ne part sans ton « oui ».`, [pretes, ici('a-poster')].filter((d) => fs.existsSync(d)));
+Une seule pour commencer. Rien ne part sans ton « oui ».`, [pretes, depot].filter((d) => fs.existsSync(d)));
 			}
 			let choisie = false;
-			await passer(async (v) => (choisie ? patience() : (choisie = await montrer(v))));
-		} else if (ligne.etat === 'envoi en cours' || (ligne.etat === 'programme' && ligne.prevue < enLocal(horloge?.() ?? new Date(), lireReglages(racine).fuseau))) {
-			await passer(patience);
+			await passer(async (video) => {
+				if (choisie) throw new Arret("Les autres attendent : on vérifie d'abord la première.");
+				return (choisie = await montrer(video));
+			});
+			ligne = trouver();
 		}
-
-		ligne = trouver();
 		if (!ligne) throw new Arret("Rien n'est programmé pour l'instant. Quand c'est réglé, relance demarrer.");
+		if (ligne.etat === 'envoi en cours') throw new Arret("Relance demarrer dans 10 minutes : je regarde si Buffer l'a reçue. Elle ne partira jamais deux fois.");
 		if (ligne.etat !== 'publie') {
 			dire('');
 			etat({racine, dire});
@@ -125,7 +132,11 @@ Une seule pour commencer. Rien ne part sans ton « oui ».`, [pretes, ici('a-pos
 - tout le monde peut la voir (regarde-la aussi dans une fenêtre privée, sans te connecter) ;
 - la légende est la bonne ;
 - le son marche.`);
-		if (!(await ouiOuNon("Tape oui si tout est bon : j'active l'automatique. Sinon, tape non."))) throw new Arret("L'automatique reste coupé. Dis à Claude ce qui ne va pas, puis relance demarrer.");
+		if (await ouiOuNon("Tape oui si tout est bon : j'active l'automatique. Sinon, tape non.")) return;
+		const journal = lireJournal(JOURNAL);
+		trouver(journal).erreur = RATEE;
+		ecrireJournal(JOURNAL, journal);
+		throw new Arret("L'automatique reste coupé. Dis à Claude ce qui ne va pas. Ensuite, relance demarrer : on fera l'essai avec une autre vidéo.");
 	}
 
 	async function proposerIA() {
@@ -156,7 +167,7 @@ Prix : 0 € de plus avec un abonnement Claude, mais ça compte dans ses limites
 		systeme.activer(); // à chaque fois : si le dossier a été déplacé, la tâche de Windows le retrouve
 		if (premiere) dire("\nL'automatique est activé : un passage toutes les heures, tant que l'ordinateur est allumé. Pour tout arrêter, double-clique sur pause.");
 		await passer(montrer);
-		await systeme.essayerPassage();
+		if (premiere) await systeme.essayerPassage();
 		dire('');
 		etat({racine, dire});
 		await proposerIA();
@@ -189,20 +200,23 @@ export function creerSysteme(racine) {
 		/** Un passage à chaque heure 55 : le dernier avant 18 h 30 voit donc tout ce qui est déposé avant 17 h 55. */
 		activer() {
 			const xml = path.join(racine, 'outils', 'tache.xml'), dossier = racine.replace(/[&<>]/g, (c) => `&#${c.charCodeAt(0)};`);
+			// sans ces droits, une tâche créée « en tant qu'administrateur » ne serait plus modifiable par un double-clic normal
+			const [moi] = windows('whoami.exe', ['/user', '/fo', 'csv', '/nh']).stdout.match(/S-1-[\d-]+/);
 			fs.writeFileSync(xml, `\uFEFF<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+	<RegistrationInfo><SecurityDescriptor>D:(A;;FA;;;SY)(A;;FA;;;BA)(A;;FA;;;${moi})</SecurityDescriptor></RegistrationInfo>
 	<Triggers><TimeTrigger><StartBoundary>2026-01-01T00:55:00</StartBoundary><Repetition><Interval>PT1H</Interval></Repetition></TimeTrigger></Triggers>
 	<Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><StartWhenAvailable>true</StartWhenAvailable><ExecutionTimeLimit>PT2H</ExecutionTimeLimit></Settings>
 	<Actions><Exec><Command>%SystemRoot%\\System32\\conhost.exe</Command><Arguments>--headless "${dossier}\\outils\\node.exe" --use-system-ca "${dossier}\\agent.mjs" passage</Arguments><WorkingDirectory>${dossier}</WorkingDirectory></Exec></Actions>
 </Task>`, 'utf16le');
 			const {status, stderr} = windows('schtasks.exe', ['/Create', '/TN', TACHE, '/XML', xml, '/F']);
-			if (status !== 0) throw new Blocage(`Windows a refusé le passage automatique : ${stderr}`);
+			if (status !== 0) throw new Blocage(`Windows a refusé le passage automatique. Montre ce message à Claude : ${stderr}`);
 		},
 		/** Un passage tout de suite, pour être sûr que Windows sait le lancer. */
 		async essayerPassage() {
 			const debut = Date.now();
 			windows('schtasks.exe', ['/Run', '/TN', TACHE]);
-			while (!(fs.statSync(path.join(racine, DERNIER), {throwIfNoEntry: false})?.mtimeMs >= debut)) {
+			while (!(fs.statSync(path.join(racine, DERNIER), {throwIfNoEntry: false})?.mtimeMs > debut - 60_000)) { // une minute de marge : celui de l'heure vient peut-être de partir
 				if (Date.now() - debut > 60_000) throw new Blocage("Windows n'arrive pas à lancer le passage automatique. Montre ce message à Claude.");
 				await patienter(200);
 			}

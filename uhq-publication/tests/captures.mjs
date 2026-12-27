@@ -39,5 +39,7 @@ capturer('3-etat');
 
 spawn(process.execPath, [dedans('agent.mjs'), 'passage'], {stdio: 'ignore'});
 await patienter(9000);
+powershell('Start-Process ms-actioncenter:');
+await patienter(4000);
 capturer('4-notification');
 process.exit();

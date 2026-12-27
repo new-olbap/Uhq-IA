@@ -52,7 +52,8 @@ export function lireTexte(fichier) {
 	return texte.replaceAll('\r\n', '\n').trim();
 }
 const enUneLigne = (texte) => texte.replace(/\s+/g, ' ').trim();
-const sousDossiers = (dossier) => (fs.existsSync(dossier) ? fs.readdirSync(dossier, {withFileTypes: true}).filter((d) => d.isDirectory()).map((d) => d.name) : []);
+/** Les dossiers qui contiennent quelque chose. */
+const sousDossiers = (dossier) => (fs.existsSync(dossier) ? fs.readdirSync(dossier, {withFileTypes: true}).filter((d) => d.isDirectory() && fs.readdirSync(path.join(dossier, d.name)).length).map((d) => d.name) : []);
 
 /* ---------- Les réglages ---------- */
 
@@ -271,7 +272,7 @@ export function lireJournal(fichier) {
 	});
 }
 
-function ecrireJournal(fichier, journal) {
+export function ecrireJournal(fichier, journal) {
 	const cellule = (valeur) => (/[";]/.test(valeur) ? `"${valeur.replaceAll('"', '""')}"` : valeur);
 	const lignes = journal.map((ligne) => CHAMPS.map((champ) => cellule(enUneLigne(ligne[champ] ?? ''))));
 	try {
@@ -288,7 +289,7 @@ export const lireCle = (racine) => lireTexte(path.join(racine, '.env')).replace(
 
 /** Le branchement à Buffer. Adresses, champs et limites : developers.buffer.com, lu le 27 décembre 2026. */
 export function creerBuffer({racine, api = 'https://api.buffer.com', depot = 'https://uploads.buffer.com'}) {
-	const CLE_REFUSEE = 'Buffer refuse ta clé. Crée-en une nouvelle dans Buffer, puis colle-la dans le fichier .env.';
+	const CLE_REFUSEE = 'Buffer refuse ta clé. Crées-en une nouvelle dans Buffer, puis colle-la dans le fichier .env.';
 	const droits = (message) => `Ta clé Buffer n'a pas tous les droits. Il lui faut account:read, posts:read, posts:write et assets:write. Buffer répond : ${message}`;
 	/** « reseau » : ça vaut le coup de réessayer. « injoignable » : Buffer n'a rien reçu. « refus » : c'est cette vidéo qui ne va pas. */
 	const erreur = (message, sorte) => Object.assign(new Error(message), {[sorte]: true});
@@ -408,6 +409,13 @@ function verrouiller(racine) {
 	});
 }
 
+const A_RANGER = 'Je mets ce dossier dans a-corriger dès que la vidéo est fermée.';
+/** Les raisons écrites dans un dossier refusé. */
+const raisons = (dossier) => lireTexte(path.join(dossier, 'raison.txt')).split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2));
+const aRanger = (dossier) => lireTexte(path.join(dossier, 'raison.txt')).includes(A_RANGER);
+const accordDe = (dossier) => fs.readdirSync(dossier).find((f) => /^accord/i.test(f));
+const REGARDEE = "Images regardées par l'IA";
+
 /** « confirmer », donné par le guide, montre chaque vidéo avant l'envoi : elle ne part que s'il répond vrai. */
 export async function passage({racine, buffer, horloge = () => new Date(), attendre = (ms) => new Promise((ok) => setTimeout(ok, ms)), dire = console.log, prevenir = dire, confirmer}) {
 	const dedans = (...morceaux) => path.join(racine, ...morceaux);
@@ -438,7 +446,7 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 
 	/** Buffer limite les demandes (1 000 par mois en gratuit) : quand il bloque, je le laisse tranquille 3 h. */
 	function freiner(raison) {
-		const texte = `${raison} Je réessaie toutes les 3 heures. C'est réglé ? Double-clique sur reprendre.`;
+		const texte = `${raison} ${confirmer ? "C'est réglé ? Relance demarrer." : "Je réessaie toutes les 3 heures. C'est réglé ? Double-clique sur reprendre."}`;
 		ecrire(dedans(PROBLEME), `${texte}\n`);
 		fs.utimesSync(dedans(PROBLEME), horloge(), horloge());
 		return texte;
@@ -469,11 +477,18 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 		}
 	}
 
+	/** Le refus est écrit avant de déplacer : si la vidéo est encore ouverte dans le lecteur, il tient jusqu'au passage suivant. */
 	function refuser(ligne, de, problemes) {
-		const {nom} = ligne, libre = ranger(nom, de, 'a-corriger');
+		const {nom} = ligne, dossier = dedans(de, nom);
+		const ecrireRaison = (ou, suite) => fs.writeFileSync(path.join(ou, 'raison.txt'), `${problemes.map((p) => `- ${p}`).join('\n')}\n\n${suite}\n`);
+		if (fs.existsSync(dossier)) {
+			ecrireRaison(dossier, A_RANGER);
+			if (accordDe(dossier)) renommer(path.join(dossier, accordDe(dossier)), path.join(dossier, 'attend-ton-accord.txt')); // un refus annule l'accord
+		}
+		const libre = ranger(nom, de, 'a-corriger');
 		if (!libre) return;
 		fs.mkdirSync(dedans('a-corriger', libre), {recursive: true});
-		fs.writeFileSync(dedans('a-corriger', libre, 'raison.txt'), `${problemes.map((p) => `- ${p}`).join('\n')}\n\nCorrige, puis remets ce dossier dans a-poster.\n`);
+		ecrireRaison(dedans('a-corriger', libre), 'Corrige, puis remets ce dossier dans a-poster.');
 		noter(ligne, {nom: libre, etat: 'a-corriger', erreur: problemes.join(' ')});
 		prevenir(`« ${nom} » est à corriger. ${problemes.join(' ')}`);
 	}
@@ -631,9 +646,9 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 	/** L'accord de l'utilisateur ou, à défaut, le regard de l'IA. Renvoie la légende à publier, ou rien si la vidéo doit attendre. */
 	function autoriser(ligne, texte) {
 		const dossier = dedans('a-poster', ligne.nom), ici = (f) => path.join(dossier, f);
-		const accord = fs.readdirSync(dossier).find((f) => /^accord/i.test(f));
-		// Un accord vaut pour la vidéo regardée, pas pour une autre mise à sa place. Le guide, lui, pose la question juste avant l'envoi.
-		if (confirmer || (accord && [undefined, ligne.empreinte].includes(lireTexte(ici(accord)).match(/[0-9a-f]{64}/)?.[0]))) {
+		const accord = accordDe(dossier), dit = accord ? lireTexte(ici(accord)) : '';
+		// Un accord vaut pour la vidéo regardée, pas pour une autre mise à sa place, et celui de l'IA seulement tant qu'elle est activée. Le guide, lui, pose la question juste avant l'envoi.
+		if (confirmer || (accord && [undefined, ligne.empreinte].includes(dit.match(/[0-9a-f]{64}/)?.[0]) && (r.regard_ia || !dit.startsWith(REGARDEE)))) {
 			if (!texte) attend(ligne, 'Il manque la légende : écris-la dans legende.txt.');
 			return texte;
 		}
@@ -660,7 +675,7 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 				const finale = corrige || avis.legende.trim();
 				if (finale !== texte) fs.writeFileSync(ici('legende.txt'), finale);
 				if (texte || legendeSure(finale, r.legende_max)) {
-					fs.writeFileSync(ici('accord.txt'), `Images regardées par l'IA, aucun doute.\n\nVidéo concernée : ${ligne.empreinte}\n`);
+					fs.writeFileSync(ici('accord.txt'), `${REGARDEE}, aucun doute.\n\nVidéo concernée : ${ligne.empreinte}\n`);
 					return finale;
 				}
 				aFaire = RELIRE;
@@ -687,7 +702,7 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 			return noter(deja, {nom: ranger(nom, 'a-poster', deja.etat) ?? nom});
 		}
 		const ligne = deja ? {nom, empreinte} : ligneDe(nom, empreinte);
-		const problemes = deja ? [`C'est la même vidéo que « ${deja.nom} », déjà prévue ${quand(deja)}.`] : [...controlerVideo(video), ...controlerLegende(deposee)];
+		const problemes = aRanger(dossier) ? raisons(dossier) : deja ? [`C'est la même vidéo que « ${deja.nom} », déjà prévue ${quand(deja)}.`] : [...controlerVideo(video), ...controlerLegende(deposee)];
 		if (problemes.length) return refuser(ligne, 'a-poster', problemes);
 
 		const texte = autoriser(ligne, deposee);
@@ -713,7 +728,7 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 
 	try {
 		verrou = await verrouiller(racine);
-		if (!verrou) return dire('Un autre passage est déjà en cours.');
+		if (!verrou) return dire(`Un autre passage est déjà en cours.${confirmer ? ' Relance demarrer dans quelques minutes.' : ''}`);
 		journal = lireJournal(dedans('journal.csv')); // avant les réglages : il dit si l'alerte a déjà été donnée aujourd'hui
 		r = lireReglages(racine);
 		if (r.pause !== false) return dire('En pause : je ne fais rien. Pour repartir, double-clique sur reprendre.');
@@ -733,7 +748,7 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 		if (seuls.length) alerter(`Dans a-poster, mets ${seuls.join(', ')} dans un dossier. La vidéo doit s'appeler video.mp4.`);
 		// Par ordre d'arrivée, et par nom pour les vidéos déposées ensemble (à 10 minutes près).
 		const arrivee = (nom) => Math.floor(fs.statSync(dedans('a-poster', nom)).birthtimeMs / (10 * MINUTE));
-		const noms = sousDossiers(dedans('a-poster')).filter((nom) => fs.readdirSync(dedans('a-poster', nom)).length)
+		const noms = sousDossiers(dedans('a-poster'))
 			.sort((a, b) => arrivee(a) - arrivee(b) || a.localeCompare(b, 'fr', {numeric: true}));
 
 		if (noms.some((nom) => bouge(dedans('a-poster', nom)))) {
@@ -799,8 +814,8 @@ export function etat({racine, dire = console.log}) {
 	const journal = lireJournal(path.join(racine, nomDuJournal(test))).sort((a, b) => a.prevue.localeCompare(b.prevue));
 	const date = (l) => enToutesLettres(enInstant(l.prevue, r.fuseau), r.fuseau);
 	const programmees = journal.filter((l) => ['envoi en cours', 'programme'].includes(l.etat));
-	const raison = (nom) => lireTexte(path.join(racine, 'a-corriger', nom, 'raison.txt')).split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2)).join(' ');
-	const attente = (nom) => journal.findLast((l) => l.nom === nom && l.etat === 'attend')?.erreur ?? "elle passera au prochain passage, ou dès qu'une place se libère.";
+	const raison = (...dossier) => raisons(path.join(racine, ...dossier)).join(' ');
+	const attente = (nom) => (aRanger(path.join(racine, 'a-poster', nom)) ? `refusée. ${raison('a-poster', nom)} ${A_RANGER}` : undefined) ?? journal.findLast((l) => l.nom === nom && l.etat === 'attend')?.erreur ?? "elle passera au prochain passage, ou dès qu'une place se libère.";
 
 	if (r.pause !== false) dire('EN PAUSE : aucun envoi.');
 	if (test) dire("MODE TEST : rien n'est envoyé. Voici ce que j'aurais fait.");
@@ -811,7 +826,7 @@ export function etat({racine, dire = console.log}) {
 	if (dernier) dire(dernier.replace('Passage du', 'Dernier passage :'));
 	dire(enListe('Programmées', programmees.map((l) => `${date(l)}  ${l.nom}${l.etat === 'programme' ? '' : '  (envoi coupé, à vérifier chez Buffer)'}`)));
 	dire(enListe('Publiées', journal.filter((l) => l.etat === 'publie').map((l) => `${date(l)}  ${l.nom}  ${l.lien || '(lien pas encore reçu)'}`)));
-	dire(enListe('À corriger', sousDossiers(path.join(racine, 'a-corriger')).map((nom) => `${nom} : ${raison(nom)}`)));
+	dire(enListe('À corriger', sousDossiers(path.join(racine, 'a-corriger')).map((nom) => `${nom} : ${raison('a-corriger', nom)}`)));
 	dire(enListe('Dans a-poster', sousDossiers(path.join(racine, 'a-poster')).filter((nom) => !programmees.some((l) => l.nom === nom && (test || l.etat === 'envoi en cours'))).map((nom) => `${nom} : ${attente(nom)}`)));
 }
 

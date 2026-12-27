@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {describe, test} from 'node:test';
-import {Arret} from '../agent.mjs';
+import {Arret, etat} from '../agent.mjs';
 import {contenu, deposer, fauxBuffer, installer, lancer} from './outils.mjs';
 
 describe('publier après un « oui »', () => {
@@ -24,6 +25,54 @@ describe('publier après un « oui »', () => {
 		await lancer(racine, {buffer});
 		assert.equal(buffer.appels.includes('deposer'), false);
 		assert.match(fs.readFileSync(path.join(racine, 'a-corriger/01-video/raison.txt'), 'utf8'), /répondu non/);
+	});
+
+	test('non, mais la vidéo est encore ouverte : le refus tient, et elle est rangée au passage suivant', async (t) => {
+		const racine = installer(), buffer = fauxBuffer(), vrai = fs.renameSync;
+		deposer(racine, '01-video');
+		const ouverte = t.mock.method(fs, 'renameSync', (de, vers) => {
+			if (vers.includes('a-corriger')) throw Object.assign(new Error('EPERM'), {code: 'EPERM'});
+			vrai(de, vers);
+		});
+		const {alertes} = await lancer(racine, {buffer, confirmer: async () => false});
+		assert.match(alertes.join(), /Ferme la vidéo/);
+		const dits = [];
+		etat({racine, dire: (texte) => dits.push(texte)});
+		assert.match(dits.join('\n'), /Dans a-poster : 1\n {2}01-video : refusée\. Tu as répondu non\./);
+
+		ouverte.mock.restore();
+		fs.writeFileSync(path.join(racine, 'a-poster/01-video/accord.txt'), '');
+		await lancer(racine, {buffer});
+		assert.equal(buffer.appels.includes('deposer'), false);
+		assert.deepEqual(contenu(racine, 'a-poster'), []);
+		assert.equal(fs.readFileSync(path.join(racine, 'a-corriger/01-video/raison.txt'), 'utf8'), '- Tu as répondu non.\n\nCorrige, puis remets ce dossier dans a-poster.\n');
+	});
+
+	test('refusée, puis remise dans a-poster : l’ancien accord ne compte plus', async () => {
+		const racine = installer(), buffer = fauxBuffer();
+		deposer(racine, '01-video');
+		await lancer(racine, {buffer, confirmer: async () => false});
+		fs.renameSync(path.join(racine, 'a-corriger/01-video'), path.join(racine, 'a-poster/01-video'));
+		const {alertes} = await lancer(racine, {buffer});
+		assert.equal(buffer.appels.includes('deposer'), false);
+		assert.match(alertes.join(), /donne ton accord/);
+	});
+
+	test('IA coupée : ce qu’elle avait accepté attend maintenant un « oui »', async () => {
+		for (const regard_ia of [false, true]) {
+			const racine = installer({regard_ia}), buffer = fauxBuffer(), dossier = deposer(racine, '01-video', {accord: false});
+			const empreinte = createHash('sha256').update(fs.readFileSync(path.join(dossier, 'video.mp4'))).digest('hex');
+			fs.writeFileSync(path.join(dossier, 'accord.txt'), `Images regardées par l'IA, aucun doute.\n\nVidéo concernée : ${empreinte}\n`);
+			await lancer(racine, {buffer});
+			assert.equal(buffer.posts.length, regard_ia ? 1 : 0, `regard_ia ${regard_ia}`);
+		}
+	});
+
+	test('un passage automatique travaille déjà : le guide dit de revenir', async () => {
+		const racine = installer();
+		deposer(racine, '01-video');
+		const [, {dits}] = await Promise.all([lancer(racine), lancer(racine, {confirmer: async () => assert.fail('aucune question à poser')})]);
+		assert.match(dits, /demarrer dans quelques minutes/);
 	});
 
 	test('pas de réponse : rien ne part et rien ne bouge', async () => {

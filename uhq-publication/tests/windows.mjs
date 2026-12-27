@@ -150,7 +150,8 @@ describe('sur un vrai Windows', {skip: !process.env.GITHUB_ACTIONS && 'seulement
 		const administrateur = creerSysteme(ICI);
 		administrateur.activer(); // GitHub donne les droits d'administrateur ; runas les enlève
 		administrateur.fermer();
-		console.log(spawnSync(`runas.exe /trustlevel:0x20000 "\\"${process.execPath}\\" \\"${path.join(dossier, 'essai.mjs')}\\""`, {shell: true, encoding: 'utf8'}).stdout);
+		const {stdout, stderr} = spawnSync('runas.exe', ['/trustlevel:0x20000', `"${process.execPath}" "${path.join(dossier, 'essai.mjs')}"`], {encoding: 'utf8'});
+		console.log(stdout, stderr);
 		for (let i = 0; i < 700 && !fs.existsSync(sortie); i++) await patienter(100);
 		assert.equal(fs.readFileSync(sortie, 'utf8'), 'normal');
 	});

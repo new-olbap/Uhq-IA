@@ -115,6 +115,29 @@ describe('le guide', () => {
 		assert.match(dits, /vendredi 26 mars à 18:30/);
 	});
 
+	test('réseau coupé pendant le premier envoi : rien de faux n’est promis, puis elle est proposée de nouveau', async () => {
+		const racine = pret();
+		let coupe = true;
+		const buffer = fauxBuffer({avant: (nom) => { if (coupe && nom === 'programmer') throw Object.assign(new Error('Pas de connexion.'), {reseau: true, injoignable: true}); }});
+		deposer(racine, '01-video', {accord: false});
+		const premier = await jouer(racine, [[/oui/, 'oui']], {buffer});
+		assert.doesNotMatch(premier.dits, /publiera tout seul|toutes les 3 heures/);
+		assert.match(premier.dits, /demarrer dans 10 minutes/);
+		coupe = false;
+		const second = await jouer(racine, [[/oui/, 'oui']], {buffer, quand: '2027-03-26T08:20Z'});
+		assert.equal(buffer.posts.length, 1);
+		assert.doesNotMatch(second.dits, /Les autres attendent/);
+		assert.match(second.dits, /publiera tout seul/);
+	});
+
+	test('un dossier vide dans a-poster : l’écran du dépôt s’affiche quand même', async () => {
+		const racine = pret();
+		fs.mkdirSync(path.join(racine, 'a-poster/Nouveau dossier'), {recursive: true});
+		const {buffer, ouverts} = await jouer(racine, [ENTREE, [/Entrée/, () => { deposer(racine, '01-video', {accord: false}); }], [/oui/, 'oui']]);
+		assert.deepEqual(ouverts, ['a-poster', 'video.mp4']);
+		assert.equal(buffer.posts.length, 1);
+	});
+
 	test('première vidéo en ligne : elle s’ouvre, « oui » active l’automatique', async () => {
 		const {racine, buffer} = await premierePubliee();
 		const {ouverts, tache, dits} = await jouer(racine, [[/Tape oui/, 'oui']], {buffer, quand: VENDREDI_SOIR});
@@ -123,10 +146,17 @@ describe('le guide', () => {
 		assert.match(dits, /pause/);
 	});
 
-	test('première vidéo en ligne, mais « non » : l’automatique reste coupé', async () => {
+	test('première vidéo en ligne, mais « non » : l’automatique reste coupé, et une autre vidéo sert de nouvel essai', async () => {
 		const {racine, buffer} = await premierePubliee();
 		const {tache} = await jouer(racine, [[/Tape oui/, 'non']], {buffer, quand: VENDREDI_SOIR});
 		assert.equal(tache.active, false);
+		deposer(racine, '02-video', {accord: false});
+		await jouer(racine, [[/Tape oui pour la programmer/, 'oui']], {buffer, tache, quand: VENDREDI_SOIR});
+		assert.equal(buffer.posts.length, 2);
+		assert.equal(tache.active, false);
+		Object.assign(buffer.posts[1], {etat: 'publie', lien: 'https://exemple.fr/2'});
+		const {ouverts} = await jouer(racine, [[/Tape oui si tout est bon/, 'oui']], {buffer, tache, quand: '2027-03-27T18:00Z'});
+		assert.deepEqual([ouverts, tache.active], [['2'], true]);
 	});
 
 	test('automatique activé : chaque vidéo qui attend est proposée, et la tâche suit le dossier s’il a bougé', async () => {
@@ -136,7 +166,7 @@ describe('le guide', () => {
 		const {dits} = await jouer(racine, [[/oui/, 'oui'], [/oui/, 'non'], [/oui/, 'oui']], {buffer, tache, quand: VENDREDI_SOIR});
 		assert.deepEqual(contenu(racine, 'programme'), ['02-video', '04-video']);
 		assert.deepEqual(contenu(racine, 'a-corriger'), ['03-video']);
-		assert.equal(tache.fois, 1);
+		assert.deepEqual([tache.fois, tache.essais], [1, undefined]); // un passage est peut-être en cours : rien à essayer
 		assert.match(dits, /Programmées : 2/);
 	});
 });
