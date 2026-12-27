@@ -8,6 +8,8 @@ COMMENCER
 Double-clique sur demarrer et suis les écrans, un par un.
 Tu peux fermer la fenêtre et revenir quand tu veux : il reprend là où tu en étais.
 
+Windows te met en garde ? C'est normal, il se méfie des fichiers venus d'internet. Clique sur « Exécuter ». S'il ne le propose pas, clique d'abord sur « Informations complémentaires ».
+
 
 LES QUATRE FICHIERS À DOUBLE-CLIQUER
 

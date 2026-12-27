@@ -9,7 +9,7 @@ import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {setTimeout as patienter} from 'node:timers/promises';
 import {after, before, describe, test} from 'node:test';
-import {automatique} from '../agent.mjs';
+import {automatique, controlerVideo, momentDeCouverture} from '../agent.mjs';
 import {creerSysteme} from '../guide.mjs';
 import {CLE, fauxServeur} from './faux-serveur.mjs';
 import {autreVideo, contenu, deposer, installer, lancer, neuf} from './outils.mjs';
@@ -78,6 +78,14 @@ describe('sur un vrai Windows', {skip: !process.env.GITHUB_ACTIONS && 'seulement
 	test('l’installation a créé le fichier de la clé, sans rien laisser traîner', () => {
 		assert.match(fs.readFileSync(dedans('.env'), 'utf8'), /^BUFFER_API_KEY=\r$/m);
 		assert.deepEqual(contenu(ICI, 'outils'), ['ffmpeg.exe', 'ffprobe.exe', 'node.exe']);
+	});
+
+	test('les six vidéos du zip passent les contrôles, et leur couverture est retrouvée au même moment que sous Linux', () => {
+		const moments = fs.readdirSync(dedans('videos-pretes')).map((nom) => {
+			assert.deepEqual(controlerVideo(dedans('videos-pretes', nom, 'video.mp4')), [], nom);
+			return momentDeCouverture(dedans('videos-pretes', nom, 'video.mp4'), dedans('videos-pretes', nom, 'couverture.png'));
+		});
+		assert.deepEqual(moments, [1733, 1400, 1033, 2000, 2633, 1500]);
 	});
 
 	test('la toute première notification s’affiche, et un clic ouvre la vidéo', () => {

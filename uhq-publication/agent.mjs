@@ -787,7 +787,7 @@ export const TACHE = 'Agent UHQ IA';
 export const windows = (programme, args, options) => spawnSync(path.join(process.env.SystemRoot ?? '', 'System32', programme), args, {windowsHide: true, encoding: 'utf8', ...options});
 export const automatique = () => windows('schtasks.exe', ['/Query', '/TN', TACHE]).status === 0;
 
-/** Une notification de Windows : un clic ouvre la vidéo en ligne, sinon le dossier de l'agent. Le texte passe par une variable : il ne peut pas être pris pour du code. Aucune commande des modules de PowerShell : la première fois, les chercher prend jusqu'à une minute. */
+/** Une notification de Windows : un clic ouvre la vidéo en ligne, sinon le dossier de l'agent. Le texte passe par une variable : il ne peut pas être pris pour du code. */
 const notifier = (texte) => windows('WindowsPowerShell/v1.0/powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `
 	$ErrorActionPreference = 'Stop'
 	$cle = 'HKEY_CURRENT_USER\\Software\\Classes\\AppUserModelId\\UHQ.IA'

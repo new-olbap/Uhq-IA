@@ -18,13 +18,22 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          sparse-checkout: uhq-publication
-      - name: Un dossier au nom difficile
+          sparse-checkout: |
+            uhq-publication
+            livraison
+      - name: Le zip, ouvert par l'Explorateur dans un dossier au nom difficile
+        continue-on-error: true
         shell: pwsh
         run: |
           $d = "$env:USERPROFILE\Été à Paris & co (1)\uhq-publication"
+          $zip = "$env:RUNNER_TEMP\uhq-publication.zip"
           "DOSSIER=$d" >> $env:GITHUB_ENV
-          Copy-Item -Recurse uhq-publication $d
+          python uhq-publication\paquet.py $zip
+          New-Item -ItemType Directory $d | Out-Null
+          $explorateur = New-Object -ComObject Shell.Application
+          $explorateur.Namespace("$d").CopyHere($explorateur.Namespace("$zip").Items(), 20)
+          Get-ChildItem -Recurse -File $d | ForEach-Object { "$($_.Length) $($_.FullName.Substring($d.Length))" }
+          Copy-Item -Recurse uhq-publication\tests $d
       - name: Installation par demarrer.cmd
         continue-on-error: true
         shell: cmd
