@@ -61,6 +61,10 @@ describe('publier après un « oui »', () => {
 			await lancer(racine, {buffer, confirmer: async () => false});
 			ouverte.mock.restore();
 			corriger(dossier);
+			await lancer(racine, {buffer});
+			const dits = [];
+			etat({racine, dire: (texte) => dits.push(texte)});
+			assert.match(dits.join('\n'), /01-video : Regarde la vidéo et sa légende, puis donne ton accord/);
 			await lancer(racine, {buffer, confirmer: async () => true});
 			assert.equal(buffer.posts.length, 1);
 			assert.deepEqual(contenu(racine, 'programme'), ['01-video']);

@@ -708,6 +708,7 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 		const ligne = deja ? {nom, empreinte} : ligneDe(nom, empreinte);
 		const problemes = lireTexte(path.join(dossier, 'raison.txt')).includes(versionDe(dossier, empreinte)) ? raisons(dossier) : deja ? [`C'est la même vidéo que « ${deja.nom} », déjà prévue ${quand(deja)}.`] : [...controlerVideo(video), ...controlerLegende(deposee)];
 		if (problemes.length) return refuser(ligne, 'a-poster', problemes);
+		fs.rmSync(path.join(dossier, 'raison.txt'), {force: true}); // l'ancien refus est réglé
 
 		const texte = autoriser(ligne, deposee);
 		if (!texte) return;
@@ -786,13 +787,12 @@ export const TACHE = 'Agent UHQ IA';
 export const windows = (programme, args, options) => spawnSync(path.join(process.env.SystemRoot ?? '', 'System32', programme), args, {windowsHide: true, encoding: 'utf8', ...options});
 export const automatique = () => windows('schtasks.exe', ['/Query', '/TN', TACHE]).status === 0;
 
-/** Une notification de Windows : un clic ouvre la vidéo en ligne, sinon le dossier de l'agent. Le texte passe par une variable : il ne peut pas être pris pour du code. */
+/** Une notification de Windows : un clic ouvre la vidéo en ligne, sinon le dossier de l'agent. Le texte passe par une variable : il ne peut pas être pris pour du code. Aucune commande des modules de PowerShell : la première fois, les chercher prend jusqu'à une minute. */
 const notifier = (texte) => windows('WindowsPowerShell/v1.0/powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `
 	$ErrorActionPreference = 'Stop'
-	$cle = 'HKCU:\\Software\\Classes\\AppUserModelId\\UHQ.IA'
-	New-Item $cle -Force | Out-Null
-	Set-ItemProperty $cle DisplayName '${TACHE}'
-	Set-ItemProperty $cle IconUri $env:LOGO
+	$cle = 'HKEY_CURRENT_USER\\Software\\Classes\\AppUserModelId\\UHQ.IA'
+	[Microsoft.Win32.Registry]::SetValue($cle, 'DisplayName', '${TACHE}')
+	[Microsoft.Win32.Registry]::SetValue($cle, 'IconUri', $env:LOGO)
 	[void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
 	$xml = [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime]::new()
 	$xml.LoadXml("<toast activationType='protocol' launch='$([Security.SecurityElement]::Escape($env:LIEN))'><visual><binding template='ToastGeneric'><text>$([Security.SecurityElement]::Escape($env:TEXTE))</text></binding></visual></toast>")

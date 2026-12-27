@@ -90,6 +90,8 @@ describe('sur un vrai Windows', {skip: !process.env.GITHUB_ACTIONS && 'seulement
 		const xml = powershell(`[void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]; [Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory('UHQ.IA') | ForEach-Object { $_.Content.GetXml() }`);
 		console.log(xml);
 		assert.match(xml, /launch="file:\/\/\/C:.*corrige « heures »/);
+		const reglee = (nom) => powershell(`[Microsoft.Win32.Registry]::GetValue('HKEY_CURRENT_USER\\Software\\Classes\\AppUserModelId\\UHQ.IA', '${nom}', '')`);
+		assert.deepEqual([reglee('DisplayName'), fs.realpathSync.native(reglee('IconUri'))], ['Agent UHQ IA', fs.realpathSync.native(path.join(racine, 'logo.png'))]);
 	});
 
 	test('etat, pause et reprendre : un double-clic suffit, depuis n’importe où', () => {

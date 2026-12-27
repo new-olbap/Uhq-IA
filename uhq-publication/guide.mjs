@@ -162,7 +162,7 @@ Prix : 0 € de plus avec un abonnement Claude, mais ça compte dans ses limites
 		if (!fs.existsSync(ici('.env'))) fs.writeFileSync(ici('.env'), ENV);
 		if (!lireCle(racine)) await relierBuffer();
 		await verifierBuffer();
-		if (lireReglages(racine).pause) throw new Arret('En pause. Double-clique sur reprendre, puis relance demarrer.');
+		if (lireReglages(racine).pause !== false) throw new Arret('En pause. Double-clique sur reprendre, puis relance demarrer.');
 		const premiere = !systeme.automatique();
 		if (premiere) await premiereVideo();
 		systeme.activer(); // à chaque fois : si le dossier a été déplacé, la tâche de Windows le retrouve
