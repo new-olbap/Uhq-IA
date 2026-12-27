@@ -48,10 +48,9 @@ async function taper(args, suite) {
 	const fin = once(console_, 'close');
 	for (const [attendue, reponse] of suite) {
 		for (let i = 0; !attendue.test(net().slice(lu)); i++) {
-			if (i > 600) throw new Error(`Jamais vu : ${attendue}\n${net()}`);
-			if (i === 200) { // une touche se perd parfois en route : comme quelqu'un devant l'écran, j'appuie de nouveau
-				console.log(`TOUCHE RENVOYÉE en attendant ${attendue}`);
-				console_.stdin.write('\r');
+			if (i > 600) {
+				console_.kill(); // sinon elle bloquerait toute la machine d'essai
+				throw new Error(`Jamais vu : ${attendue}\n${net()}`);
 			}
 			await patienter(100);
 		}
@@ -130,12 +129,13 @@ describe('sur un vrai Windows', {skip: !process.env.GITHUB_ACTIONS && 'seulement
 
 	test('le guide, au clavier dans une vraie console : de la clé jusqu’à l’automatique', async () => {
 		const essai = [path.join(import.meta.dirname, 'essai-guide.mjs'), ICI, serveur.api];
-		const entree = [/Entrée/, ''];
+		// Le titre avec la question : la console réaffiche parfois l'écran d'avant, et une touche tapée trop tôt ne compte pas.
+		const ecran = (titre, faire = '') => [[new RegExp(`${titre}[^]*Entrée pour ouvrir`), ''], [/OUVRE[^]*Entrée quand c'est fait/, faire]];
 		const premier = await taper([...essai, '0.1'], [ // 6 minutes d'avance : la copie paraît finie
-			entree, entree, entree, entree, entree, entree,
-			entree, [/Entrée/, () => fs.writeFileSync(dedans('.env'), `BUFFER_API_KEY=${CLE}\r\n`)],
-			entree, [/Entrée/, () => { deposer(ICI, '01-été', {accord: false, legende: 'L’été arrive. #ia #prompt #agentia'}); }],
-			[/Tape oui/, 'nan'], [/Tape oui/, 'oui'],
+			...ecran('1 sur 4'), ...ecran('2 sur 4'), ...ecran('3 sur 4'),
+			...ecran('4 sur 4', () => fs.writeFileSync(dedans('.env'), `BUFFER_API_KEY=${CLE}\r\n`)),
+			...ecran('Choisis ta première vidéo', () => { deposer(ICI, '01-été', {accord: false, legende: 'L’été arrive. #ia #prompt #agentia'}); }),
+			[/Tape oui/, 'nan'], [/nan[^]*Tape oui/, 'oui'],
 		]);
 		console.log(premier);
 		assert.equal(serveur.publications.length, 1);
@@ -159,7 +159,7 @@ describe('sur un vrai Windows', {skip: !process.env.GITHUB_ACTIONS && 'seulement
 		console.log(vues, dit);
 		assert.match(dit, /^Passage du/);
 		assert.match(dit, /j'attends une minute/);
-		assert.deepEqual(vues.filter((f) => /console|terminal|cmd|node/i.test(f)), []);
+		assert.deepEqual(vues.filter((f) => /console|terminal|cmd|node/i.test(f) && !f.includes('wsl.exe')), []); // le Windows 11 de GitHub ouvre parfois wsl.exe tout seul
 	});
 
 	test('activé une fois « en tant qu’administrateur » : un double-clic normal peut encore changer et lancer le passage', async () => {
