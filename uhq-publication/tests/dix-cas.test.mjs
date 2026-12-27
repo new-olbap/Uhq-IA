@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
-import {spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {describe, test} from 'node:test';
-import {fileURLToPath} from 'node:url';
 import {lireJournal} from '../agent.mjs';
-import {VENDREDI, autreVideo, contenu, deposer, fabriquer, fauxBuffer, installer, lancer, neuf} from './outils.mjs';
+import {autreVideo, contenu, couper, deposer, fabriquer, fauxBuffer, installer, lancer, neuf} from './outils.mjs';
 
 describe('les dix cas', () => {
 	test('1. vidéo correcte, mode test : rien n’est envoyé ni déplacé, l’agent écrit ce qu’il aurait fait', async () => {
@@ -99,18 +97,16 @@ describe('les dix cas', () => {
 
 	for (const moment of ['deposer', 'programmer']) {
 		test(`7. coupure brutale juste après « ${moment} » : une seule publication à l’arrivée`, async () => {
-			const racine = installer(), chezBuffer = path.join(racine, 'faux-buffer.json');
+			const racine = installer();
 			deposer(racine, '01-coupee');
-			const mort = spawnSync(process.execPath, [fileURLToPath(new URL('coupure.mjs', import.meta.url)), racine, VENDREDI, moment], {encoding: 'utf8'});
-			assert.equal(mort.signal, 'SIGKILL', mort.stderr);
-			assert.equal(lireJournal(path.join(racine, 'journal.csv'))[0].etat, 'envoi en cours');
+			const posts = couper(racine, moment);
+			assert.deepEqual(lireJournal(path.join(racine, 'journal.csv')).map((l) => l.etat), moment === 'programmer' ? ['envoi en cours'] : []);
 			assert.deepEqual(contenu(racine, 'a-poster'), ['01-coupee']);
 
-			const posts = JSON.parse(fs.readFileSync(chezBuffer, 'utf8')).map((p) => ({...p, date: new Date(p.date)}));
 			assert.equal(posts.length, moment === 'programmer' ? 1 : 0);
 			const {buffer, journal} = await lancer(racine, {buffer: fauxBuffer({posts})});
 			assert.equal(buffer.posts.length, 1);
-			assert.equal(buffer.appels[1], 'lister', 'il regarde chez Buffer avant tout envoi');
+			assert.deepEqual(buffer.appels.slice(0, 2), ['canal', 'lister'], 'il regarde chez Buffer avant tout envoi');
 			assert.equal(journal.length, 1);
 			assert.equal(journal[0].etat, 'programme');
 			assert.equal(journal[0].id, 'post-1');

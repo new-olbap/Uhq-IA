@@ -80,7 +80,18 @@ describe('le dépôt', () => {
 		const reglages = path.join(racine, 'reglages.json');
 		const {buffer} = await lancer(racine, {buffer: fauxBuffer({apres: (nom) => { if (nom === 'programmer') fs.writeFileSync(reglages, lire(reglages).replace('"pause":false', '"pause":true')); }})});
 		assert.equal(buffer.posts.length, 1);
+		assert.equal(buffer.appels.filter((nom) => nom === 'deposer').length, 1, 'le fichier suivant ne part pas chez Buffer');
 		assert.deepEqual(contenu(racine, 'a-poster'), ['02-video']);
+	});
+
+	test('pause demandée pendant que la vidéo part chez Buffer : elle n’est pas programmée', async () => {
+		const racine = installer();
+		deposer(racine, '01-video');
+		const reglages = path.join(racine, 'reglages.json');
+		const {buffer, journal, alertes} = await lancer(racine, {buffer: fauxBuffer({apres: (nom) => { if (nom === 'deposer') fs.writeFileSync(reglages, lire(reglages).replace('"pause":false', '"pause":true')); }})});
+		assert.deepEqual(buffer.posts, []);
+		assert.deepEqual(contenu(racine, 'a-poster'), ['01-video']);
+		assert.deepEqual([journal, alertes], [[], []]);
 	});
 });
 
@@ -134,5 +145,16 @@ describe('les réglages et le journal', () => {
 		const {buffer, alertes} = await lancer(racine);
 		assert.deepEqual(buffer.posts, []);
 		assert.match(alertes[0], /journal\.csv.*Excel/);
+	});
+});
+
+describe('la couverture', () => {
+	test('couverture étrangère à la vidéo : la vidéo part quand même, et le journal le dit', async () => {
+		const racine = installer();
+		const ici = deposer(racine, '01-video');
+		fs.writeFileSync(path.join(ici, 'couverture.png'), 'pas une image');
+		const {buffer, journal} = await lancer(racine);
+		assert.equal(buffer.posts.length, 1);
+		assert.match(journal[0].erreur, /couverture\.png/);
 	});
 });

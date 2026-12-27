@@ -1,10 +1,19 @@
-import {execFileSync} from 'node:child_process';
+import assert from 'node:assert/strict';
+import {execFileSync, spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {lireJournal, passage} from '../agent.mjs';
 
-export const neuf = () => fs.mkdtempSync(path.join(os.tmpdir(), 'uhq-test-'));
+const crees = [];
+process.on('exit', () => crees.forEach((dossier) => fs.rmSync(dossier, {recursive: true, force: true, maxRetries: 3})));
+
+/** Un dossier d'essai, effacé à la fin des tests. */
+export function neuf() {
+	crees.push(fs.mkdtempSync(path.join(os.tmpdir(), 'uhq-test-')));
+	return crees.at(-1);
+}
 
 /** Fabrique une vraie petite vidéo. Sans option : verticale, 6 s, H.264 et AAC, avec du son. */
 export function fabriquer(fichier, {taille = '1080x1920', duree = 6, son = 'sine=frequency=440', filtre = 'null', options = []} = {}) {
@@ -15,11 +24,11 @@ export function fabriquer(fichier, {taille = '1080x1920', duree = 6, son = 'sine
 }
 
 export const REGLAGES = JSON.parse(fs.readFileSync(new URL('../reglages.json', import.meta.url), 'utf8'));
-const base = fabriquer(path.join(neuf(), 'base.mp4'));
-let numero = 0;
+let base, numero = 0;
 
 /** La même petite vidéo correcte, avec une autre empreinte à chaque appel. */
 export function autreVideo() {
+	base ??= fabriquer(path.join(neuf(), 'base.mp4'));
 	const fichier = path.join(path.dirname(base), `${++numero}.mp4`);
 	execFileSync('ffmpeg', ['-v', 'error', '-i', base, '-c', 'copy', '-metadata', `comment=${process.pid}-${numero}`, fichier]);
 	return fichier;
@@ -53,7 +62,7 @@ export function fauxBuffer({posts = [], compte = 'uhq.ia', avant = () => {}, apr
 		apres(nom, fois);
 		return resultat;
 	};
-	return {
+	const buffer = {
 		posts, appels,
 		canal: action('canal', (nom) => {
 			if (nom !== compte) throw new Error(`Je ne trouve pas le compte TikTok @${nom} dans Buffer (j'ai trouvé : @${compte}).`);
@@ -62,10 +71,11 @@ export function fauxBuffer({posts = [], compte = 'uhq.ia', avant = () => {}, apr
 		lister: action('lister', () => posts.map((p) => ({...p}))),
 		deposer: action('deposer', () => 'video-1'),
 		programmer: action('programmer', (canal, {texte, date}) => {
-			posts.push({id: `post-${posts.length + 1}`, date, texte, etat: 'attente', lien: '', erreur: ''});
+			posts.push({id: `post-${posts.length + 1}`, date, texte, etat: 'attente', lien: '', erreur: '', etiquettes: true, parApi: true, creee: buffer.heure});
 			return posts.at(-1).id;
 		}),
 	};
+	return buffer;
 }
 
 export const VENDREDI = '2027-03-26T08:00Z'; // deux jours avant le passage à l'heure d'été
@@ -73,8 +83,16 @@ export const VENDREDI = '2027-03-26T08:00Z'; // deux jours avant le passage à l
 /** Un passage, à l'heure voulue et sans vraie attente. */
 export async function lancer(racine, {buffer = fauxBuffer(), quand = VENDREDI, ...autres} = {}) {
 	const dits = [], alertes = [], attentes = [];
+	buffer.heure = new Date(quand);
 	await passage({racine, buffer, horloge: () => new Date(quand), attendre: async (ms) => attentes.push(ms / 1000), dire: (t) => dits.push(t), prevenir: (t) => alertes.push(t), ...autres});
 	let journal = null;
 	try { journal = lireJournal(path.join(racine, 'journal.csv')); } catch {}
 	return {dits: dits.join('\n'), alertes, attentes, buffer, journal};
+}
+
+/** Un passage tué net, comme une coupure de courant, juste après l'étape demandée. Renvoie ce que Buffer a reçu. */
+export function couper(racine, moment) {
+	const mort = spawnSync(process.execPath, [fileURLToPath(new URL('coupure.mjs', import.meta.url)), racine, VENDREDI, moment], {encoding: 'utf8'});
+	assert.equal(mort.signal, 'SIGKILL', mort.stderr);
+	return JSON.parse(fs.readFileSync(path.join(racine, 'faux-buffer.json'), 'utf8')).map((p) => ({...p, date: new Date(p.date), creee: new Date(p.creee)}));
 }

@@ -34,6 +34,21 @@ describe('les commandes', () => {
 		assert.match(texte, /a-poster : 1\n {2}05-sans-legende : Il manque la légende/);
 	});
 
+	for (const [quoi, sorte, probleme, programmees, attente] of [
+		['dit non', {}, /PROBLÈME : Limite atteinte\..*3 heures/, /Programmées : 0/, /a-poster : 1\n {2}01-video : Limite atteinte\./],
+		['n’a pas répondu', {reseau: true}, /PROBLÈME : Buffer ne me montre pas.*01-video.*3 heures/, /Programmées : 1\n.*01-video {2}\(envoi coupé, à vérifier chez Buffer\)/, /a-poster : 0/],
+	]) {
+		test(`etat : Buffer ${quoi} pendant l’envoi`, async () => {
+			const racine = installer();
+			deposer(racine, '01-video');
+			await lancer(racine, {buffer: fauxBuffer({avant: (nom) => { if (nom === 'programmer') throw Object.assign(new Error('Limite atteinte.'), sorte); }})});
+			const texte = await dit(etat, {racine});
+			assert.match(texte, probleme);
+			assert.match(texte, programmees);
+			assert.match(texte, attente);
+		});
+	}
+
 	test('etat en mode test : montre ce qui aurait été programmé', async () => {
 		const racine = installer({mode: 'test'});
 		deposer(racine, '01-video');

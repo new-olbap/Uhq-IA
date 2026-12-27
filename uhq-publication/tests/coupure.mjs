@@ -1,4 +1,4 @@
-// Lancé par le test 7 : un passage tué net, comme une coupure de courant, juste après l'étape demandée.
+// Lancé par couper() : un passage tué net, comme une coupure de courant, juste après l'étape demandée.
 import fs from 'node:fs';
 import path from 'node:path';
 import {passage} from '../agent.mjs';
@@ -11,4 +11,5 @@ const buffer = fauxBuffer({
 		if (nom === moment) process.kill(process.pid, 'SIGKILL');
 	},
 });
+buffer.heure = new Date(quand);
 await passage({racine, buffer, horloge: () => new Date(quand), attendre: async () => {}, dire: () => {}, prevenir: () => {}});

@@ -16,7 +16,11 @@ a-poster/01-prompt-vague/
   prompt.txt       facultatif
 ```
 
-Il te faut une vidéo verticale de 1080 × 1920, de 5 à 60 secondes, en H.264 avec un son AAC.
+Il te faut une vidéo verticale de 1080 × 1920, de 5 à 60 secondes, en H.264 avec un son AAC, et de 100 Mo au maximum.
+
+**La couverture.** Buffer n'accepte pas d'image à part, seulement un moment de la vidéo. L'agent cherche donc dans la vidéo l'image qui ressemble à `couverture.png`. S'il ne la trouve pas, TikTok montre la première image, et c'est noté dans `journal.csv`.
+
+**Les étiquettes TikTok.** Chaque vidéo part avec « généré par l'IA » et « contenu promotionnel ».
 
 ## Où regarder
 
@@ -49,6 +53,12 @@ node agent.mjs reprendre
 
 `node agent.mjs` tout seul fait un passage tout de suite.
 
+## Si Buffer bloque
+
+Compte déconnecté, limite atteinte, panne : l'agent te prévient, écrit la raison dans `probleme-buffer.txt`, puis réessaie toutes les 3 heures. `etat` la montre aussi. Si tu as réglé le problème, lance `reprendre` : il réessaie dès le passage suivant.
+
+Si la réponse de Buffer se perd, il cherche d'abord la vidéo chez Buffer. Il ne la renvoie que si elle n'y est pas.
+
 ## Ton accord
 
 Tant que l'IA est coupée, chaque vidéo attend ton accord : renomme `attend-ton-accord.txt` en `accord.txt` dans son dossier.
@@ -69,7 +79,7 @@ Avec l'IA (`"regard_ia": true`), Claude regarde 6 images de la vidéo. S'il a un
 
 ## Sécurité
 
-- La clé Buffer va dans un fichier `.env`, sur ton ordinateur. Regarde `.env.exemple`.
+- La clé Buffer va dans un fichier `.env`, sur ton ordinateur. Regarde `.env.exemple`. Si tu penses que quelqu'un l'a vue, supprime-la dans Buffer et crée-en une autre.
 - L'agent agit seulement sur @uhq.ia, et s'arrête si Buffer montre un autre compte.
 - Il ne supprime jamais une vidéo et ne la publie jamais deux fois : il reconnaît le fichier, même renommé.
 

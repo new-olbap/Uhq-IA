@@ -104,7 +104,7 @@ describe('le regard de l’IA', () => {
 		const {racine} = deposee();
 		repondre({});
 		const {fauxBuffer} = await import('./outils.mjs');
-		await lancer(racine, {buffer: fauxBuffer({avant: (nom) => { if (nom === 'deposer') throw Object.assign(new Error('coupé'), {reseau: true}); }})});
+		await lancer(racine, {buffer: fauxBuffer({avant: (nom) => { if (nom === 'deposer') throw Object.assign(new Error('coupé'), {reseau: true, injoignable: true}); }})});
 		const {buffer} = await lancer(racine);
 		assert.equal(buffer.posts.length, 1);
 		deposer(racine, '02-courte', {accord: false, video: fabriquer(path.join(neuf(), 'c.mp4'), {duree: 2})});
