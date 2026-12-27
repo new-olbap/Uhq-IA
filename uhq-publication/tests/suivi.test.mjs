@@ -250,6 +250,7 @@ describe('un envoi coupé avant la fin', () => {
 		buffer.posts.pop();
 		await lancer(racine, {buffer, quand: SOIR});
 		fs.renameSync(path.join(racine, 'a-corriger/01-video'), path.join(racine, 'a-poster/01-video'));
+		fs.writeFileSync(path.join(racine, 'a-poster/01-video/accord.txt'), ''); // le refus a annulé le premier accord
 		const [post] = couper(racine, 'programmer');
 		const {journal, buffer: apres} = await lancer(racine, {buffer: fauxBuffer({posts: [{...post, id: 'nouvelle'}]}), quand: '2027-03-26T10:00Z'});
 		assert.equal(apres.posts.length, 1);

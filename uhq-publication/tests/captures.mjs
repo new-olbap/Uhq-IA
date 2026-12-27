@@ -1,8 +1,9 @@
 // Provisoire : montre dans le journal de GitHub ce que l'on voit sur un vrai Windows.
-import {execFileSync, spawn} from 'node:child_process';
+import {execFileSync, spawn, spawnSync} from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import {setTimeout as patienter} from 'node:timers/promises';
+import {pathToFileURL} from 'node:url';
 import {CLE, fauxServeur} from './faux-serveur.mjs';
 import {deposer} from './outils.mjs';
 
@@ -42,4 +43,33 @@ await patienter(9000);
 powershell('Start-Process ms-actioncenter:');
 await patienter(4000);
 capturer('4-notification');
+
+// Quel logo Windows accepte-t-il ?
+const simple = 'C:\\Users\\Public\\logo.png', prelude = `[void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]`;
+fs.copyFileSync(dedans('logo.png'), simple);
+powershell(`${prelude}; [Windows.UI.Notifications.ToastNotificationManager]::History.Clear('UHQ.IA')`);
+for (const [nom, icone] of Object.entries({A: simple, B: dedans('logo.png'), C: pathToFileURL(simple).href, D: pathToFileURL(dedans('logo.png')).href})) {
+	powershell(`${prelude}
+		$cle = 'HKCU:\\Software\\Classes\\AppUserModelId\\UHQ.ESSAI.${nom}'; New-Item $cle -Force | Out-Null
+		Set-ItemProperty $cle DisplayName 'Logo ${nom}'; Set-ItemProperty $cle IconUri $env:ICONE
+		$xml = [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime]::new()
+		$xml.LoadXml('<toast><visual><binding template="ToastGeneric"><text>Essai ${nom}</text></binding></visual></toast>')
+		[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('UHQ.ESSAI.${nom}').Show([Windows.UI.Notifications.ToastNotification]::new($xml))`, {ICONE: icone});
+}
+await patienter(9000);
+powershell('Start-Process ms-actioncenter:');
+await patienter(4000);
+capturer('5-logos');
+
+// La tâche créée en administrateur, sans les droits ajoutés : un double-clic normal peut-il la changer ?
+const sans = 'C:\\Users\\Public\\sans.xml', sortie = 'C:\\Users\\Public\\sortie.txt', essai = 'C:\\Users\\Public\\essai-droits.mjs';
+fs.writeFileSync(sans, fs.readFileSync(dedans('outils/tache.xml'), 'utf16le').replace(/<RegistrationInfo>.*<\/RegistrationInfo>/s, ''), 'utf16le');
+console.log(spawnSync('schtasks.exe', ['/Create', '/TN', 'Agent UHQ IA', '/XML', sans, '/F'], {encoding: 'utf8'}).stdout);
+fs.writeFileSync(essai, `import {spawnSync} from 'node:child_process'; import fs from 'node:fs'; import {creerSysteme} from '${pathToFileURL(dedans('guide.mjs'))}';
+	const s = creerSysteme(${JSON.stringify(ICI)}); let dit = spawnSync('fltmc.exe').status === 0 ? 'administrateur' : 'normal';
+	try { s.activer(); dit += ' : la tâche a pu être changée'; } catch (e) { dit += ' : ' + e.message; }
+	fs.writeFileSync(${JSON.stringify(sortie)}, dit); s.fermer();`);
+spawnSync('runas.exe', ['/trustlevel:0x20000', `"${process.execPath}" "${essai}"`]);
+for (let i = 0; i < 200 && !fs.existsSync(sortie); i++) await patienter(100);
+console.log('SANS LES DROITS :', fs.existsSync(sortie) ? fs.readFileSync(sortie, 'utf8') : 'pas de réponse');
 process.exit();
