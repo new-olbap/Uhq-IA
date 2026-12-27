@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createInterface} from 'node:readline';
 import {setTimeout as patienter} from 'node:timers/promises';
-import {parseEnv} from 'node:util';
+import {parseEnv, styleText} from 'node:util';
 import {Arret, automatique, Blocage, COMPTE, creerBuffer, enLocal, ENVOYEE, etat, lireJournal, lireReglages, lireTexte, passage, PROBLEME, regler, TACHE, windows} from './agent.mjs';
 
 const CANAUX = 'https://publish.buffer.com/settings/channels';
@@ -35,8 +35,12 @@ export async function guide({racine, buffer, systeme, horloge, attendre, dire = 
 		}
 	}
 
+	const titrer = (titre) => dire(`\n${styleText('bold', titre)}\n`);
+
 	async function etape(titre, texte, cibles) {
-		dire(`\n${titre}\n\n${texte}`);
+		systeme.effacer(); // un écran à la fois
+		titrer(titre);
+		dire(texte);
 		await demander("Appuie sur Entrée pour l'ouvrir.");
 		cibles.forEach(systeme.ouvrir);
 		await demander("Appuie sur Entrée quand c'est fait.");
@@ -69,7 +73,6 @@ export async function guide({racine, buffer, systeme, horloge, attendre, dire = 
 				await demander("Corrige, puis appuie sur Entrée : j'essaie de nouveau.");
 			}
 		}
-		dire(`\nBuffer est relié à @${COMPTE}.`);
 		regler(racine, 'mode', 'reel');
 		fs.rmSync(ici(PROBLEME), {force: true});
 	}
@@ -77,9 +80,8 @@ export async function guide({racine, buffer, systeme, horloge, attendre, dire = 
 	/** Montre tout avant l'envoi. Au bout de 10 minutes sans réponse, je laisse la place au passage de chaque heure. */
 	function montrer({nom, video, texte, quand, remarque}) {
 		systeme.ouvrir(video);
-		dire(`\n« ${nom} » vient de s'ouvrir. Regarde-la en entier, puis ferme-la.
-
-Compte : @${COMPTE}
+		titrer(`« ${nom} » vient de s'ouvrir. Regarde-la en entier, puis ferme-la.`);
+		dire(`Compte : @${COMPTE}
 Sortie : ${quand}
 Étiquettes TikTok : généré par l'IA, contenu promotionnel
 Légende :
@@ -96,7 +98,7 @@ ${texte}${remarque && `\n\n${remarque}`}`);
 			const pretes = ici('videos-pretes');
 			fs.mkdirSync(ici('a-poster'), {recursive: true});
 			if (!fs.readdirSync(ici('a-poster')).length) {
-				await etape('Ta première vidéo', `Glisse un dossier de vidéo dans a-poster${fs.existsSync(pretes) ? ". Tes six vidéos sont dans videos-pretes : les deux dossiers vont s'ouvrir" : ''}.
+				await etape(`Buffer est relié à @${COMPTE}. Choisis ta première vidéo`, `Glisse un dossier de vidéo dans a-poster${fs.existsSync(pretes) ? ". Tes six vidéos sont dans videos-pretes : les deux dossiers vont s'ouvrir" : ''}.
 Une seule pour commencer. Rien ne part sans ton « oui ».`, [pretes, ici('a-poster')].filter((d) => fs.existsSync(d)));
 			}
 			let choisie = false;
@@ -113,8 +115,8 @@ Une seule pour commencer. Rien ne part sans ton « oui ».`, [pretes, ici('a-pos
 			throw new Arret("\nBuffer la publiera tout seul, même si ton ordinateur est éteint.\nQuand elle est sortie, relance demarrer : on la vérifie ensemble, puis j'active l'automatique.");
 		}
 		systeme.ouvrir(ligne.lien || `https://www.tiktok.com/@${COMPTE}`);
-		dire(`\nTa première vidéo est en ligne${ligne.lien && ` : ${ligne.lien}`}
-La page vient de s'ouvrir. Vérifie trois choses :
+		titrer(`Ta première vidéo est en ligne${ligne.lien && ` : ${ligne.lien}`}`);
+		dire(`La page vient de s'ouvrir. Vérifie trois choses :
 - tout le monde peut la voir (regarde-la aussi dans une fenêtre privée, sans te connecter) ;
 - la légende est la bonne ;
 - le son marche.`);
@@ -123,8 +125,8 @@ La page vient de s'ouvrir. Vérifie trois choses :
 
 	async function proposerIA() {
 		if (lireReglages(racine).regard_ia) return;
-		dire(`\nFacultatif : l'IA qui regarde les vidéos
-Sans elle, chaque vidéo attend ton « oui » ici. Avec elle, Claude regarde 6 images de la vidéo et écrit la légende si elle manque. S'il n'a aucun doute, la vidéo part toute seule.
+		titrer("Facultatif : l'IA qui regarde les vidéos");
+		dire(`Sans elle, chaque vidéo attend ton « oui » ici. Avec elle, Claude regarde 6 images de la vidéo et écrit la légende si elle manque. S'il n'a aucun doute, la vidéo part toute seule.
 Prix : 0 € de plus avec un abonnement Claude, mais ça compte dans ses limites. Les images et la légende sont envoyées à Claude, comme dans une discussion.`);
 		if (await demander("Tape ia pour l'activer, ou appuie sur Entrée pour finir.") !== 'ia') return;
 		if (!systeme.claude('--version')) {
@@ -167,7 +169,7 @@ export function creerSysteme(racine) {
 	return {
 		async demander(question, delai = 2 ** 31 - 1) {
 			await patienter(100); // ce qui a été tapé avant la question ne compte pas
-			console.log(`\n${question}`);
+			console.log(`\n${styleText('bold', question)}`);
 			if (ferme.signal.aborted) return undefined;
 			clavier.prompt();
 			return once(clavier, 'line', {signal: AbortSignal.any([ferme.signal, AbortSignal.timeout(delai)])}).then(([ligne]) => ligne, () => undefined);
@@ -176,6 +178,7 @@ export function creerSysteme(racine) {
 			const [programme, ...args] = cible.endsWith('.env') ? ['notepad.exe', cible] : /^https?:/.test(cible) ? ['System32/rundll32.exe', 'url.dll,FileProtocolHandler', cible] : ['explorer.exe', cible];
 			spawn(path.join(process.env.SystemRoot, programme), args, {detached: true, stdio: 'ignore'}).unref();
 		},
+		effacer: console.clear,
 		automatique,
 		/** Un passage à chaque heure 55 : le dernier avant 18 h 30 voit donc tout ce qui est déposé avant 17 h 55. */
 		activer() {

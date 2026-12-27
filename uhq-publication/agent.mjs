@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {parseEnv} from 'node:util';
 
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
@@ -759,7 +760,7 @@ export const TACHE = 'Agent UHQ IA';
 export const windows = (programme, args, options) => spawnSync(path.join(process.env.SystemRoot ?? '', 'System32', programme), args, {windowsHide: true, encoding: 'utf8', ...options});
 export const automatique = () => windows('schtasks.exe', ['/Query', '/TN', TACHE]).status === 0;
 
-/** Une notification de Windows. Le texte passe par une variable : il ne peut pas être pris pour du code. */
+/** Une notification de Windows : un clic ouvre la vidéo en ligne, sinon le dossier de l'agent. Le texte passe par une variable : il ne peut pas être pris pour du code. */
 const notifier = (texte) => windows('WindowsPowerShell/v1.0/powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `
 	$ErrorActionPreference = 'Stop'
 	$cle = 'HKCU:\\Software\\Classes\\AppUserModelId\\UHQ.IA'
@@ -770,7 +771,7 @@ const notifier = (texte) => windows('WindowsPowerShell/v1.0/powershell.exe', ['-
 	$xml = [Windows.Data.Xml.Dom.XmlDocument, Windows.Data.Xml.Dom.XmlDocument, ContentType = WindowsRuntime]::new()
 	$xml.LoadXml("<toast activationType='protocol' launch='$([Security.SecurityElement]::Escape($env:LIEN))'><visual><binding template='ToastGeneric'><text>$([Security.SecurityElement]::Escape($env:TEXTE))</text></binding></visual></toast>")
 	[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier('UHQ.IA').Show([Windows.UI.Notifications.ToastNotification]::new($xml))`], {
-	env: {...process.env, TEXTE: texte, LIEN: texte.match(/https:\/\/\S+/)?.[0] ?? '', LOGO: path.join(import.meta.dirname, 'logo.png')}, timeout: MINUTE,
+	env: {...process.env, TEXTE: texte, LIEN: texte.match(/https:\/\/\S+/)?.[0] ?? pathToFileURL(import.meta.dirname).href, LOGO: path.join(import.meta.dirname, 'logo.png')}, timeout: MINUTE,
 }).status === 0;
 
 /** Le passage de chaque heure, sans fenêtre : tout est écrit dans un fichier, et l'important passe en notification. */

@@ -14,7 +14,7 @@ import {CLE, fauxServeur} from './faux-serveur.mjs';
 import {autreVideo, contenu, deposer, installer, lancer, neuf} from './outils.mjs';
 
 const ICI = path.join(import.meta.dirname, '..'), dedans = (...m) => path.join(ICI, ...m);
-const powershell = (code, env) => execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `$ProgressPreference = 'SilentlyContinue'; $ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = [Text.Encoding]::UTF8; ${code}`], {encoding: 'utf8', env: {...process.env, ...env}}).trim();
+const powershell = (code, env) => execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', `$ProgressPreference = 'SilentlyContinue'; $ErrorActionPreference = 'Stop'; [Console]::OutputEncoding = [Text.Encoding]::UTF8; ${code}`], {encoding: 'utf8', env: {...process.env, PSModulePath: undefined, ...env}}).trim();
 const doubleClic = (fichier) => spawnSync(`"${fichier}"`, {shell: true, encoding: 'utf8', input: '', cwd: 'C:\\'}).stdout;
 
 /** Fait une action, et renvoie les fenêtres apparues dans les secondes qui suivent. */
@@ -105,7 +105,7 @@ describe('sur un vrai Windows', {skip: !process.env.GITHUB_ACTIONS && 'seulement
 	test('le guide, au clavier dans une vraie console : de la clé jusqu’à l’automatique', async () => {
 		const essai = [path.join(import.meta.dirname, 'essai-guide.mjs'), ICI, serveur.api];
 		const entree = [/Entrée/, ''];
-		const premier = await taper([...essai, '0'], [
+		const premier = await taper([...essai, '0.1'], [ // 6 minutes d'avance : la copie paraît finie
 			entree, entree, entree, entree, entree, entree,
 			entree, [/Entrée/, () => fs.writeFileSync(dedans('.env'), `BUFFER_API_KEY=${CLE}\r\n`)],
 			entree, [/Entrée/, () => { deposer(ICI, '01-été', {accord: false, legende: 'L’été arrive. #ia #prompt #agentia'}); }],
@@ -141,9 +141,10 @@ describe('sur un vrai Windows', {skip: !process.env.GITHUB_ACTIONS && 'seulement
 		for (const f of ['agent.mjs', 'logo.png']) fs.copyFileSync(dedans(f), path.join(racine, f));
 		const r = spawnSync(process.execPath, [path.join(racine, 'agent.mjs'), 'passage'], {encoding: 'utf8'});
 		assert.doesNotMatch(r.stdout, /pas pu s'afficher/);
+		assert.match(r.stdout, /corrige « heures »/);
 		const xml = powershell(`[void][Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]; [Windows.UI.Notifications.ToastNotificationManager]::History.GetHistory('UHQ.IA') | ForEach-Object { $_.Content.GetXml() }`);
 		console.log(xml);
-		assert.match(xml, /corrige « heures »/);
+		assert.match(xml, /launch="file:\/\/\/C:.*corrige « heures »/);
 	});
 
 	test('journal ouvert dans Excel : je le dis, rien ne part ; fermé, ça repart', async () => {

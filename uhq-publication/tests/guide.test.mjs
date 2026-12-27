@@ -20,6 +20,7 @@ async function jouer(racine, suite, {buffer = fauxBuffer(), quand = VENDREDI, ta
 			return typeof reponse === 'function' ? (await reponse(), '') : reponse;
 		},
 		ouvrir: (cible) => ouverts.push(path.basename(cible)),
+		effacer: () => {},
 		automatique: () => tache.active,
 		activer: () => { tache.active = true; tache.fois = (tache.fois ?? 0) + 1; },
 		claude: (...mots) => { claude.appels = [...(claude.appels ?? []), mots.join(' ')]; return claude.repondre?.(mots.join(' ')) ?? true; },

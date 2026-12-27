@@ -36,3 +36,17 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: cd $env:DOSSIER; & outils\node.exe --test --test-reporter=spec tests\windows.mjs
+      - name: Avec un compte sans droits d'administrateur
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          $d = 'C:\Users\Public\uhq-publication'
+          New-Item -ItemType Directory $d | Out-Null
+          Copy-Item "$env:DOSSIER\*.mjs" $d
+          Copy-Item -Recurse "$env:DOSSIER\outils" $d
+          Set-Content "$d\essai.mjs" "import os from 'node:os'; import {automatique} from './agent.mjs'; import {creerSysteme} from './guide.mjs'; const s = creerSysteme(import.meta.dirname); console.log(os.userInfo().username, automatique()); s.activer(); console.log('automatique :', automatique()); s.fermer();"
+          $mdp = ConvertTo-SecureString "Aa1!$([guid]::NewGuid())" -AsPlainText -Force
+          New-LocalUser eleve -Password $mdp | Out-Null
+          icacls $d /grant 'eleve:(OI)(CI)F' /T /Q
+          $p = Start-Process "$d\outils\node.exe" "$d\essai.mjs" -WorkingDirectory $d -Credential ([pscredential]::new('eleve', $mdp)) -RedirectStandardOutput "$d\sortie.txt" -RedirectStandardError "$d\erreur.txt" -Wait -PassThru
+          "code $($p.ExitCode)"; Get-Content "$d\sortie.txt", "$d\erreur.txt"
