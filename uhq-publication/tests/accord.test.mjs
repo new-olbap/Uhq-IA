@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {describe, test} from 'node:test';
 import {Arret, etat} from '../agent.mjs';
-import {contenu, deposer, fauxBuffer, installer, lancer} from './outils.mjs';
+import {autreVideo, contenu, deposer, fauxBuffer, installer, lancer} from './outils.mjs';
 
 describe('publier après un « oui »', () => {
 	test('oui : la vidéo, la légende et l’heure sont montrées avant tout envoi, puis elle est programmée', async () => {
@@ -46,6 +46,42 @@ describe('publier après un « oui »', () => {
 		assert.equal(buffer.appels.includes('deposer'), false);
 		assert.deepEqual(contenu(racine, 'a-poster'), []);
 		assert.equal(fs.readFileSync(path.join(racine, 'a-corriger/01-video/raison.txt'), 'utf8'), '- Tu as répondu non.\n\nCorrige, puis remets ce dossier dans a-poster.\n');
+	});
+
+	for (const [quoi, corriger] of Object.entries({
+		vidéo: (dossier) => fs.copyFileSync(autreVideo(), path.join(dossier, 'video.mp4')),
+		légende: (dossier) => fs.writeFileSync(path.join(dossier, 'legende.txt'), 'Donne un rôle, un but, un format. #ia #prompt #agentia'),
+	})) {
+		test(`refusée mais pas encore rangée, puis ${quoi} corrigée sur place : l’ancien refus ne compte plus`, async (t) => {
+			const racine = installer(), buffer = fauxBuffer(), vrai = fs.renameSync, dossier = deposer(racine, '01-video');
+			const ouverte = t.mock.method(fs, 'renameSync', (de, vers) => {
+				if (vers.includes('a-corriger')) throw Object.assign(new Error('EPERM'), {code: 'EPERM'});
+				vrai(de, vers);
+			});
+			await lancer(racine, {buffer, confirmer: async () => false});
+			ouverte.mock.restore();
+			corriger(dossier);
+			await lancer(racine, {buffer, confirmer: async () => true});
+			assert.equal(buffer.posts.length, 1);
+			assert.deepEqual(contenu(racine, 'programme'), ['01-video']);
+		});
+	}
+
+	test('un fichier verrouillé dans un dossier : le « non » tient, c’est dit en français, et la vidéo suivante passe', async (t) => {
+		const racine = installer(), buffer = fauxBuffer(), vrai = fs.writeFileSync;
+		deposer(racine, '01-video');
+		deposer(racine, '02-video');
+		const verrou = t.mock.method(fs, 'writeFileSync', (fichier, ...reste) => {
+			if (`${fichier}`.endsWith('raison.txt')) throw Object.assign(new Error('EPERM: operation not permitted'), {code: 'EPERM', path: fichier});
+			vrai(fichier, ...reste);
+		});
+		const {alertes} = await lancer(racine, {buffer, confirmer: async ({nom}) => nom === '02-video'});
+		assert.match(alertes.join(), /« 01-video »/);
+		assert.doesNotMatch(alertes.join(), /EPERM/);
+		assert.deepEqual(contenu(racine, 'programme'), ['02-video']);
+		verrou.mock.restore();
+		await lancer(racine, {buffer});
+		assert.equal(buffer.posts.length, 1);
 	});
 
 	test('refusée, puis remise dans a-poster : l’ancien accord ne compte plus', async () => {

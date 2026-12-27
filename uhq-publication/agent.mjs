@@ -412,7 +412,8 @@ function verrouiller(racine) {
 const A_RANGER = 'Je mets ce dossier dans a-corriger dès que la vidéo est fermée.';
 /** Les raisons écrites dans un dossier refusé. */
 const raisons = (dossier) => lireTexte(path.join(dossier, 'raison.txt')).split('\n').filter((l) => l.startsWith('- ')).map((l) => l.slice(2));
-const aRanger = (dossier) => lireTexte(path.join(dossier, 'raison.txt')).includes(A_RANGER);
+/** Un refus vaut pour cette vidéo et cette légende : corrigées sur place, elles sont contrôlées de nouveau. */
+const versionDe = (dossier, empreinte) => createHash('sha256').update(empreinte + lireTexte(path.join(dossier, 'legende.txt'))).digest('hex');
 const accordDe = (dossier) => fs.readdirSync(dossier).find((f) => /^accord/i.test(f));
 const REGARDEE = "Images regardées par l'IA";
 
@@ -482,8 +483,11 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 		const {nom} = ligne, dossier = dedans(de, nom);
 		const ecrireRaison = (ou, suite) => fs.writeFileSync(path.join(ou, 'raison.txt'), `${problemes.map((p) => `- ${p}`).join('\n')}\n\n${suite}\n`);
 		if (fs.existsSync(dossier)) {
-			ecrireRaison(dossier, A_RANGER);
-			if (accordDe(dossier)) renommer(path.join(dossier, accordDe(dossier)), path.join(dossier, 'attend-ton-accord.txt')); // un refus annule l'accord
+			try {
+				ecrireRaison(dossier, `${A_RANGER}\n\nVersion concernée : ${versionDe(dossier, ligne.empreinte)}`);
+			} finally {
+				if (accordDe(dossier)) renommer(path.join(dossier, accordDe(dossier)), path.join(dossier, 'attend-ton-accord.txt')); // un refus annule l'accord
+			}
 		}
 		const libre = ranger(nom, de, 'a-corriger');
 		if (!libre) return;
@@ -702,7 +706,7 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 			return noter(deja, {nom: ranger(nom, 'a-poster', deja.etat) ?? nom});
 		}
 		const ligne = deja ? {nom, empreinte} : ligneDe(nom, empreinte);
-		const problemes = aRanger(dossier) ? raisons(dossier) : deja ? [`C'est la même vidéo que « ${deja.nom} », déjà prévue ${quand(deja)}.`] : [...controlerVideo(video), ...controlerLegende(deposee)];
+		const problemes = lireTexte(path.join(dossier, 'raison.txt')).includes(versionDe(dossier, empreinte)) ? raisons(dossier) : deja ? [`C'est la même vidéo que « ${deja.nom} », déjà prévue ${quand(deja)}.`] : [...controlerVideo(video), ...controlerLegende(deposee)];
 		if (problemes.length) return refuser(ligne, 'a-poster', problemes);
 
 		const texte = autoriser(ligne, deposee);
@@ -758,7 +762,12 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 		for (const nom of noms) {
 			if (plein()) break;
 			verifierPause();
-			await traiter(nom);
+			try {
+				await traiter(nom);
+			} catch (e) {
+				if (!e.path?.startsWith(dedans('a-poster', nom))) throw e;
+				alerter(`Je n'arrive pas à utiliser les fichiers de « ${nom} ». Ferme-les s'ils sont ouverts.`); // et je passe à la suivante
+			}
 		}
 		const reste = enAttente();
 		if (sorties && reste < r.stock_bas) alerter(`Il te reste ${reste} vidéo${reste > 1 ? 's' : ''}.`);
@@ -815,7 +824,7 @@ export function etat({racine, dire = console.log}) {
 	const date = (l) => enToutesLettres(enInstant(l.prevue, r.fuseau), r.fuseau);
 	const programmees = journal.filter((l) => ['envoi en cours', 'programme'].includes(l.etat));
 	const raison = (...dossier) => raisons(path.join(racine, ...dossier)).join(' ');
-	const attente = (nom) => (aRanger(path.join(racine, 'a-poster', nom)) ? `refusée. ${raison('a-poster', nom)} ${A_RANGER}` : undefined) ?? journal.findLast((l) => l.nom === nom && l.etat === 'attend')?.erreur ?? "elle passera au prochain passage, ou dès qu'une place se libère.";
+	const attente = (nom) => (lireTexte(path.join(racine, 'a-poster', nom, 'raison.txt')).includes(A_RANGER) ? `refusée. ${raison('a-poster', nom)} ${A_RANGER}` : undefined) ?? journal.findLast((l) => l.nom === nom && l.etat === 'attend')?.erreur ?? "elle passera au prochain passage, ou dès qu'une place se libère.";
 
 	if (r.pause !== false) dire('EN PAUSE : aucun envoi.');
 	if (test) dire("MODE TEST : rien n'est envoyé. Voici ce que j'aurais fait.");

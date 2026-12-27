@@ -130,6 +130,15 @@ describe('le guide', () => {
 		assert.match(second.dits, /publiera tout seul/);
 	});
 
+	test('en pause : le guide dit seulement de reprendre', async () => {
+		const racine = pret({pause: true});
+		deposer(racine, '01-video', {accord: false});
+		const {dits, ouverts, tache} = await jouer(racine, []);
+		assert.match(dits, /reprendre, puis relance demarrer/);
+		assert.doesNotMatch(dits, /Rien n'est programmé|10 minutes/);
+		assert.deepEqual([ouverts, tache.active], [[], false]);
+	});
+
 	test('un dossier vide dans a-poster : l’écran du dépôt s’affiche quand même', async () => {
 		const racine = pret();
 		fs.mkdirSync(path.join(racine, 'a-poster/Nouveau dossier'), {recursive: true});

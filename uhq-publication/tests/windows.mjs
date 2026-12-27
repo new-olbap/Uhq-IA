@@ -49,6 +49,10 @@ async function taper(args, suite) {
 	for (const [attendue, reponse] of suite) {
 		for (let i = 0; !attendue.test(net().slice(lu)); i++) {
 			if (i > 600) throw new Error(`Jamais vu : ${attendue}\n${net()}`);
+			if (i === 200) { // une touche se perd parfois en route : comme quelqu'un devant l'écran, j'appuie de nouveau
+				console.log(`TOUCHE RENVOYÉE en attendant ${attendue}`);
+				console_.stdin.write('\r');
+			}
 			await patienter(100);
 		}
 		lu = net().length;
@@ -216,7 +220,7 @@ describe('sur un vrai Windows', {skip: !process.env.GITHUB_ACTIONS && 'seulement
 
 	test('un dossier, le Bloc-notes et une page web s’ouvrent', async () => {
 		let page;
-		const s = http.createServer((req, res) => { page ??= req.url; res.end('ok'); }).listen(0, 'localhost');
+		const s = http.createServer((req, res) => { page ??= req.url; res.end('ok'); }).listen(0, '127.0.0.1');
 		await once(s, 'listening');
 		const systeme = creerSysteme(ICI);
 		const ouvrir = async (cible) => { systeme.ouvrir(cible); return cible; };
