@@ -43,7 +43,7 @@ Ensuite, dans l'ordre. L'exemple est pour la vidéo 8.
 
    Les contrôles qui se mesurent se font tout seuls : `scripts/controler.mjs` refuse la vidéo si l'un d'eux échoue.
 7. **Le regard.** Ouvre les planches que le contrôle laisse dans `travail/`, image par image. Rien de coupé ni de caché, aucune faute, tout se lit à la taille d'un téléphone, et on comprend sans le son. Au moindre doute, corrige et recommence.
-8. **L'envoi.** Enregistre et pousse sur la même branche. L'agent de `uhq-publication/` va y chercher la vidéo, et la range dans `videos-pretes`. Il ne la publie pas : c'est toi qui la regardes et la mets dans `a-poster`.
+8. **L'envoi.** Enregistre et pousse sur la même branche. L'agent de `uhq-publication/` va y chercher la vidéo, et la range dans `videos-pretes`. Il ne la publie pas : c'est toi qui la regardes et la mets dans `a-poster`. Il ne prend chaque numéro qu'une fois : une vidéo corrigée après l'envoi reçoit un nouveau numéro.
 
 ### Les règles de toutes les vidéos
 
