@@ -14,7 +14,7 @@ describe('les nouvelles vidéos', () => {
 	const publier = (numero, autres = {}) => Object.entries({'video.mp4': lire(autreVideo()), 'legende.txt': LEGENDE, 'couverture.png': 'une image', 'prompt.txt': 'Écris un post.\n', ...autres}).forEach(([nom, octets]) => { fichiers[`/video-${numero}/${nom}`] = octets; });
 	const chercher = async (racine, autres) => {
 		const dits = [], alertes = [];
-		await recevoir({racine, adresse, dire: (t) => dits.push(t), prevenir: (t) => alertes.push(t), ...autres});
+		await recevoir({racine, adresse, attendre: async () => {}, dire: (t) => dits.push(t), prevenir: (t) => alertes.push(t), ...autres});
 		return {dits: dits.join('\n'), alertes};
 	};
 
@@ -75,10 +75,10 @@ describe('les nouvelles vidéos', () => {
 		assert.match((await chercher(installer({nouvelles_videos: 'oui'}))).dits, /corrige « nouvelles_videos »\. Il faut : true ou false/);
 	});
 
-	for (const [quoi, panne] of [
-		['coupé en route', (res) => { res.writeHead(200, {'Content-Length': 5_000_000}).write('début'); setTimeout(() => res.destroy(), 50); }],
-		['abîmé', 'ceci n’est pas une vidéo'],
-		['refusé par GitHub', 503],
+	for (const [quoi, panne, essais] of [
+		['coupé en route', (res) => { res.writeHead(200, {'Content-Length': 5_000_000}).write('début'); setTimeout(() => res.destroy(), 50); }, 4],
+		['abîmé', 'ceci n’est pas une vidéo', 1],
+		['refusé par GitHub', 503, 4],
 	]) {
 		test(`téléchargement ${quoi} : rien dans videos-pretes, sans déranger ; elle arrive au passage suivant`, async () => {
 			const racine = installer();
@@ -86,11 +86,19 @@ describe('les nouvelles vidéos', () => {
 			const {dits, alertes} = await chercher(racine);
 			assert.match(dits, /nouvelle vidéo.*prochain passage/);
 			assert.deepEqual([alertes, contenu(racine, 'videos-pretes')], [[], []]);
+			assert.equal(demandes.filter((url) => url.endsWith('video.mp4')).length, essais);
 			publier(7);
 			await chercher(racine);
 			assert.deepEqual(contenu(racine, 'videos-pretes'), [NOM]);
 		});
 	}
+
+	test('GitHub en panne un instant : j’attends de plus en plus longtemps, et elle arrive dans le même passage', async () => {
+		const racine = installer(), attentes = [];
+		publier(7, {'video.mp4': 503});
+		await chercher(racine, {attendre: async (ms) => { if (attentes.push(ms / 1000) === 3) publier(7); }});
+		assert.deepEqual([attentes, contenu(racine, 'videos-pretes')], [[5, 20, 60], [NOM]]);
+	});
 
 	test('légende absente ou impossible à lire : la vidéo n’arrive pas à moitié', async () => {
 		for (const code of [404, 500]) {

@@ -151,6 +151,15 @@ describe('sur un vrai Windows', {skip: !process.env.GITHUB_ACTIONS && 'seulement
 		assert.deepEqual(contenu(ICI, 'publie'), ['01-été']);
 	});
 
+	test('à peine activé, le premier passage va chercher la vraie vidéo suivante sur GitHub, et la range dans videos-pretes', async () => {
+		for (let i = 0; i < 180 && powershell("(Get-ScheduledTask 'Agent UHQ IA').State") !== 'Ready'; i++) await patienter(1000);
+		console.log(fs.readFileSync(dedans('dernier-passage.txt'), 'utf8'));
+		const suivantes = contenu(ICI, 'videos-pretes').filter((nom) => nom.startsWith('07-'));
+		assert.equal(suivantes.length, 1);
+		assert.deepEqual(controlerVideo(dedans('videos-pretes', suivantes[0], 'video.mp4')), []);
+		assert.deepEqual([contenu(ICI, 'a-poster'), fs.readFileSync(dedans('derniere-video.txt'), 'utf8')], [[], '7']);
+	});
+
 	test('le passage de chaque heure : aucune fenêtre, tout est écrit, une notification avec les accents', () => {
 		fs.writeFileSync(dedans('.env'), 'BUFFER_API_KEY=\r\n'); // sans clé, rien ne sort de cette machine
 		deposer(ICI, '02-sans-légende', {accord: false, legende: null});
@@ -160,16 +169,6 @@ describe('sur un vrai Windows', {skip: !process.env.GITHUB_ACTIONS && 'seulement
 		assert.match(dit, /^Passage du/);
 		assert.match(dit, /j'attends une minute/);
 		assert.deepEqual(vues.filter((f) => /console|terminal|cmd|node/i.test(f) && !f.includes('wsl.exe')), []); // le Windows 11 de GitHub ouvre parfois wsl.exe tout seul
-	});
-
-	test('ce même passage va chercher la vraie vidéo suivante sur GitHub, et la range dans videos-pretes', async () => {
-		const suivante = () => contenu(ICI, 'videos-pretes').filter((nom) => nom.startsWith('07-'));
-		for (let i = 0; i < 1800 && !suivante().length; i++) await patienter(100); // le passage attend une minute, puis télécharge
-		await patienter(3000);
-		console.log(fs.readFileSync(dedans('dernier-passage.txt'), 'utf8'));
-		assert.equal(suivante().length, 1);
-		assert.deepEqual(controlerVideo(dedans('videos-pretes', suivante()[0], 'video.mp4')), []);
-		assert.deepEqual([contenu(ICI, 'a-poster'), fs.readFileSync(dedans('derniere-video.txt'), 'utf8')], [['02-sans-légende'], '7']);
 	});
 
 	test('activé une fois « en tant qu’administrateur » : un double-clic normal peut encore changer et lancer le passage', async () => {

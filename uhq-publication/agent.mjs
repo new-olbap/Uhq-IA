@@ -10,6 +10,7 @@ import {pathToFileURL} from 'node:url';
 const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 const MINUTE = 60_000;
 const HEURE = 60 * MINUTE;
+const ATTENTES = [5, 20, 60]; // en secondes, entre deux essais quand le réseau est en cause
 export const COMPTE = 'uhq.ia'; // l'agent n'agit sur aucun autre compte, ce n'est donc pas un réglage
 export const PROBLEME = 'probleme-buffer.txt'; // tant qu'il a moins de 3 h, l'agent laisse Buffer tranquille
 export const DERNIER = 'dernier-passage.txt';
@@ -515,7 +516,7 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 	/* --- Buffer --- */
 
 	/** Trois nouveaux essais au maximum, de plus en plus espacés, et seulement si le réseau est en cause. */
-	async function essayer(faire, attentes = [5, 20, 60]) {
+	async function essayer(faire, attentes = ATTENTES) {
 		try {
 			return await faire();
 		} catch (e) {
@@ -788,7 +789,7 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 const NOUVELLES = 'https://raw.githubusercontent.com/new-olbap/uhq-ia/claude/optimistic-edison-4v2d52/livraison';
 
 /** Range la prochaine vidéo fabriquée par Claude dans videos-pretes, si elle existe. Jamais dans a-poster : l'y mettre, c'est l'accord de l'utilisateur. */
-export async function recevoir({racine, adresse = NOUVELLES, dire = console.log, prevenir = dire}) {
+export async function recevoir({racine, adresse = NOUVELLES, attendre = (ms) => new Promise((ok) => setTimeout(ok, ms)), dire = console.log, prevenir = dire}) {
 	const memoire = path.join(racine, 'derniere-video.txt'), arrivee = path.join(racine, 'telechargement');
 	const nettoyer = () => fs.rmSync(arrivee, {recursive: true, force: true, maxRetries: 20});
 	const verrou = await verrouiller(racine);
@@ -797,13 +798,20 @@ export async function recevoir({racine, adresse = NOUVELLES, dire = console.log,
 		const r = lireReglages(racine);
 		if (r.pause !== false || r.nouvelles_videos === false) return;
 		const numero = (Number(lireTexte(memoire)) || 6) + 1; // les six premières sont dans le zip
-		const prendre = async (nom) => {
-			const reponse = await fetch(`${adresse}/video-${numero}/${nom}`, {signal: AbortSignal.timeout(20 * MINUTE)});
-			if (reponse.status === 404) return false;
-			if (!reponse.ok) throw new Error(`GitHub a répondu ${reponse.status}`);
-			fs.mkdirSync(arrivee, {recursive: true});
-			fs.writeFileSync(path.join(arrivee, nom), Buffer.from(await reponse.arrayBuffer()), {flush: true});
-			return true;
+		const signal = AbortSignal.timeout(20 * MINUTE); // en tout : le passage de l'heure suivante doit pouvoir partir
+		const prendre = async (nom, attentes = ATTENTES) => {
+			try {
+				const reponse = await fetch(`${adresse}/video-${numero}/${nom}`, {signal});
+				if (reponse.status === 404) return false;
+				if (!reponse.ok) throw new Error(`GitHub a répondu ${reponse.status}`);
+				fs.mkdirSync(arrivee, {recursive: true});
+				fs.writeFileSync(path.join(arrivee, nom), Buffer.from(await reponse.arrayBuffer()), {flush: true});
+				return true;
+			} catch (e) {
+				if (!attentes.length) throw e;
+			}
+			await attendre(attentes[0] * 1000);
+			return prendre(nom, attentes.slice(1));
 		};
 		nettoyer(); // le reste d'un téléchargement coupé
 		if (!(await prendre('video.mp4')) || !(await prendre('legende.txt'))) return dire('Pas de nouvelle vidéo.');
