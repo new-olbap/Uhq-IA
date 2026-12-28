@@ -9,5 +9,6 @@
   "stock_bas": 2,
   "legende_max": 200,
   "hashtags": ["#ia", "#prompt", "#agentia", "#motiondesign"],
-  "regard_ia": false
+  "regard_ia": false,
+  "nouvelles_videos": true
 }

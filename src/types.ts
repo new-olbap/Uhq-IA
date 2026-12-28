@@ -15,7 +15,7 @@ export type PlanPhrase = Commun & {
   texte: string; // un retour à la ligne = une ligne à l'écran, 3 au maximum
   motFort: string; // celui sur lequel porte le geste
   ecart?: {ecart: number}; // entre les lignes, si les jambages se touchent
-  geste: 'vague' | 'boucle' | 'echo' | 'different' | 'barre' | 'voyage';
+  geste: 'vague' | 'boucle' | 'echo' | 'different' | 'barre' | 'ecrit' | 'voyage';
 };
 
 export type PlanPrompt = Commun & {

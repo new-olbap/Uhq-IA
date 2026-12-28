@@ -67,6 +67,7 @@ const REGLES = {
 	delai_minutes: ENTIER, en_attente_max: ENTIER, stock_bas: ENTIER, legende_max: ENTIER,
 	hashtags: [(v) => liste(v, (mot) => /^#\S+$/.test(mot)), '["#ia", "#prompt"]'],
 	regard_ia: [(v) => typeof v === 'boolean', 'true ou false'],
+	nouvelles_videos: [(v) => [true, false, undefined].includes(v), 'true ou false'], // absent des premiers reglages.json
 };
 
 function comprendre(texte) {
@@ -781,6 +782,50 @@ export async function passage({racine, buffer, horloge = () => new Date(), atten
 	}
 }
 
+/* ---------- Les nouvelles vidéos ---------- */
+
+// shortcut: seulement tant que le dépôt et cette branche sont publics. Sinon GitHub répond « rien ici », et plus rien n'arrive.
+const NOUVELLES = 'https://raw.githubusercontent.com/new-olbap/uhq-ia/claude/optimistic-edison-4v2d52/livraison';
+
+/** Range la prochaine vidéo fabriquée par Claude dans videos-pretes, si elle existe. Jamais dans a-poster : l'y mettre, c'est l'accord de l'utilisateur. */
+export async function recevoir({racine, adresse = NOUVELLES, dire = console.log, prevenir = dire}) {
+	const memoire = path.join(racine, 'derniere-video.txt'), arrivee = path.join(racine, 'telechargement');
+	const nettoyer = () => fs.rmSync(arrivee, {recursive: true, force: true, maxRetries: 20});
+	const verrou = await verrouiller(racine);
+	if (!verrou) return;
+	try {
+		const r = lireReglages(racine);
+		if (r.pause !== false || r.nouvelles_videos === false) return;
+		const numero = (Number(lireTexte(memoire)) || 6) + 1; // les six premières sont dans le zip
+		const prendre = async (nom) => {
+			const reponse = await fetch(`${adresse}/video-${numero}/${nom}`, {signal: AbortSignal.timeout(20 * MINUTE)});
+			if (reponse.status === 404) return false;
+			if (!reponse.ok) throw new Error(`GitHub a répondu ${reponse.status}`);
+			fs.mkdirSync(arrivee, {recursive: true});
+			fs.writeFileSync(path.join(arrivee, nom), Buffer.from(await reponse.arrayBuffer()));
+			return true;
+		};
+		nettoyer(); // le reste d'un téléchargement coupé
+		if (!(await prendre('video.mp4')) || !(await prendre('legende.txt'))) return dire('Pas de nouvelle vidéo.');
+		for (const nom of ['couverture.png', 'prompt.txt']) await prendre(nom);
+		const problemes = controlerVideo(path.join(arrivee, 'video.mp4'));
+		if (problemes.length) throw new Error(problemes.join(' '));
+
+		const [titre] = lireTexte(path.join(arrivee, 'legende.txt')).split('\n');
+		const mots = titre.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').match(/[a-z0-9]+/g) ?? ['video'];
+		const nom = [String(numero).padStart(2, '0'), ...mots.slice(0, 10)].join('-').slice(0, 60);
+		fs.mkdirSync(path.join(racine, 'videos-pretes'), {recursive: true});
+		if (!fs.existsSync(path.join(racine, 'videos-pretes', nom))) renommer(arrivee, path.join(racine, 'videos-pretes', nom));
+		ecrire(memoire, String(numero));
+		prevenir(`Nouvelle vidéo : « ${nom} ». Regarde-la dans videos-pretes, puis glisse son dossier dans a-poster.`);
+	} catch (e) {
+		dire(`Je n'ai pas pu recevoir la nouvelle vidéo (${e.message}). Je réessaie au prochain passage.`);
+	} finally {
+		nettoyer();
+		verrou.close();
+	}
+}
+
 /* ---------- Windows ---------- */
 
 export const TACHE = 'Agent UHQ IA';
@@ -801,17 +846,19 @@ const notifier = (texte) => windows('WindowsPowerShell/v1.0/powershell.exe', ['-
 }).status === 0;
 
 /** Le passage de chaque heure, sans fenêtre : tout est écrit dans un fichier, et l'important passe en notification. */
-function passageCache(options) {
+async function passageCache(options) {
 	const fichier = path.join(options.racine, DERNIER);
 	fs.writeFileSync(fichier, `Passage du ${enToutesLettres(new Date(), 'Europe/Paris')}\n`);
 	const dire = (texte) => {
 		console.log(texte);
 		fs.appendFileSync(fichier, `${texte}\n`);
 	};
-	return passage({...options, dire, prevenir: (texte) => {
+	const prevenir = (texte) => {
 		dire(texte);
 		if (!notifier(texte)) dire("(La notification n'a pas pu s'afficher.)");
-	}});
+	};
+	await passage({...options, dire, prevenir});
+	await recevoir({...options, dire, prevenir});
 }
 
 /* ---------- Les trois commandes ---------- */

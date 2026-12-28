@@ -65,4 +65,11 @@ const entoure = ({police, lignes, taille, ligne}: Lieux): Dessin => {
   return {boucle: true, rayon: 0.065, arrive: [[2.4, 0.3, 2.5], [5.2, 1, 2.2], [5, y - 0.2, 1], [l - 2.7, y + 0.6 * taille, 0.3]], trace: tour(ovale([-4 + l / 2, y, 0.12], l / 2 + 0.22, 0.8 * taille, 60, 415))};
 };
 
-export const SIGNATURES = {cadre, signet, trombone, bulle, enveloppe, entoure};
+/** Il souligne, dans le prompt, le texte entre guillemets : c'est lui qu'il faut remplacer. */
+const souligne = ({police, lignes, taille, ligne}: Lieux): Dessin => {
+  const n = lignes.findIndex((l) => l.includes('«'));
+  const [x, y] = [-4 + largeur(police, lignes[n], taille, -0.02), ligne(n) - 0.4 * taille]; // entre cette ligne et la suivante, sans toucher les lettres
+  return {rayon: 0.055, arrive: [[2.4, 0.3, 2.5], [5.4, 1, 2.2], [5.6, y - 0.5, 1]], trace: regulier([[x + 0.12, y + 0.03, 0.1], [(x - 4) / 2, y - 0.01, 0.1], [-4.05, y + 0.02, 0.1]])};
+};
+
+export const SIGNATURES = {cadre, signet, trombone, bulle, enveloppe, entoure, souligne};

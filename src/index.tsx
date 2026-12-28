@@ -5,9 +5,10 @@ import video3 from '../contenu/video-3';
 import video4 from '../contenu/video-4';
 import video5 from '../contenu/video-5';
 import video6 from '../contenu/video-6';
+import video7 from '../contenu/video-7';
 import {type Reglages, Video} from './Video';
 
-const videos = [video1, video2, video3, video4, video5, video6];
+const videos = [video1, video2, video3, video4, video5, video6, video7];
 const reglages: Reglages = {echelle: 1, prises: 16};
 
 registerRoot(() =>

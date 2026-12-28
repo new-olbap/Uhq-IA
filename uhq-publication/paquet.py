@@ -11,7 +11,7 @@ git = lambda *mots: subprocess.run(['git', '-C', depot, *mots], capture_output=T
 assert {f'uhq-publication/{f}' for f in TEXTES + ['logo.png']} <= set(git('ls-files', 'uhq-publication').split())
 assert not git('status', '--short', 'uhq-publication', 'livraison'), 'des fichiers ne sont pas enregistrés'
 reglages = json.loads((agent / 'reglages.json').read_text('utf8'))
-assert reglages['mode'] == 'test' and reglages['regard_ia'] is False and reglages['pause'] is False, reglages
+assert reglages['mode'] == 'test' and reglages['regard_ia'] is False and reglages['pause'] is False and reglages['nouvelles_videos'] is True, reglages
 
 with zipfile.ZipFile(sys.argv[1], 'w') as z:
     for f in TEXTES:

@@ -162,6 +162,16 @@ describe('sur un vrai Windows', {skip: !process.env.GITHUB_ACTIONS && 'seulement
 		assert.deepEqual(vues.filter((f) => /console|terminal|cmd|node/i.test(f) && !f.includes('wsl.exe')), []); // le Windows 11 de GitHub ouvre parfois wsl.exe tout seul
 	});
 
+	test('ce même passage va chercher la vraie vidéo suivante sur GitHub, et la range dans videos-pretes', async () => {
+		const suivante = () => contenu(ICI, 'videos-pretes').filter((nom) => nom.startsWith('07-'));
+		for (let i = 0; i < 1800 && !suivante().length; i++) await patienter(100); // le passage attend une minute, puis télécharge
+		await patienter(3000);
+		console.log(fs.readFileSync(dedans('dernier-passage.txt'), 'utf8'));
+		assert.equal(suivante().length, 1);
+		assert.deepEqual(controlerVideo(dedans('videos-pretes', suivante()[0], 'video.mp4')), []);
+		assert.deepEqual([contenu(ICI, 'a-poster'), fs.readFileSync(dedans('derniere-video.txt'), 'utf8')], [['02-sans-légende'], '7']);
+	});
+
 	test('activé une fois « en tant qu’administrateur » : un double-clic normal peut encore changer et lancer le passage', async () => {
 		const dossier = neuf(), sortie = path.join(dossier, 'sortie.txt');
 		fs.writeFileSync(path.join(dossier, 'essai.mjs'), `

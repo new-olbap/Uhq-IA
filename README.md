@@ -7,32 +7,55 @@ Les vidéos TikTok de @uhq.ia. Un seul modèle, et un petit fichier de contenu p
 | `contenu/` | Un fichier par vidéo : les plans, la voix, le prompt, la description TikTok, le moment de la couverture |
 | `src/` | Le modèle : le studio 3D, les couleurs, les plans, les gestes |
 | `public/` | Le logo, les polices, les bruitages et les voix |
-| `livraison/` | Pour chaque vidéo : la vidéo finie, sa couverture, sa description TikTok (`legende.txt`) et son prompt. Et le texte de tous les plans, à corriger |
+| `livraison/` | Pour chaque vidéo : la vidéo finie, sa couverture, sa description TikTok (`legende.txt`) et son prompt. Et le texte de tous les plans des six premières, à corriger |
 | `tests-prompts/` | Les vraies réponses obtenues avec chaque prompt |
 
 ## Fabriquer une vidéo
 
-Pour une nouvelle vidéo : copie un fichier de `contenu/`, change-le, ajoute son nom dans `src/index.tsx`, fabrique sa voix (plus bas), puis lance :
+Une seule commande installe tout, sur un Linux neuf (Ubuntu) avec 10 Go de disque et 11 Go de mémoire libres. Elle prend quelques minutes :
 
 ```bash
-npm ci
+bash scripts/preparer.sh
 ```
 
-```bash
-node scripts/rendre.mjs 7
-```
+Ensuite, dans l'ordre. L'exemple est pour la vidéo 8.
 
-Sans carte graphique, compte une minute de calcul par seconde de vidéo. Sous Linux, il faut d'abord Mesa :
+1. **L'idée.** Une seule chose à apprendre, utile tout de suite, et pas déjà montrée dans `contenu/`.
+2. **Le prompt, essayé pour de vrai.** Envoie-le à une IA dans une conversation neuve, qui n'a rien lu de ce projet. Garde ses réponses brutes dans `tests-prompts/video-8.md`, comme pour les autres vidéos. Si la différence ne saute pas aux yeux, change d'idée.
+3. **Le contenu.** Copie le fichier de `contenu/` le plus proche, change-le, et ajoute-le dans `src/index.tsx`. Les images suivent la voix : chaque mot d'une accroche ou de la première demande doit être dit. Sinon, le calcul s'arrête et donne le mot qui manque. Avant « : », « ? », « ! », et à l'intérieur des guillemets, mets une espace insécable (`\u00a0`) : sinon le signe compte pour un mot à dire.
+4. **La voix** (3 minutes par lecture, quatre lectures au plus) :
 
-```bash
-apt-get install -y libegl1 libegl-mesa0 libgl1-mesa-dri
-```
+   ```bash
+   travail/python/bin/python scripts/voix.py 8
+   ```
 
-Pour un essai rapide des trois premières secondes, en petit, dans `travail/` :
+5. **L'essai**, en petit, dans `travail/`. On peut n'en calculer qu'un morceau, ici les trois premières secondes :
 
-```bash
-node scripts/rendre.mjs 1 '{"echelle":0.4,"prises":8}' 0-89
-```
+   ```bash
+   node scripts/rendre.mjs 8 '{"echelle":0.4,"prises":8}' 0-89
+   ```
+
+6. **La vidéo finie**, dans `livraison/video-8/`. Sans carte graphique, compte une minute de calcul par seconde de vidéo :
+
+   ```bash
+   node scripts/rendre.mjs 8
+   ```
+
+   Les contrôles qui se mesurent se font tout seuls : `scripts/controler.mjs` refuse la vidéo si l'un d'eux échoue.
+7. **Le regard.** Ouvre les planches que le contrôle laisse dans `travail/`, image par image. Rien de coupé ni de caché, aucune faute, tout se lit à la taille d'un téléphone, et on comprend sans le son. Au moindre doute, corrige et recommence.
+8. **L'envoi.** Enregistre et pousse sur la même branche. L'agent de `uhq-publication/` va y chercher la vidéo, et la range dans `videos-pretes`. Il ne la publie pas : c'est toi qui la regardes et la mets dans `a-poster`.
+
+### Les règles de toutes les vidéos
+
+- De 19 à 25 secondes, en vertical. Trois lignes au plus par titre. Les textes tiennent entre 80 et 940 pixels en largeur, et entre 200 et 1500 en hauteur : le reste est caché par TikTok.
+- L'accroche se lit dès la première image et bouge dès la deuxième. Ensuite, quelque chose change toutes les 2 secondes, et ce qu'on lit reste net au moins 1 seconde.
+- Une seule chose en vert à la fois : celle à regarder.
+- Une accroche et un dessin de fin différents de la vidéo d'avant. Une nouvelle accroche est un fichier de `src/gestes/`, un nouveau dessin une fonction de `src/plans/signatures.ts`.
+- Bruitages discrets, pas de musique, logo seulement à la fin.
+- « Exemple inventé » s'affiche (`mention`) dès qu'un client, un chiffre ou un message est inventé.
+- Les réponses de l'IA sont coupées avec […], jamais retouchées.
+- Jamais de résultat, d'avis, de client ou de temps gagné inventés. Jamais de vraie donnée, ni d'entreprise citée sans son accord. Jamais de copie d'une vidéo, d'une interface ou d'une marque.
+- Ni dégradé violet, ni robot, ni emoji, ni particules.
 
 ## Changer les couleurs
 
@@ -44,22 +67,6 @@ Elles sont toutes dans `src/ambiance.ts`. Si le fond n'est plus bleu, change aus
 
 Cette voix n'est l'enregistrement de personne. Elle vient d'une description donnée à VoxCPM2 : « Energetic young French male content creator, clear friendly voice, natural intonation, a bit of enthusiasm ».
 
-Il faut Python 3.12, 5 Go de disque et 11 Go de mémoire libres. Une lecture prend environ 3 minutes.
-
-```bash
-python3 -m venv travail/venv && travail/venv/bin/pip install voxcpm==2.0.3 torch==2.9.1 torchaudio==2.9.1 transformers==4.57.3 misaki==0.9.4 phonemizer-fork==3.3.2 espeakng-loader==0.2.4
-```
-
-```bash
-for m in openbmb/VoxCPM2 Cnam-LMSSC/wav2vec2-french-phonemizer; do d="travail/modeles/$(basename "$m" | tr A-Z a-z)"; travail/venv/bin/hf download "$m" --local-dir "$d"; done
-```
-
-```bash
-sed -i.bak 's/bfloat16/float32/' travail/modeles/voxcpm2/config.json
-```
-
-```bash
-travail/venv/bin/python scripts/voix.py 7
-```
+Les versions exactes de tous les outils sont dans `scripts/voix-conda.txt` et `scripts/voix-pip.txt` : avec elles, le même texte redonne exactement le même son.
 
 Les bruitages sont fabriqués par `scripts/sons.py`.

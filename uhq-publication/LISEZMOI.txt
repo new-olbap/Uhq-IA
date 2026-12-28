@@ -35,8 +35,15 @@ La couverture : Buffer accepte seulement un moment de la vidéo, pas une image �
 Les étiquettes TikTok : chaque vidéo part avec « généré par l'IA » et « contenu promotionnel ».
 
 
+LES NOUVELLES VIDÉOS
+
+Une fois l'automatique activé, l'agent reçoit tout seul chaque nouvelle vidéo fabriquée par Claude, et te prévient. Elle arrive dans videos-pretes, avec sa légende et sa couverture. Il ne la publie pas : regarde-la, puis glisse son dossier dans a-poster.
+Elle ne te plaît pas ? Laisse-la ou efface-la, elle ne reviendra pas. Et dis à Claude ce qui ne va pas.
+
+
 OÙ REGARDER
 
+videos-pretes  les vidéos fabriquées par Claude, à regarder
 a-poster       ce qui attend son tour, ou ton « oui »
 programme      ce qui est chez Buffer, avec une date
 publie         ce qui est en ligne
@@ -68,6 +75,7 @@ en_attente_max          9 : le nombre de vidéos en attente chez Buffer
 stock_bas               2 : en dessous, l'agent te prévient
 legende_max, hashtags   pour les légendes écrites par l'IA
 regard_ia               true ou false : l'IA qui regarde les vidéos
+nouvelles_videos        true ou false : recevoir les nouvelles vidéos dans videos-pretes
 mode                    "reel". Avec "test", rien n'est envoyé (demarrer le remet sur "reel")
 
 
