@@ -802,7 +802,7 @@ export async function recevoir({racine, adresse = NOUVELLES, dire = console.log,
 			if (reponse.status === 404) return false;
 			if (!reponse.ok) throw new Error(`GitHub a répondu ${reponse.status}`);
 			fs.mkdirSync(arrivee, {recursive: true});
-			fs.writeFileSync(path.join(arrivee, nom), Buffer.from(await reponse.arrayBuffer()));
+			fs.writeFileSync(path.join(arrivee, nom), Buffer.from(await reponse.arrayBuffer()), {flush: true});
 			return true;
 		};
 		nettoyer(); // le reste d'un téléchargement coupé

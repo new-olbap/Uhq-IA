@@ -4,7 +4,7 @@ import http from 'node:http';
 import path from 'node:path';
 import {after, before, beforeEach, describe, test} from 'node:test';
 import {recevoir} from '../agent.mjs';
-import {autreVideo, contenu, installer} from './outils.mjs';
+import {autreVideo, contenu, installer, lancer} from './outils.mjs';
 
 describe('les nouvelles vidéos', () => {
 	const LEGENDE = "Ne décris pas ton style à l'IA. Montre-le.\n\nTu lui montres quoi ? #ia #prompt #redaction\n";
@@ -106,6 +106,14 @@ describe('les nouvelles vidéos', () => {
 		publier(7);
 		const [un, deux] = await Promise.all([chercher(racine), chercher(racine)]);
 		assert.deepEqual([un.alertes.length + deux.alertes.length, demandes.length, contenu(racine, 'videos-pretes')], [1, 4, [NOM]]);
+	});
+
+	test('juste après le passage, comme chaque heure : le verrou est déjà rendu', async () => {
+		const racine = installer({mode: 'test'});
+		publier(7);
+		await lancer(racine);
+		await chercher(racine);
+		assert.deepEqual([contenu(racine, 'videos-pretes'), contenu(racine, 'a-poster')], [[NOM], []]);
 	});
 
 	test('sans prompt.txt, elle arrive quand même', async () => {

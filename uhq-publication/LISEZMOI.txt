@@ -39,6 +39,7 @@ LES NOUVELLES VIDÉOS
 
 Une fois l'automatique activé, l'agent reçoit tout seul chaque nouvelle vidéo fabriquée par Claude, et te prévient. Elle arrive dans videos-pretes, avec sa légende et sa couverture. Il ne la publie pas : regarde-la, puis glisse son dossier dans a-poster.
 Elle ne te plaît pas ? Laisse-la ou efface-la, elle ne reviendra pas. Et dis à Claude ce qui ne va pas.
+Les vidéos viennent de ton dépôt uhq-ia, sur GitHub. S'il devient privé, plus rien n'arrive.
 
 
 OÙ REGARDER
