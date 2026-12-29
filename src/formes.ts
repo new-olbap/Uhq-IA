@@ -100,7 +100,7 @@ export const froisser = (plat: ArrayLike<number>, l: number, h: number, r: numbe
   const sillons = Array.from({length: 11}, (_, k) => ({n: sens(k, 11), d: 0.6 * alea(k + 90)}));
   return Array.from({length: plat.length / 3}, (_, i) => {
     const [x, y] = [plat[i * 3], plat[i * 3 + 1]];
-    const [loin, w] = [Math.hypot(x / l, y / h) * Math.SQRT2, Math.atan2(y, x)];
+    const [loin, w] = [2 * Math.max(Math.abs(x / l), Math.abs(y / h)), Math.atan2(y, x)];
     const a = 0.94 * Math.PI * loin ** 0.8;
     const p = new T.Vector3(Math.sin(a) * Math.cos(w), Math.sin(a) * Math.sin(w), Math.cos(a));
     const face = Math.min(...faces.map(({n, d}) => (n.dot(p) > 0.3 ? d / n.dot(p) : Infinity)));

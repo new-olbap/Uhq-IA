@@ -31,8 +31,8 @@ export const jette: Geste = (film, {plan, de, a, mots, lignes}) => {
       return [mix(x, ou.x, q), mix(y, ou.y, q), mix(onde, ou.z, q) + 0.8 * Math.sin(Math.PI * q) * rides[k]];
     });
     const [x, y, z] = centre(f);
-    // Elle recule pour prendre son élan, puis frôle l'objectif.
-    film.pose(feuille, {x: x + 8 * part, y: y + 3.6 * part, z: z - 1.6 * bosse(f, lance - 8, 12) + 27 * part, rx: -0.5 * t - 4 * part, ry: 0.7 * t + 0.02 * (f - choc) * t, rz: -0.3 * t + 2 * part});
+    // Elle frôle l'objectif.
+    film.pose(feuille, {x: x + 8 * part, y: y + 3.6 * part, z: z + 27 * part, rx: -0.5 * t - 4 * part, ry: 0.7 * t + 0.02 * (f - choc) * t, rz: -0.3 * t + 2 * part});
   });
   g.position.copy(film.ici);
   const lettre = plan.feuille!.split('\n');
@@ -40,11 +40,11 @@ export const jette: Geste = (film, {plan, de, a, mots, lignes}) => {
   const plis = froisser(feuille.plat, L, H, R);
   // Pendant qu'elle se froisse : des arêtes dans tous les sens.
   const rides = plis.map((_, k) => Math.max(...[0, 1, 2, 3, 4].map((j) => 1 - 2 * Math.abs(Math.sin((1.1 + 0.4 * j) * (Math.cos(2.4 * j) * feuille.plat[3 * k] + Math.sin(2.4 * j) * feuille.plat[3 * k + 1]) + 1.9 * j)) - 0.12 * j)));
-  // En boule, elle passe devant les mots qui tombent, et va se mettre au bout du premier.
+  // En boule, elle passe devant les mots qui tombent, et va se mettre au bout du premier. Avant de partir, elle recule avec le collet, comme dans une fronde.
   const bout = [-4.1 + mots[0].l + R + 0.45, lignes[0].y + 1.2, 0.9];
   const centre = (f: number): P => {
     const t = avance(f, serre + 2, CAMERA, 18);
-    return [bout[0] * t, mix(H / 2, bout[1], t), bout[2] * t + 2.6 * Math.sin(Math.PI * t)];
+    return [bout[0] * t, mix(H / 2, bout[1], t), bout[2] * t + 2.6 * Math.sin(Math.PI * t) - 1.6 * bosse(f, lance - 8, 12)];
   };
 
   // Le collet : au sol autour de la feuille, puis autour de la boule. Sa corde sort de l'image à droite, et l'emporte quand la boule est partie.
