@@ -18,27 +18,27 @@ Une seule commande installe tout, sur un Linux neuf (Ubuntu) avec 10 Go de disqu
 bash scripts/preparer.sh
 ```
 
-Ensuite, dans l'ordre. L'exemple est pour la vidéo 8.
+Ensuite, dans l'ordre. Remplace partout `N` par le numéro de la vidéo.
 
 1. **L'idée.** Une seule chose à apprendre, utile tout de suite, et pas déjà montrée dans `contenu/`.
-2. **Le prompt, essayé pour de vrai.** Envoie-le à une IA dans une conversation neuve, qui n'a rien lu de ce projet. Garde ses réponses brutes dans `tests-prompts/video-8.md`, comme pour les autres vidéos. Si la différence ne saute pas aux yeux, change d'idée.
+2. **Le prompt, essayé pour de vrai.** Envoie-le à une IA dans une conversation neuve, qui n'a rien lu de ce projet. Garde ses réponses brutes dans `tests-prompts/video-N.md`, comme pour les autres vidéos. Si la différence ne saute pas aux yeux, change d'idée.
 3. **Le contenu.** Copie le fichier de `contenu/` le plus proche, change-le, et ajoute-le dans `src/index.tsx`. Les images suivent la voix : chaque mot d'une accroche ou de la première demande doit être dit. Sinon, le calcul s'arrête et donne le mot qui manque. Avant « : », « ? », « ! », et à l'intérieur des guillemets, mets une espace insécable (`\u00a0`) : sinon le signe compte pour un mot à dire.
 4. **La voix** (3 minutes par lecture, quatre lectures au plus) :
 
    ```bash
-   travail/python/bin/python scripts/voix.py 8
+   travail/python/bin/python scripts/voix.py N
    ```
 
 5. **L'essai**, en petit, dans `travail/`. On peut n'en calculer qu'un morceau, ici les trois premières secondes :
 
    ```bash
-   node scripts/rendre.mjs 8 '{"echelle":0.4,"prises":8}' 0-89
+   node scripts/rendre.mjs N '{"echelle":0.4,"prises":8}' 0-89
    ```
 
-6. **La vidéo finie**, dans `livraison/video-8/`. Sans carte graphique, compte une minute de calcul par seconde de vidéo :
+6. **La vidéo finie**, dans `livraison/video-N/`. Sans carte graphique, compte une minute de calcul par seconde de vidéo :
 
    ```bash
-   node scripts/rendre.mjs 8
+   node scripts/rendre.mjs N
    ```
 
    Les contrôles qui se mesurent se font tout seuls : `scripts/controler.mjs` refuse la vidéo si l'un d'eux échoue.
