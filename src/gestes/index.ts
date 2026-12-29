@@ -4,9 +4,11 @@ import type {Film} from '../film';
 import type {PlanPhrase, PlanPile} from '../types';
 import {barre} from './barre';
 import {boucle} from './boucle';
+import {choix} from './choix';
 import {different} from './different';
 import {echo} from './echo';
 import {ecrit} from './ecrit';
+import {jette} from './jette';
 import {questions} from './questions';
 import {repete} from './repete';
 import {taches} from './taches';
@@ -37,7 +39,7 @@ export type Phrase = {
 /** Un geste ajoute à la phrase ce qui la rend unique, et rend ce qu'il faut faire à chaque image. */
 export type Geste = (film: Film, phrase: Phrase) => (f: number) => void;
 
-export const GESTES = {barre, boucle, different, echo, ecrit, vague} as Record<PlanPhrase['geste'], Geste>;
+export const GESTES = {barre, boucle, different, echo, ecrit, jette, vague} as Record<PlanPhrase['geste'], Geste>;
 
 /** Une scène de cartes joue plusieurs plans d'affilée, à partir du plan `i`, et rend leur nombre. */
-export const PILES = {questions, repete, taches, tri} as Record<PlanPile['geste'], (film: Film, i: number) => number>;
+export const PILES = {choix, questions, repete, taches, tri} as Record<PlanPile['geste'], (film: Film, i: number) => number>;

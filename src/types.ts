@@ -14,8 +14,9 @@ export type PlanPhrase = Commun & {
   type: 'phrase';
   texte: string; // un retour à la ligne = une ligne à l'écran, 3 au maximum
   motFort: string; // celui sur lequel porte le geste
-  ecart?: {ecart: number}; // entre les lignes, si les jambages se touchent
-  geste: 'vague' | 'boucle' | 'echo' | 'different' | 'barre' | 'ecrit' | 'voyage';
+  ecart?: {ecart: number; max?: number}; // entre les lignes, si les jambages se touchent ; `max` : la taille de la plus grosse
+  geste: 'vague' | 'boucle' | 'echo' | 'different' | 'barre' | 'ecrit' | 'voyage' | 'jette';
+  feuille?: string; // `jette` : ce qui est écrit sur la feuille qu'on froisse
 };
 
 export type PlanPrompt = Commun & {
@@ -81,7 +82,15 @@ export type PlanTri = Commun & {
   cartes?: {pareil: string; reponse: string; inutile: string; toi: string[]; bouton: string}; // plan 1
 };
 
-export type PlanPile = PlanQuestions | PlanRepete | PlanTaches | PlanTri;
+/** Trois feuilles se punaisent au tableau, l'une après l'autre. Puis on recule : à toi de choisir. */
+export type PlanChoix = Commun & {
+  type: 'pile';
+  geste: 'choix';
+  titre: string;
+  feuilles: {nom: string; texte: string; dit: string}[]; // trois ; `dit` : le mot de la voix qui la fait arriver
+};
+
+export type PlanPile = PlanQuestions | PlanRepete | PlanTaches | PlanTri | PlanChoix;
 
 /** Deux plans : on ouvre la fiche, on l'écrit, on la ferme ; puis une demande arrive et elle s'ouvre toute seule. */
 export type PlanFiche = Commun & {

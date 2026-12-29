@@ -1,4 +1,5 @@
 // Ce qui joue dans la scène : mots en relief, plaques et leur texte, fil.
+import type {RenderOptions} from 'opentype.js';
 import * as T from 'three';
 import {aPlat, encombrement, largeur, plaque, relief, tisser, type Police} from './formes';
 import {ecart, lisse, longueur, troncon, type P} from './fil';
@@ -130,6 +131,39 @@ export const creerPlaque = (s: Studio, dans: T.Object3D, l: number, h: number, {
 };
 
 export type Plaque = ReturnType<typeof creerPlaque>;
+
+const FIN = 200; // points par unité : plus fin que l'écran, même de tout près
+/** Une feuille de papier, centrée sur son origine, qui se plie avec ce qui est écrit dessus. Chaque texte : (x, y) est le pied de sa première lettre. */
+export const creerFeuille = (s: Studio, dans: T.Object3D, l: number, h: number, textes: {police: Police; lignes: string[]; taille: number; x: number; y: number; pas?: number}[], options: T.MeshStandardMaterialParameters = {}) => {
+  const toile = Object.assign(document.createElement('canvas'), {width: l * FIN, height: h * FIN});
+  const c = toile.getContext('2d')!;
+  c.fillStyle = s.ambiance.plaque;
+  c.fillRect(0, 0, toile.width, toile.height);
+  for (const {police, lignes, taille, x, y, pas = 1.5} of textes)
+    lignes.forEach((ligne, i) => {
+      const p = police.getPath(ligne, (l / 2 + x) * FIN, (h / 2 - y + i * pas * taille) * FIN, taille * FIN, {kerning: true, letterSpacing: -0.02} as RenderOptions);
+      p.fill = '#' + new T.Color(s.ambiance.encre).multiplyScalar(0.35).getHexString(); // ici l'encre est éclairée, elle paraîtrait pâle
+      p.draw(c);
+    });
+  const map = new T.CanvasTexture(toile);
+  map.colorSpace = T.SRGBColorSpace;
+  map.anisotropy = 8;
+  const geo = new T.PlaneGeometry(l, h, 60, 40);
+  const p = geo.getAttribute('position') as T.BufferAttribute;
+  const plat = (p.array as Float32Array).slice();
+  const g = new T.Mesh(geo, s.mat('#ffffff', {map, roughness: 0.7, side: T.DoubleSide, ...options}));
+  g.castShadow = g.receiveShadow = true;
+  dans.add(g);
+  return Object.assign(g, {
+    plat,
+    /** `ou` : la place du point k, à partir de celle qu'il a quand la feuille est à plat. */
+    plie: (ou: (x: number, y: number, k: number) => P) => {
+      for (let k = 0; k < p.count; k++) p.setXYZ(k, ...ou(plat[k * 3], plat[k * 3 + 1], k));
+      p.needsUpdate = true;
+      geo.computeVertexNormals();
+    },
+  });
+};
 
 /** Un coup de surligneur derrière les mots `fort` d'une ligne posée en (x, y). Son origine est à gauche : il s'étire avec scale.x. */
 export const creerMarque = (s: Studio, dans: T.Object3D, police: Police, ligne: string, fort: string, taille: number, x: number, y: number) => {

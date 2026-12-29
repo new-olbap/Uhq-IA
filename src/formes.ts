@@ -2,6 +2,7 @@
 import opentype from 'opentype.js';
 import * as T from 'three';
 import {mergeGeometries, mergeVertices, toCreasedNormals} from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {alea} from './mouvement';
 
 export type Police = opentype.Font;
 export const chargePolice = async (url: string) => opentype.parse(await (await fetch(url)).arrayBuffer());
@@ -85,6 +86,27 @@ export const plaque = (l: number, h: number, rayon: number, epaisseur = 0.35) =>
   s.lineTo(-x, -y + k).absarc(-x + k, -y + k, k, Math.PI, 1.5 * Math.PI, false);
   const g = allege(new T.ExtrudeGeometry(s, {depth: epaisseur, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 3, curveSegments: 10}));
   return g.translate(0, 0, -epaisseur - b);
+};
+
+const OR = Math.PI * (3 - Math.sqrt(5));
+/** Le k-ième de n points bien répartis sur une boule de rayon 1. */
+const sens = (k: number, n: number) => {
+  const z = 1 - (2 * k + 1) / n;
+  return new T.Vector3(Math.sqrt(1 - z * z) * Math.cos(k * OR), Math.sqrt(1 - z * z) * Math.sin(k * OR), z);
+};
+/** Une feuille froissée : la place de chacun de ses points dans une boule de rayon `r`. Le milieu reste devant, les bords (`loin` : 1) passent derrière. Des faces planes et des sillons font les plis. */
+export const froisser = (plat: ArrayLike<number>, l: number, h: number, r: number) => {
+  const faces = Array.from({length: 60}, (_, k) => ({n: sens(k, 60).add(new T.Vector3(alea(k + 1), alea(k + 2), alea(k + 3)).multiplyScalar(0.25)).normalize(), d: r * (0.84 + 0.16 * Math.abs(alea(k + 40)))}));
+  const sillons = Array.from({length: 11}, (_, k) => ({n: sens(k, 11), d: 0.6 * alea(k + 90)}));
+  return Array.from({length: plat.length / 3}, (_, i) => {
+    const [x, y] = [plat[i * 3], plat[i * 3 + 1]];
+    const [loin, w] = [Math.hypot(x / l, y / h) * Math.SQRT2, Math.atan2(y, x)];
+    const a = 0.94 * Math.PI * loin ** 0.8;
+    const p = new T.Vector3(Math.sin(a) * Math.cos(w), Math.sin(a) * Math.sin(w), Math.cos(a));
+    const face = Math.min(...faces.map(({n, d}) => (n.dot(p) > 0.3 ? d / n.dot(p) : Infinity)));
+    const creux = Math.max(0, ...sillons.map(({n, d}) => 1 - Math.abs(n.dot(p) - d) / 0.13));
+    return {loin, ou: p.multiplyScalar(face - 0.17 * r * creux)};
+  });
 };
 
 const BOUT = 6;

@@ -8,7 +8,7 @@ type Lieux = {bas: number; haut: number; police: Police; lignes: string[]; taill
 type Dessin = {arrive: P[]; trace: P[]; boucle?: boolean; rayon: number};
 
 /** Une ligne brisée aux coins ronds. Chaque coin : (x, y) et le rayon de l'arrondi. */
-const coins = (pts: [number, number, number][], z: number, ferme = true): P[] =>
+export const coins = (pts: [number, number, number][], z: number, ferme = true): P[] =>
   pts.flatMap(([x, y, r], i): P[] => {
     const [a, b] = [pts.at(i - 1)!, pts[(i + 1) % pts.length]];
     if (!ferme && (i === 0 || i === pts.length - 1)) return [[x, y, z]];
@@ -20,7 +20,7 @@ const coins = (pts: [number, number, number][], z: number, ferme = true): P[] =>
   });
 /** Des points à égale distance : le fil y avance à vitesse constante. */
 const regulier = (pts: P[]) => troncon(lisse(pts), 0, longueur(lisse(pts)), Math.ceil(longueur(lisse(pts)) * 4));
-const tour = (pts: P[]) => regulier([...pts, pts[0]]).slice(0, -1);
+export const tour = (pts: P[]) => regulier([...pts, pts[0]]).slice(0, -1);
 
 /** Le fil court autour du prompt : c'est ça qu'il faut copier. */
 const cadre = ({bas, haut}: Lieux): Dessin => {
@@ -72,4 +72,17 @@ const souligne = ({police, lignes, taille, ligne}: Lieux): Dessin => {
   return {rayon: 0.055, arrive: [[2.4, 0.3, 2.5], [5.4, 1, 2.2], [5.6, y - 0.5, 1]], trace: regulier([[x + 0.12, y + 0.03, 0.1], [(x - 4) / 2, y - 0.01, 0.1], [-4.05, y + 0.02, 0.1]])};
 };
 
-export const SIGNATURES = {cadre, signet, trombone, bulle, enveloppe, entoure, souligne};
+/** Une accolade à gauche de la deuxième phrase du prompt et de sa suite : c'est ce morceau qu'il faut ajouter. */
+const accolade = ({lignes, taille, ligne}: Lieux): Dessin => {
+  const n = lignes.findIndex((l, i) => i && /^\p{Lu}/u.test(l));
+  const [y0, y1] = [ligne(lignes.length - 1) - 0.25 * taille, ligne(n) + 0.95 * taille];
+  const [x, m, r] = [-4.66, (y0 + y1) / 2, 0.21];
+  const quart = (cx: number, cy: number, de: number, a: number) => arc([cx, cy, 0.1], r, r, de, a, 6);
+  return {
+    rayon: 0.07,
+    arrive: [[1.4, 0.3, 3.4], [-2.8, 0.5, 4.2], [-6.3, y0 - 0.4, 2.6], [-6, y1 + 0.7, 1]],
+    trace: [...quart(x + r, y1 - r, 90, 180), ...quart(x - r, m + r, 0, -75), ...quart(x - r, m - r, 75, 0), ...quart(x + r, y0 + r, 180, 270)],
+  };
+};
+
+export const SIGNATURES = {cadre, signet, trombone, bulle, enveloppe, entoure, souligne, accolade};

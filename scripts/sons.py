@@ -105,6 +105,13 @@ def accord(*notes):
     return total
 
 
+def froisse():
+    """Du papier qu'on froisse : des craquements serrés, puis de plus en plus rares."""
+    t = temps(0.8)
+    craque = sum(alea.random() ** 2 * np.where(t > d, np.exp(-(t - d) / alea.uniform(0.002, 0.012)), 0) for d in np.clip(alea.gamma(3, 0.075, 90), 0, 0.7))
+    return bruit_filtre(0.8, lambda s: 3000, lambda s: 2000) * (craque + 0.15) * cloche(t, 0.18, 0.1, 0.24)
+
+
 def ecrire(nom, son, force=1):
     """force : à pic égal, un son qui dure s'entend bien plus fort qu'un clic et couvrirait la voix."""
     son = np.atleast_2d(son.T).T
@@ -140,3 +147,4 @@ for i, corps in enumerate([190, 230, 210, 260]):
     ecrire(f"carte-{i}", carte(corps))
 ecrire("corde", corde(), 0.35)
 ecrire("valide", accord(784, 1175), 0.5)
+ecrire("froisse", froisse(), 0.7)
