@@ -38,7 +38,7 @@ export default {
       ],
       mention,
     },
-    {type: 'fin', debut: 20.2, fin: 24.8, fil: 'accolade', titre: 'Mets pause', texte: prompt, note: 'Ajoute ces 3 lignes à ta demande.', mention},
+    {type: 'fin', debut: 20.2, fin: 24.8, fil: 'elastique', titre: 'Mets pause', texte: prompt, note: 'Ajoute ces 3 lignes à ta demande.', mention},
   ],
   // La voix off : quand chaque phrase commence, et ce qu'elle dit. scripts/voix.py l'enregistre.
   voix: [
@@ -64,5 +64,5 @@ ${prompt}
 Les 3 mots de la vidéo sont les vraies réponses de l'IA. Attention, la 3 t'engage à payer les croissants.
 
 #prompt #ia #intelligenceartificielle #astuce #redaction`,
-  couverture: 1.3,
+  couverture: 1.5,
 } satisfies Contenu;

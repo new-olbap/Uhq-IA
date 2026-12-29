@@ -23,7 +23,7 @@ export const jette: Geste = (film, {plan, de, a, mots, lignes}) => {
   });
 
   const g = film.acte(de - 1, a + 8, (f) => {
-    const [t, part] = [avance(f, serre, CAMERA, 13), avance(f, lance, CHUTE, 12)];
+    const [t, part] = [avance(f, serre - 2, CAMERA, 13), avance(f, lance, CHUTE, 12)];
     feuille.plie((x, y, k) => {
       const {loin, ou} = plis[k];
       const q = CAMERA.courbe(Math.min(1, Math.max(0, 1.5 * t - 0.5 * (1 - loin)))); // les bords d'abord
@@ -41,7 +41,7 @@ export const jette: Geste = (film, {plan, de, a, mots, lignes}) => {
   // Pendant qu'elle se froisse : des arêtes dans tous les sens.
   const rides = plis.map((_, k) => Math.max(...[0, 1, 2, 3, 4].map((j) => 1 - 2 * Math.abs(Math.sin((1.1 + 0.4 * j) * (Math.cos(2.4 * j) * feuille.plat[3 * k] + Math.sin(2.4 * j) * feuille.plat[3 * k + 1]) + 1.9 * j)) - 0.12 * j)));
   // En boule, elle passe devant les mots qui tombent, et va se mettre au bout du premier.
-  const bout = [-4.1 + mots[0].l + R + 0.62, lignes[0].y + 1.2, 0.9];
+  const bout = [-4.1 + mots[0].l + R + 0.45, lignes[0].y + 1.2, 0.9];
   const centre = (f: number): P => {
     const t = avance(f, serre + 2, CAMERA, 18);
     return [bout[0] * t, mix(H / 2, bout[1], t), bout[2] * t + 2.6 * Math.sin(Math.PI * t)];
@@ -51,7 +51,7 @@ export const jette: Geste = (film, {plan, de, a, mots, lignes}) => {
   fil.libre(de - 1, a + 4, (f) => {
     const [t, ouvre] = [avance(f, serre - 3, CAMERA, 14), avance(f, lance, SORTIE, 12)];
     const [x, y, z] = centre(f);
-    const [rx, rz] = [mix(L / 2 + 0.55, R + 0.12, t) + 0.8 * ouvre, mix(1.9, R + 0.12, t) + 0.8 * ouvre];
+    const [rx, rz] = [mix(L / 2 + 0.55, 0.86 * R, t) + 0.8 * ouvre, mix(1.9, 0.86 * R, t) + 0.8 * ouvre];
     const boucle = arc([0, 0, 0], rx, rz, 12, 372, 60).map(([u, v]): P => [ox + x + u, mix(0.22, y, t) + 0.22 * v * t, oz + z + v]);
     const [fin, avant] = [boucle[0], boucle[1]];
     const corde = lisse([[ox + 11, mix(0.22, y - 1.2, t), oz - 5], [ox + mix(8, 6.4, t), mix(0.22, y - 0.5, t), oz - 1.5], [2 * fin[0] - avant[0], 2 * fin[1] - avant[1], 2 * fin[2] - avant[2]], fin], 12);

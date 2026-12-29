@@ -2,7 +2,7 @@ import * as T from 'three';
 import {creerFeuille, creerPlaque, teinte} from '../acteurs';
 import type {P} from '../fil';
 import type {Film} from '../film';
-import {ARRIVEE, avance, bosse, CHUTE, mix, piste, SORTIE} from '../mouvement';
+import {ARRIVEE, avance, bosse, CHUTE, piste, SORTIE} from '../mouvement';
 import {coins, tour} from '../plans/signatures';
 import {creerTitres} from '../plans/titres';
 import type {PlanChoix} from '../types';
@@ -28,7 +28,7 @@ export const choix = (film: Film, i: number) => {
   const HAUT = TABLEAU.bas + TABLEAU.h;
   const leve = (f: number) => 26 * avance(f, a - 9, SORTIE, 13);
 
-  const g = film.acte(de - 12, a + 6, (f) => {
+  const g = film.acte(de - 5, a + 6, (f) => {
     const y = leve(f);
     film.pose(tableau, {y: TABLEAU.bas + TABLEAU.h / 2 + y, z: -0.1});
     feuilles.forEach((x, k) => {
@@ -70,7 +70,7 @@ export const choix = (film: Film, i: number) => {
 
   // Le fil fait un cadre autour de la feuille qu'on lit. À la question, il saute de l'une à l'autre sans se décider.
   const [cx, cy] = [L / 2 + 0.26, 2];
-  const cadre = tour(coins([[cx, -cy, 0.5], [cx, cy, 0.5], [-cx, cy, 0.5], [-cx, -cy, 0.5]], 0));
+  const cadre = tour(coins([[cx, -cy, 0.5], [cx, cy, 0.5], [-cx, cy, 0.5], [-cx, -cy, 0.5]], 0), 10);
   const autour = (k: number) => ({x: OU[k][0], y: OU[k][1], rz: OU[k][2], plus: h[k] / 2 + 0.26 - cy}); // `plus` : ce qui manque au cadre, en haut et en bas
   const place = piste(autour(0));
   place.va(de);
