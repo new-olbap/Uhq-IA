@@ -1,0 +1,15 @@
+1, 2 ou 3 ? Dis-moi laquelle tu colles dans ton hall.
+
+Demande une seule réponse à l'IA, et tu reçois souvent le mot que tout le monde a déjà lu. Demande-lui 3 versions, avec 3 idées différentes : là, tu choisis.
+
+À copier, avec ta demande à la place des deux premières lignes :
+
+Écris un mot pour mes voisins :
+je fais une fête samedi.
+Donne-moi 3 versions très différentes :
+change l'idée, pas seulement les mots.
+10 mots maximum chacune.
+
+Les 3 mots de la vidéo sont les vraies réponses de l'IA. Attention, la 3 t'engage à payer les croissants.
+
+#prompt #ia #intelligenceartificielle #astuce #redaction
