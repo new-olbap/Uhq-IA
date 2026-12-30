@@ -1,0 +1,16 @@
+Toi aussi, tu écris « Je me permets de revenir vers vous » ?
+
+Quand tu demandes « améliore », l'IA te rend un texte propre, mais il ne reste plus une phrase à toi. Interdis-lui de réécrire et demande-lui 3 défauts : c'est toi qui corriges, et tu sais quoi éviter la prochaine fois.
+
+À copier, avec ton message entre les guillemets :
+
+Voici mon message à un client :
+« Je me permets de revenir vers vous
+pour mon devis. N'hésitez pas ! »
+Ne le réécris pas.
+Dis-moi ce qui ne va pas : 3 défauts.
+Cite mes mots, et dis pourquoi.
+
+Les 3 remarques de la vidéo sont les vraies réponses de l'IA.
+
+#prompt #ia #intelligenceartificielle #redaction #entrepreneur
