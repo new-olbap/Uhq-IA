@@ -15,7 +15,7 @@ export type PlanPhrase = Commun & {
   texte: string; // un retour à la ligne = une ligne à l'écran, 3 au maximum
   motFort: string; // celui sur lequel porte le geste
   ecart?: {ecart: number}; // entre les lignes, si les jambages se touchent
-  geste: 'vague' | 'boucle' | 'echo' | 'different' | 'barre' | 'ecrit' | 'voyage' | 'jette';
+  geste: 'vague' | 'boucle' | 'echo' | 'different' | 'barre' | 'ecrit' | 'voyage' | 'jette' | 'efface';
   feuille?: string; // `jette` : ce qui est écrit sur la feuille qu'on froisse
 };
 
@@ -90,7 +90,16 @@ export type PlanChoix = Commun & {
   feuilles: {nom: string; texte: string; dit: string}[]; // trois ; `dit` : le mot de la voix qui la fait arriver
 };
 
-export type PlanPile = PlanQuestions | PlanRepete | PlanTaches | PlanTri | PlanChoix;
+/** Ton message à plat, relu comme une copie, puis signé. */
+export type PlanCorrige = Commun & {
+  type: 'pile';
+  geste: 'corrige';
+  titre: string;
+  // De haut en bas ; l'IA les prend en remontant. `dit` : le mot de la voix qui souligne, puis celui qui pose la remarque.
+  blocs: {mots: string; note: string; dit: [string, string]}[];
+};
+
+export type PlanPile = PlanQuestions | PlanRepete | PlanTaches | PlanTri | PlanChoix | PlanCorrige;
 
 /** Deux plans : on ouvre la fiche, on l'écrit, on la ferme ; puis une demande arrive et elle s'ouvre toute seule. */
 export type PlanFiche = Commun & {

@@ -82,4 +82,13 @@ const elastique = ({bas, lignes, taille, ligne}: Lieux): Dessin => {
   return {boucle: true, rayon: 0.075, arrive: [[1.4, 0.3, 2.3]], trace: troncon(pts, 0, longueur(pts), 140).slice(0, -1)};
 };
 
-export const SIGNATURES = {cadre, signet, trombone, bulle, enveloppe, entoure, souligne, elastique};
+/** Une flèche vient de la droite et montre la première ligne à ajouter : la deuxième phrase du prompt. */
+const fleche = ({police, lignes, taille, ligne}: Lieux): Dessin => {
+  const n = lignes.findIndex((l, i) => i && /^\p{Lu}/u.test(l));
+  const [x, y, l, h] = [-3.7 + largeur(police, lignes[n], taille, -0.02), ligne(n) + 0.3 * taille, 0.62, 0.3];
+  const pointe = coins([[x + l, y, 0], [x + l, y + h, 0.08], [x, y, 0.08], [x + l, y - h, 0.08], [x + l, y - 0.03, 0]], 0.1, false);
+  const pts = [...lisse([[5.5, y + 1.3, 0.5], [4.5, y + 0.2, 0.2], [x + 1.9, y - 0.02, 0.1], pointe[0]]), ...pointe.slice(1)];
+  return {rayon: 0.065, arrive: [[2.4, 0.3, 2.5], [5.6, 1, 2.2], [6.6, y - 0.4, 1.4], [6.3, y + 1.3, 0.8]], trace: troncon(pts, 0, longueur(pts), 90)};
+};
+
+export const SIGNATURES = {cadre, signet, trombone, bulle, enveloppe, entoure, souligne, elastique, fleche};

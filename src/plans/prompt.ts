@@ -28,10 +28,11 @@ export const prompt = (film: Film, i: number) => {
   const compte = (t: string) => t.replace(/[ \n]/g, '').length;
   const deja = plans[0].deja ?? '';
   const textes = plans.map((p) => p.texte);
-  const entier = mettreEnPage(police.corps, textes.join('\n'), LARGE - 1, 6, 0.95, false);
+  const morceaux = [...(deja ? [deja] : []), ...textes];
+  const entier = mettreEnPage(police.corps, morceaux.join('\n'), LARGE - 1, 6, 0.95, false);
   const pageDe = (k: number) => {
     if (!k) return mettreEnPage(police.corps, [deja, textes[0]].join('\n').trim(), LARGE - 1, 6, 0.95, !deja);
-    const rangees = entier.mots.slice(0, textes.slice(0, k).join('\n').split(/[ \n]/).length);
+    const rangees = entier.mots.slice(0, morceaux.slice(0, k - plans.length).join('\n').split(/[ \n]/).length);
     const neuve = mettreEnPage(police.corps, textes[k], LARGE - 1, 3.9, 0.8);
     const y0 = rangees.at(-1)!.y - 0.55;
     return {h: neuve.h - y0, mots: [...rangees, ...neuve.mots.map((m) => ({...m, y: m.y + y0}))]};
@@ -102,7 +103,6 @@ export const prompt = (film: Film, i: number) => {
     titres.joue(f, BAS + h);
   };
   const carte = creerPlaque(s, g, LARGE, 3, {rayon: 0.6, epaisseur: 0.5});
-  const morceaux = [...(deja ? [deja] : []), ...textes];
   const mots = creerMots(carte, police.corps, morceaux.join('\n'), s.matieres.encre);
   // Ce qui est déjà écrit pâlit quand la suite arrive : l'œil va droit à la nouvelle ligne.
   const encre = new T.Color(s.ambiance.encre);
