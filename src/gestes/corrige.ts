@@ -115,10 +115,10 @@ export const corrige = (film: Film, i: number) => {
   let quitte = 0;
   blocs.toReversed().forEach(({souligne: t}, k) => {
     const siennes = ondes[blocs.length - 1 - k];
-    const debut = jusque(siennes.at(-1)!.debut);
+    const debut = jusque(siennes[0].debut);
     vu.va(t - 9);
     vu.va(t - 1, {queue: quitte, tete: debut});
-    vu.va(t + 10, {queue: debut, tete: (quitte = jusque(siennes[0].fin))});
+    vu.va(t + 10, {queue: debut, tete: (quitte = jusque(siennes.at(-1)!.fin))});
     film.son('trait', t + 6, 0.35);
   });
   vu.va(tu - 6);
@@ -142,7 +142,7 @@ export const corrige = (film: Film, i: number) => {
   camera.va(deux.souligne, {...vers(0, long(deux.claque)), zoom: 1.03, azimut: 4, elevation: 58, roulis: -2});
   camera.va(trois.souligne, {...vers(0, long(trois.claque)), zoom: 1, azimut: -4, elevation: 62, roulis: 2});
   camera.va(tu, {azimut: 0, roulis: 0});
-  camera.va(tu + 18, {...vers(-titres.haut(0), H), zoom: 0.8, elevation: 60, azimut: 3, roulis: -2});
+  camera.va(tu + 18, {...vers(-titres.haut(0) - 0.5, H), zoom: 0.78, elevation: 60, azimut: 3, roulis: -2});
   camera.va(a - 8, {azimut: -1, roulis: 0});
   camera.va(a + 4, {y: 5, z: oz - 24, elevation: 14, champ: 52, zoom: 1, roulis: 3});
   film.son('recule', tu, 0.4);

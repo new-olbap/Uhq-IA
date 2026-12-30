@@ -64,5 +64,5 @@ ${prompt}
 Les 3 remarques de la vidéo sont les vraies réponses de l'IA.
 
 #prompt #ia #intelligenceartificielle #redaction #entrepreneur`,
-  couverture: 1.5,
+  couverture: 1.2,
 } satisfies Contenu;
