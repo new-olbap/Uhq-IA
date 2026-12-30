@@ -28,7 +28,7 @@ export default {
       type: 'pile',
       geste: 'corrige',
       debut: 12.4,
-      fin: 20.9,
+      fin: 20.7,
       titre: 'Ça reste\nton message',
       blocs: [
         {mots: '«\u00a0Je me permets\nde revenir vers vous', note: "Tu t'excuses presque\nd'écrire, […]", dit: ['Je', "t'excuses"]},
@@ -37,7 +37,7 @@ export default {
       ],
       mention,
     },
-    {type: 'fin', debut: 20.9, fin: 25, fil: 'fleche', titre: 'Mets pause', texte: prompt, note: 'Ajoute ces 3 lignes à ton message.', mention},
+    {type: 'fin', debut: 20.7, fin: 25, fil: 'fleche', titre: 'Mets pause', texte: prompt, note: 'Ajoute ces 3 lignes à ton message.', mention},
   ],
   // La voix off : quand chaque phrase commence, et ce qu'elle dit. scripts/voix.py l'enregistre.
   voix: [
@@ -47,10 +47,10 @@ export default {
     [7.7, 'Interdis-lui de réécrire.'],
     [9.6, 'Demande trois défauts, et pourquoi.'],
     [12.8, "N'hésitez pas ? À quoi ?"],
-    [15, 'Mon devis ? Lequel ?'],
-    [17, "Je me permets ? Tu t'excuses."],
-    [19, 'Tu corriges, et ça reste ton message.'],
-    [21, 'Mets pause, et ajoute ça à ton message.'],
+    [14.8, 'Mon devis ? Lequel ?'],
+    [16.6, "Je me permets ? Tu t'excuses."],
+    [18.5, 'Tu corriges, et ça reste ton message.'],
+    [20.8, 'Mets pause, et ajoute ça à ton message.'],
   ],
   prompt,
   legende: `Toi aussi, tu écris « Je me permets de revenir vers vous » ?
