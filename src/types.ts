@@ -14,7 +14,7 @@ export type PlanPhrase = Commun & {
   type: 'phrase';
   texte: string; // un retour à la ligne = une ligne à l'écran, 3 au maximum
   motFort: string; // celui sur lequel porte le geste
-  ecart?: {ecart: number}; // entre les lignes, si les jambages se touchent
+  ecart?: {ecart: number; max?: number}; // l'écart entre les lignes, si les jambages se touchent, et la taille à ne pas dépasser
   geste: 'vague' | 'boucle' | 'echo' | 'different' | 'barre' | 'ecrit' | 'voyage' | 'jette' | 'efface' | 'bande';
   feuille?: string; // `jette` : ce qui est écrit sur la feuille qu'on froisse
 };

@@ -16,7 +16,7 @@ export const bande: Geste = (film, {de, a, mots, lignes}) => {
   const {taille: e, l, dit} = mot;
   const p = 0.28 * e; // l'épaisseur des lettres
   const serre = film.quand('Teste', dit);
-  const noue = film.quand("l'aveugle", serre);
+  const noue = serre + 8;
 
   const cherche = (f: number) => (f < noue + 3 ? 0 : 0.42 * Math.min(1, (f - noue - 3) / 5) * Math.sin((f - noue - 3) / 4));
   const place = (f: number) => {
@@ -48,8 +48,7 @@ export const bande: Geste = (film, {de, a, mots, lignes}) => {
   const vu = piste({queue: 0, tete: 0.55});
   vu.va(de - 1);
   vu.va(de + 9, {tete: 1});
-  vu.va(serre, {queue: 0.1, tete: 2.5});
-  vu.va(noue - 3, {queue: 0.8, tete: 1 + TOURS});
+  vu.va(serre - 2, {queue: 0.1, tete: 1 + TOURS});
   vu.va(noue + 4, {queue: 0.89, tete: 2 + TOURS});
   fil.libre(de - 1, a + 4, (f) => {
     const lache = 1 + 0.33 * (1 - avance(f, noue - 13, CAMERA, 14));
@@ -70,13 +69,13 @@ export const bande: Geste = (film, {de, a, mots, lignes}) => {
 
   // Elle s'approche du bandeau, puis tourne assez pour que la scène suivante, déjà là au loin, reste hors de l'image.
   const haut = lignes[0].haut;
-  camera.va(de - 1, {x: ox, y: haut / 2, z: oz, zoom: 0.94, azimut: -15, elevation: 6, roulis: 2, ouverture: 0.7});
-  camera.va(serre, {azimut: 2, elevation: 5, roulis: 0, zoom: 1});
-  camera.va(noue + 2, {x: ox + 0.35, y: haut / 2 + 0.5, azimut: 15, zoom: 1.1});
+  camera.va(de - 1, {x: ox, y: haut / 2, z: oz, zoom: 1.02, azimut: -15, elevation: 6, roulis: 2, ouverture: 0.7});
+  camera.va(serre, {azimut: 2, elevation: 5, roulis: 0});
+  camera.va(noue + 2, {x: ox + 0.1, y: haut / 2 + 0.4, azimut: 15, zoom: 1.06});
   camera.va(a - 9, {azimut: 24, elevation: 7});
   camera.va(a + 2, {x: ox, y: haut + 2.6, z: oz - 24, azimut: 4, elevation: 5, roulis: -5, zoom: 1, champ: 62, ouverture: 0.6});
   film.son('trait', de + 14, 0.35);
-  film.son('trait', serre + 8, 0.35);
+  film.son('trait', serre - 6, 0.35);
   film.son('corde', noue, 0.4);
   film.son('plonge', a + 1, 0.5);
   return () => {};

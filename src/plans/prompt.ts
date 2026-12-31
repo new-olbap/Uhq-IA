@@ -19,7 +19,7 @@ export const prompt = (film: Film, i: number) => {
   const [de, a] = [plans[0].debut * 30, plans.at(-1)!.fin * 30];
   film.ici.z -= 46;
   const {x: ox, z: oz} = film.ici;
-  const g = film.acte(de - 20, a + 16, (f) => joue(f));
+  const g = film.acte(de - 4, a + 16, (f) => joue(f));
   g.position.copy(film.ici);
 
   const titres = creerTitres(film, g, plans.flatMap((p) => (p.titre ? [{texte: p.titre, d: p.debut * 30, sort: p.fin * 30 === a ? a + 6 : p.fin * 30 - 3}] : [])));
@@ -149,14 +149,14 @@ export const prompt = (film: Film, i: number) => {
 
   // La caméra commence tout près de la frappe, s'écarte assez pour garder ce qui est écrit dans le cadre, puis revient de face.
   const rang = (combien: number) => Math.max(0, ...frappes[0].page.mots.slice(0, combien).map(({x, e}, k) => x + largeur(police.corps, mots.mots[k].mot, e, -0.02)));
-  const cadre = (l: number) => ({zoom: 8.7 / l, x: ox - 4 + l / 2});
-  const large = frappes[0].haut ? 8.4 : 0; // un titre dès le premier plan : elle part d'assez loin pour qu'on le lise
+  const annonce = frappes[0].haut > 0; // un titre dès le premier plan : elle part d'assez loin pour qu'on le lise, et le fil ne passe pas derrière
+  const cadre = (l: number) => (annonce ? {zoom: 1.02, x: ox - 0.05} : {zoom: 8.7 / l, x: ox - 4 + l / 2});
   frappes.forEach((t, k) => {
     const cote = k % 2 ? 1 : -1;
     const y = BAS + (t.h + t.haut) / 2;
     if (k === 0) {
-      camera.va(t.d + 12, {...cadre(Math.max(4.6, rang(deja.split(/[ \n]/).length) + 0.4, large)), y: y + 0.4, z: oz, champ: 40, azimut: -32, elevation: 8, roulis: -2, ouverture: 1.1});
-      camera.va(mix(t.t0, t.t1, 0.55), {...cadre(Math.max(5.1, rang(99), large)), y, azimut: -20, roulis: -1});
+      camera.va(t.d + 12, {...cadre(Math.max(4.6, rang(deja.split(/[ \n]/).length) + 0.4)), y: y + 0.4, z: oz, champ: 40, azimut: -32, elevation: 8, roulis: -2, ouverture: 1.1});
+      camera.va(mix(t.t0, t.t1, 0.55), {...cadre(Math.max(5.1, rang(99))), y, azimut: -20, roulis: -1});
       camera.va(t.t1 + 12, {x: ox, y: questions.length ? BAS + 3 : y, zoom: 0.98, azimut: 8, elevation: 5, roulis: 0, ouverture: questions.length ? 1.1 : 0.6});
       camera.va(t.fin - 6, {azimut: 14, zoom: 1.01});
     } else {
@@ -168,8 +168,8 @@ export const prompt = (film: Film, i: number) => {
   });
 
   const k = fil.par([ox + 6.4, 8, oz - 8], [ox + 2, 11.4, oz - 7], [ox - 5, 11, oz - 6.4], [ox - 7.6, 6.4, oz - 4.4], [ox - 6.4, 1.8, oz - 1], [ox - 2.8, 0.34, oz + 0.9], [ox + 2.4, 0.34, oz + 1.2], [ox + 5.8, 1.4, oz], [ox + 7, 5, oz - 3.4], [ox + 4.6, 11, oz - 8], [ox - 1, 13, oz - 11]);
-  fil.va(de + 14, k - 2, k + 3.6);
-  fil.va(de + 66, k + 0.8, k + 6);
+  fil.va(de + 14, k + (annonce ? 2.4 : -2), k + 3.6);
+  fil.va(de + 66, k + (annonce ? 2.6 : 0.8), k + 6);
   if (a - de > 200) fil.va(mix(de, a, 0.7), k + 3.4, k + 7.4);
   fil.va(a - 6, k + 3.8, k + 8.6);
   return plans.length;

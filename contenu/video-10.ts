@@ -12,7 +12,7 @@ const mention = 'Exemple inventé';
 export default {
   numero: 10,
   plans: [
-    {type: 'phrase', geste: 'bande', debut: 0, fin: 3.2, texte: 'Ton IA\nen sait\ntrop', motFort: 'IA'},
+    {type: 'phrase', geste: 'bande', debut: 0, fin: 3.2, texte: 'Ton IA\nen sait\ntrop', motFort: 'IA', ecart: {ecart: 0.3, max: 2.9}},
     {type: 'prompt', debut: 3.2, fin: 9.4, titre: 'Nouvelle\nconversation', texte: 'Tu ne me connais pas.\nVoici mon slogan\u00a0:\n«\u00a0Ici, les chutes\nfinissent bien.\u00a0»', mention},
     {type: 'prompt', debut: 9.4, fin: 11.9, titre: 'Demande-lui\nce que tu vends', texte: "Qu'est-ce que je vends, d'après toi\u00a0?\nDonne 3 réponses,\nla plus probable d'abord.", mention},
     // Le slogan et les réponses sont les vrais textes de l'IA, gardés dans tests-prompts/video-10.md (essai 1). Coupés, jamais retouchés.
