@@ -62,5 +62,5 @@ Si ton IA garde des souvenirs de toi, ouvre plutôt une discussion temporaire.
 Les réponses de la vidéo sont les vraies réponses de l'IA.
 
 #prompt #ia #intelligenceartificielle #slogan #entrepreneur`,
-  couverture: 2.8,
+  couverture: 2.57,
 } satisfies Contenu;
