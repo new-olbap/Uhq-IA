@@ -15,7 +15,7 @@ export type PlanPhrase = Commun & {
   texte: string; // un retour à la ligne = une ligne à l'écran, 3 au maximum
   motFort: string; // celui sur lequel porte le geste
   ecart?: {ecart: number}; // entre les lignes, si les jambages se touchent
-  geste: 'vague' | 'boucle' | 'echo' | 'different' | 'barre' | 'ecrit' | 'voyage' | 'jette' | 'efface';
+  geste: 'vague' | 'boucle' | 'echo' | 'different' | 'barre' | 'ecrit' | 'voyage' | 'jette' | 'efface' | 'bande';
   feuille?: string; // `jette` : ce qui est écrit sur la feuille qu'on froisse
 };
 
@@ -99,7 +99,20 @@ export type PlanCorrige = Commun & {
   blocs: {mots: string; note: string; dit: [string, string]}[];
 };
 
-export type PlanPile = PlanQuestions | PlanRepete | PlanTaches | PlanTri | PlanChoix | PlanCorrige;
+/** Ce que l'IA devine tombe sur le fil et rebondit, sous l'enseigne ; un panneau tournant donne ses réponses. Puis la vérité, des mots en plus sur l'enseigne, et elle trouve. */
+export type PlanDevine = Commun & {
+  type: 'pile';
+  geste: 'devine';
+  enseigne: [string, string]; // ses deux lignes ; `ajout` se glisse entre elles
+  question: string;
+  // `dit` : le mot de la voix qui fait tomber l'objet et tourner le panneau.
+  chutes: {objet: 'bouton' | 'mousqueton' | 'micro'; texte: string; dit: string}[];
+  verite: string;
+  ajout: string;
+  trouve: {texte: string; dit: string};
+};
+
+export type PlanPile = PlanQuestions | PlanRepete | PlanTaches | PlanTri | PlanChoix | PlanCorrige | PlanDevine;
 
 /** Deux plans : on ouvre la fiche, on l'écrit, on la ferme ; puis une demande arrive et elle s'ouvre toute seule. */
 export type PlanFiche = Commun & {

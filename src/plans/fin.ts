@@ -33,7 +33,7 @@ export const fin = (film: Film, i: number) => {
   const [autour, dessous] = [p.fil === 'cadre' ? 0.55 : 0, {bulle: 1, enveloppe: 0.95}[p.fil as string] ?? 0];
   const BAS = 1.75 + Math.max(0, note.length - 1) * NOTE * PAS + autour + dessous;
 
-  const g = film.acte(de - 20, a + 1, (f) => {
+  const g = film.acte(de - 4, a + 1, (f) => {
     titres.forEach((m, k) => {
       const {y, dit} = rangs[k];
       const v = page ? avance(f, dit - 9, CHUTE) : 1;

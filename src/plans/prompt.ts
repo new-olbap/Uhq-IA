@@ -150,12 +150,13 @@ export const prompt = (film: Film, i: number) => {
   // La caméra commence tout près de la frappe, s'écarte assez pour garder ce qui est écrit dans le cadre, puis revient de face.
   const rang = (combien: number) => Math.max(0, ...frappes[0].page.mots.slice(0, combien).map(({x, e}, k) => x + largeur(police.corps, mots.mots[k].mot, e, -0.02)));
   const cadre = (l: number) => ({zoom: 8.7 / l, x: ox - 4 + l / 2});
+  const large = frappes[0].haut ? 8.4 : 0; // un titre dès le premier plan : elle part d'assez loin pour qu'on le lise
   frappes.forEach((t, k) => {
     const cote = k % 2 ? 1 : -1;
     const y = BAS + (t.h + t.haut) / 2;
     if (k === 0) {
-      camera.va(t.d + 12, {...cadre(Math.max(4.6, rang(deja.split(/[ \n]/).length) + 0.4)), y: y + 0.4, z: oz, champ: 40, azimut: -32, elevation: 8, roulis: -2, ouverture: 1.1});
-      camera.va(mix(t.t0, t.t1, 0.55), {...cadre(Math.max(5.1, rang(99))), y, azimut: -20, roulis: -1});
+      camera.va(t.d + 12, {...cadre(Math.max(4.6, rang(deja.split(/[ \n]/).length) + 0.4, large)), y: y + 0.4, z: oz, champ: 40, azimut: -32, elevation: 8, roulis: -2, ouverture: 1.1});
+      camera.va(mix(t.t0, t.t1, 0.55), {...cadre(Math.max(5.1, rang(99), large)), y, azimut: -20, roulis: -1});
       camera.va(t.t1 + 12, {x: ox, y: questions.length ? BAS + 3 : y, zoom: 0.98, azimut: 8, elevation: 5, roulis: 0, ouverture: questions.length ? 1.1 : 0.6});
       camera.va(t.fin - 6, {azimut: 14, zoom: 1.01});
     } else {

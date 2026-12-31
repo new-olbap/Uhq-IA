@@ -91,4 +91,13 @@ const fleche = ({police, lignes, taille, ligne}: Lieux): Dessin => {
   return {rayon: 0.065, arrive: [[2.4, 0.3, 2.5], [5.6, 1, 2.2], [6.6, y - 0.4, 1.4], [6.3, y + 1.3, 0.8]], trace: troncon(pts, 0, longueur(pts), 90)};
 };
 
-export const SIGNATURES = {cadre, signet, trombone, bulle, enveloppe, entoure, souligne, elastique, fleche};
+/** Un œil grand ouvert, au bout des deux premières lignes, plus courtes : quelqu'un qui regarde pour la première fois. D'un seul trait, l'iris touche la paupière du haut. */
+const oeil = ({haut}: Lieux): Dessin => {
+  const [x, y, z, l, h, r] = [2.72, haut - 1.1, 0.1, 1.42, 0.7, 0.5];
+  const R = (l * l + h * h) / (2 * h);
+  const coin = (Math.acos(l / R) * 180) / Math.PI;
+  const paupiere = (sens: 1 | -1, de: number, a: number) => arc([x, y + sens * (h - R), z], R, R, de, a);
+  return {boucle: true, rayon: 0.07, arrive: [[2.4, 0.3, 2.5], [5.6, 1, 2.2], [6, y - 0.6, 1.4], [5, y + 1, 0.6]], trace: tour([...arc([x, y + h - r, z], r, r, 90, 445), ...paupiere(1, 90, 180 - coin), ...paupiere(-1, coin - 180, -coin), ...paupiere(1, coin, 88)], 9)};
+};
+
+export const SIGNATURES = {cadre, signet, trombone, bulle, enveloppe, entoure, souligne, elastique, fleche, oeil};
